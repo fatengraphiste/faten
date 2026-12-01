@@ -12,7 +12,7 @@ const elastic = (x: number, amp = 1, per = 0.5) => { if (x <= 0) return 0; if (x
 const prog = (t: number, t0: number, d: number) => cl((t - t0) / d);
 
 // ───────── chronologie : klaxon (1 s) → voix1 (signature) → nouvelle voix (de benzart à tataouine…) ─────────
-export const HORN = 1.0;                  // « piiiip » du camion avant la voix
+export const HORN = 1.65;                 // « piiiip » du camion (1,55 s) avant la voix
 const V2_OFF = HORN + 4.506;              // voix1 (4.206 s) + 0.3 s
 const VD = 10.109375;                     // durée de la nouvelle voix
 export const END = V2_OFF + VD + 0.4;
@@ -122,21 +122,39 @@ export const CamionMap: React.FC = () => <FontLoader><Inner /></FontLoader>;
 
 const FONTF = "GEPF, Cairo, sans-serif";
 /* ───────────────────────── hook : alerte klaxon de camion ───────────────────────── */
+// klaxon de camion fourni par l'utilisateur (SVG, couleurs CGEP)
+const HornIcon: React.FC = () => (
+  <g transform="scale(0.3) translate(-1010 -1000)">
+      <path fill="#db4041" d="M833.9,959.5v81h-29.7c-50.9,0-98.1,25.1-128.3,66.2-34.1,46.4-89.9,75.9-152.4,73.6-93.1-3.5-169.1-78.7-173.3-171.8-4.8-103.5,77.8-188.9,180.2-188.9s113.2,29.3,146,74.4c29.6,40.6,76,65.6,126.2,65.6h31.2" />
+      <path fill="#c1333a" d="M833.9,959.5v81h-29.7c-50.9,0-98.1,25.1-128.3,66.2-34.1,46.4-89.9,76-152.4,73.6-45.3-1.7-86.5-20.4-117.4-49.8,25.9,12.1,55.3,19.4,86.4,20.4,68.8,2.2,130.1-25.8,167.7-69.9,23.6-27.8,62-47.9,102.5-57.1,27.5-6.3,48.1-29.4,51.9-57.4.4-3.2.9-5.6,1.4-7h18Z" />
+      <path fill="#db4041" d="M854.2,954v92h-26c-5.2,0-9.5-20.6-9.5-46s4.2-46,9.5-46h26Z" />
+      <path fill="#db4041" d="M854.2,967v29.4h-31.7c.1-11.5,1.2-21.9,2.8-29.4h28.9Z" />
+      <path fill="#db4041" d="M854.2,1006.4v39.6h-22.3c-4.8,0-8.7-17.3-9.4-39.6h31.6Z" />
+      <ellipse fill="#db4041" cx="854.2" cy="1000" rx="12.5" ry="46" />
+      <path fill="#19226d" stroke="#041335" strokeWidth="3" d="M1566.7,743.3v513.4c-104-113.6-218.3-221.9-712.5-221.9s-6.7-15.6-6.7-34.8,3-34.8,6.7-34.8c494.2,0,608.5-108.4,712.5-221.9Z" />
+      <path fill="#090b28" d="M1566.7,771.2v38.3c-106.8,89.6-232.9,173.3-718.7,177.2.3-4,.8-7.6,1.3-10.6,484.8-4.7,610.7-101.4,717.4-204.8Z" />
+      <path fill="#19226d" stroke="#041335" strokeWidth="3" d="M1566.7,743.3v513.4c-2.4-2.7-4.9-5.3-7.3-8-1.6-1.7-3.1-3.3-4.7-5-5-5.4-10.1-10.8-15.3-16.1-2.2-2.3-4.5-4.6-6.8-6.9-.3-.3-.6-.6-.9-.9l-2.6-2.6c-3.7-3.7-7.5-7.4-11.4-11.1-.8-.8-1.7-1.6-2.5-2.4-7.4-6.9-15-13.7-23-20.4-2-1.7-4-3.4-6.1-5-2-1.7-4.1-3.3-6.2-5-99.2-78-256.4-138.5-625.7-138.5s-3.9-4.9-5.2-12.6c165.7,1.1,292.7,9.5,392.4,23.2,117.6,16.1,224.7-69.2,234.8-187.4,1.1-12.8,2.3-23.6,3.7-31.2,33.5-26.4,60.5-54.7,86.8-83.4Z" />
+      <path fill="#19226d" stroke="#041335" strokeWidth="3" d="M1566.7,1304.4c-54.7,0-83.3-153.1-83.3-304.4s28.6-304.4,83.3-304.4,83.3,153.1,83.3,304.4-28.6,304.4-83.3,304.4Z" />
+      <path fill="#090b28" d="M1501.3,1000c0,113.2,15.4,227.5,45.3,282.4-36.1-39.9-54.8-161.8-54.8-282.4s18.7-242.5,54.8-282.4c-29.9,55-45.3,169.2-45.3,282.4Z" />
+      <ellipse fill="#19226d" stroke="#041335" strokeWidth="3" cx="1575.2" cy="1000" rx="63.4" ry="276.8" />
+      <path fill="#19226d" stroke="#041335" strokeWidth="3" d="M1630.5,864.7c-31.4,20.7-68.7,39.8-116,56.2,1.2-18.5,2.9-36.3,5-52.9,41.1-17.3,73.8-36.9,101.9-57.6,3.5,16.4,6.6,34.6,9.2,54.3Z" />
+      <path fill="#19226d" stroke="#041335" strokeWidth="3" d="M1629,1146.4c-11.2,78.3-31.1,130.4-53.8,130.4s-51-76.8-59.7-184.1c45.5,15.7,82.3,33.8,113.5,53.7Z" />
+      <path fill="#c1333a" d="M527.3,836.8c-29.1,0-62.2,8.1-94.5,29.1-88.3,58.5-90.1,162.1-54,175.5,5.6,2.4,11.5,3.5,17.7,3.5,33.1,0,73.5-31.3,116.1-57.3,48.3-34,102.4-62.2,102.6-101.3,1.4-24.5-37-49.5-88-49.5" />
+  </g>
+);
 const Horn: React.FC<{ t: number }> = ({ t }) => {
   const pop = elastic(prog(t, 0.0, 0.45), 1.5, 0.45);
-  const honk = t > 0.05 && t < 0.95;                                  // « piiiip » : l'icône vibre pendant le klaxon
-  const shake = honk ? Math.sin(t * 70) * 3.2 : 0; const pulse = honk ? 1 + 0.05 * Math.sin(t * 30) : 1;
-  const rings = [0, 0.18, 0.36].map((d) => { const u = ((t - 0.05 - d) % 0.9) / 0.9; return t > 0.05 + d && t < 1.9 + d ? u : -1; });
+  const honk = t > 0.05 && t < HORN - 0.1;                            // « piiiip » : l'icône vibre pendant le klaxon
+  const shake = honk ? Math.sin(t * 70) * 2.6 : 0; const pulse = honk ? 1 + 0.045 * Math.sin(t * 30) : 1;
+  const rings = [0, 0.22, 0.44].map((d) => { const u = ((t - 0.05 - d) % 0.9) / 0.9; return t > 0.05 + d && t < HORN + 0.35 ? u : -1; });
   return (
     <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
       <g transform={`translate(540 860)`}>
-        {rings.map((u, k) => u >= 0 ? <circle key={k} r={170 + 260 * u} fill="none" stroke="#fff" strokeWidth={8 * (1 - u) + 1} opacity={0.65 * (1 - u)} /> : null)}
+        {rings.map((u, k) => u >= 0 ? <circle key={k} r={230 + 250 * u} fill="none" stroke="#fff" strokeWidth={8 * (1 - u) + 1} opacity={0.65 * (1 - u)} /> : null)}
         <g transform={`scale(${pop * pulse}) rotate(${shake})`}>
-          <circle r={170} fill={RED} />
-          <circle r={170} fill="none" stroke="#fff" strokeWidth={10} opacity={0.9} />
-          {/* klaxon : pavillon + corps */}
-          <g fill="#fff" transform="translate(-18 4) scale(1.25)"><path d="M-78 -26 H-30 L40 -78 Q52 -84 52 -70 V70 Q52 84 40 78 L-30 26 H-78 Q-90 26 -90 14 V-14 Q-90 -26 -78 -26 Z" /><rect x={-26} y={26} width={22} height={52} rx={8} /></g>
-          <g fill="none" stroke="#fff" strokeWidth={13} strokeLinecap="round"><path d="M92 -52 Q132 0 92 52" opacity={honk ? 1 : 0.5} /><path d="M118 -86 Q184 0 118 86" opacity={honk ? 0.8 : 0.3} /></g>
+          <circle r={230} fill="#fff" />
+          <circle r={230} fill="none" stroke={RED} strokeWidth={16} />
+          <HornIcon />
         </g>
       </g>
     </svg>
@@ -149,7 +167,7 @@ const Hook: React.FC<{ t: number; m: number }> = ({ t, m }) => {
   return (
     <div style={{ position: "absolute", inset: 0, background: NAVY, transform: `translateY(${(-m * 1960).toFixed(1)}px)`, overflow: "hidden" }}>
       <Horn t={t} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1130, textAlign: "center", opacity: cl((t - 0.3) * 4) * f }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1230, textAlign: "center", opacity: cl((t - 0.3) * 4) * f }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 16, border: "3px solid rgba(255,255,255,0.7)", borderRadius: 40, padding: "10px 34px", color: "#fff", fontFamily: FONTF, fontWeight: 700, fontSize: 34, letterSpacing: 3 }}><span style={{ width: 18, height: 18, borderRadius: 9, background: RED, opacity: blink, display: "inline-block" }} />LIVRAISON EN ROUTE</span>
       </div>
       <div style={{ opacity: f }}>

@@ -2,12 +2,12 @@
 """Audio « camion GEP – carte de Tunisie » : voix1 + nouvelle voix (de benzart à tataouine…) + musique 120 BPM + bruitages calés sur les pins."""
 import numpy as np, subprocess, wave
 R = "/home/user/faten/comptoir-gep-video"; O = "/tmp/foot/out"; SR = 44100
-HORN = 1.0; V2_OFF = HORN + 4.506; VD = 10.109375; END = V2_OFF + VD + 0.4; TOTAL = round(END + 5, 2)
+HORN = 1.65; V2_OFF = HORN + 4.506; VD = 10.109375; END = V2_OFF + VD + 0.4; TOTAL = round(END + 5, 2)
 L1, L2, EXP0, EXP1 = HORN + 1.38, HORN + 2.5, HORN + 3.0, HORN + 3.85
 V = lambda x: V2_OFF + x
 T = dict(zag=V(0.2), pins=(V(0.9), V(4.4)), routesOff=V(4.55), rural=V(4.95), city=V(5.65), wherever=V(6.2), dim=V(7.05), line1=V(7.16), time=V(8.38), quality=V(9.16))
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", R + "/assets/camion_voix1.mp3", "-i", R + "/assets/camion_voix2_new.mp3", "-filter_complex",
-  "[0:a]aresample=44100,adelay=1000|1000,apad=pad_dur=0.3[a];[1:a]aresample=44100[b];[a][b]concat=n=2:v=0:a=1[o]", "-map", "[o]", "-ac", "1", O + "/cmap_voice.wav"], check=True)
+  "[0:a]aresample=44100,adelay=1650|1650,apad=pad_dur=0.3[a];[1:a]aresample=44100[b];[a][b]concat=n=2:v=0:a=1[o]", "-map", "[o]", "-ac", "1", O + "/cmap_voice.wav"], check=True)
 rng = np.random.default_rng(9); n = int(SR * TOTAL)
 def buf(): return np.zeros(n)
 def put(b, sig, t, g=1.0):
@@ -50,13 +50,10 @@ imp = np.sin(2 * np.pi * np.cumsum(70 + 90 * np.exp(-tt(0.7) * 6)) / SR) * np.ex
 mus *= np.minimum(1, np.arange(n) / (SR * 0.2)) * np.minimum(1, (n - np.arange(n)) / (SR * 1.5)); mus = mus / (np.abs(mus).max() + 1e-9) * 0.8
 # ── bruitages ──
 sfx = buf()
-# klaxon de camion « piiiip » (deux avertisseurs accordés en tierce, saturation douce, souffle d'air)
-def horn(d=0.9):
-    t = tt(d); vib = 1 + 0.004 * np.sin(2 * np.pi * 6 * t)
-    y = sum(np.sign(np.sin(2 * np.pi * f * vib * t)) * 0.45 + np.sin(2 * np.pi * f * vib * t) * 0.55 for f in (349.2, 440.0)) / 2
-    y = np.tanh(2.2 * y) * 0.7 + filt_hp(noise(d), 2000) * 0.04
-    return y * np.minimum(1, t / 0.02) * np.minimum(1, (d - t) / 0.08)
-put(sfx, horn(0.9), 0.05, 1.0)
+# klaxon : le « piiiip » du son fourni (assets/hook/horn_piiip.wav)
+with wave.open(R + "/assets/hook/horn_piiip.wav") as wv: hs = np.frombuffer(wv.readframes(wv.getnframes()), dtype="<i2") / 32768.0
+hs = hs / (np.abs(hs).max() + 1e-9) * 0.9
+put(sfx, hs, 0.05, 1.0)
 put(sfx, pop(700, 1700, 0.12, 0.35), L1, 0.9); put(sfx, pop(700, 1700, 0.12, 0.35), L2, 0.9)
 put(sfx, whoosh(0.9), EXP0 - 0.15, 0.9)                                  # le couvercle bleu glisse vers le haut
 th = np.sin(2 * np.pi * np.cumsum(70 + 80 * np.exp(-tt(0.4) * 25)) / SR) * np.exp(-tt(0.4) * 9); put(sfx, th, EXP0 + 0.7, 0.9)   # la planète se pose
