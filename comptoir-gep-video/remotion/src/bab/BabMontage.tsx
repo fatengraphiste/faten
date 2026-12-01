@@ -121,7 +121,7 @@ const BAR_X = [0.25, 0.75, 1.25, 1.75];
 
 const World: React.FC<{ t: number; pi: number }> = ({ t, pi }) => {
   const sem = seg(t, TL.semelle[0], TL.semelle[1]);
-  const sb = bx(-0.25, L + 0.25, -0.3, 0.5, 0, Z0);
+  const sb = bx(-0.12, L + 0.12, -0.12, 0.32, 0, Z0);   // semelle = emprise du mur + petite marge
   const xray5 = pi === 5 ? eo(seg(t, S[5] + 0.05, S[5] + 0.4)) * (1 - eo(seg(t, S[6] - 0.25, S[6]))) : 0;
   const xrayP = pi === 7 ? eo(seg(t, TL.pour[0] - 0.5, TL.pour[0] - 0.1)) : pi === 8 ? 1 - eo(seg(t, TL.cure[0] - 0.2, TL.cure[0] + 0.3)) * 0 : 0;
   const xray = Math.max(xray5, xrayP);
