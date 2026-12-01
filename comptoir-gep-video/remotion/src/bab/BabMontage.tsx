@@ -23,7 +23,7 @@ const planAt = (t: number) => { let i = 0; for (let k = 0; k < S.length; k++) if
 
 /* ───────────────────────── monde isométrique : mur en vrais blocs BAB (profil en H) ───────────────────────── */
 const C: Cam = { ox: 464, oy: 746, u: 185 };
-const P = (x: number, y: number, z: number): XY => iso(C, x, y, z);
+export const P = (x: number, y: number, z: number): XY => iso(C, x, y, z);
 const d = (pts: XY[]) => "M" + pts.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" L") + " Z";
 const L = 2.0;                       // longueur du mur (m)
 const Z0 = 0.22, BH = 0.2;           // dessus de la semelle, hauteur d'un bloc
@@ -119,7 +119,7 @@ const Concrete: React.FC<{ t: number; lvl: number }> = ({ t, lvl }) => {
 const Rebar: React.FC<{ a: XY; b: XY; w?: number; op?: number }> = ({ a, b, w = 6, op = 1 }) => <path d={`M${a[0]} ${a[1]} L${b[0]} ${b[1]}`} stroke={YEL} strokeWidth={w} strokeLinecap="round" opacity={op} />;
 const BAR_X = [0.25, 0.75, 1.25, 1.75];
 
-const World: React.FC<{ t: number; pi: number }> = ({ t, pi }) => {
+export const World: React.FC<{ t: number; pi: number }> = ({ t, pi }) => {
   const sem = seg(t, TL.semelle[0], TL.semelle[1]);
   const sb = bx(-0.12, L + 0.12, -0.12, 0.32, 0, Z0);   // semelle = emprise du mur + petite marge
   const xray5 = pi === 5 ? eo(seg(t, S[5] + 0.05, S[5] + 0.4)) * (1 - eo(seg(t, S[6] - 0.25, S[6]))) : 0;
@@ -138,7 +138,7 @@ const World: React.FC<{ t: number; pi: number }> = ({ t, pi }) => {
       {/* palette de blocs et tas de fers (accessoires) */}
       <g>
         {[0, 1, 2].map((k) => <Piece key={"pb" + k} x0={-0.8} x1={-0.3} y0={0.9} y1={1.1} z0={BH * k} z1={BH * (k + 1)} fl="#e8e8ee" fr="#dcdce6" ft="#f4f4f8" op={0.95} sw={2} />)}
-        <path d={`M${P(2.4, 0.4, 0)[0]} ${P(2.4, 0.4, 0)[1]} L${P(3.0, 0.4, 0)[0]} ${P(3.0, 0.4, 0)[1]} L${P(3.0, 0.7, 0)[0]} ${P(3.0, 0.7, 0)[1]} L${P(2.4, 0.7, 0)[0]} ${P(2.4, 0.7, 0)[1]} Z`} fill="none" stroke={NAVY} strokeWidth={2} opacity={0.4} />
+        
         {pi <= 1 && t < (TL.rebarV[3] + 0.2) && [0, 1, 2, 3, 4].map((k) => { const done = TL.rebarV.filter((tg) => t > tg - 0.4).length; if (k >= 5 - done) return null; return <path key={k} d={`M${P(2.45, 0.45 + 0.06 * k, 0.03)[0]} ${P(2.45, 0.45 + 0.06 * k, 0.03)[1]} L${P(3.2, 0.45 + 0.06 * k, 0.03)[0]} ${P(3.2, 0.45 + 0.06 * k, 0.03)[1]}`} stroke={YEL} strokeWidth={5} strokeLinecap="round" />; })}
         {pi === 5 && TL.rebarH.map((tg, k) => (t < tg - 0.4 ? <path key={k} d={`M${P(2.45, 0.45 + 0.06 * k, 0.03)[0]} ${P(2.45, 0.45 + 0.06 * k, 0.03)[1]} L${P(3.2, 0.45 + 0.06 * k, 0.03)[0]} ${P(3.2, 0.45 + 0.06 * k, 0.03)[1]}`} stroke={YEL} strokeWidth={5} strokeLinecap="round" /> : null))}
         {pi === 5 && t < S[5] + 0.4 && <path d={`M${P(2.45, 0.7, 0.03)[0]} ${P(2.45, 0.7, 0.03)[1]} L${P(3.2, 0.7, 0.03)[0]} ${P(3.2, 0.7, 0.03)[1]}`} stroke={YEL} strokeWidth={5} strokeLinecap="round" />}
@@ -244,7 +244,7 @@ const Stick: React.FC<{ x: number; y: number; face: 1 | -1; pose: Pose; tool?: T
 };
 
 /* bonhomme de face : bras normaux le long du corps, grand sourire et clin d'œil */
-const FrontStick: React.FC<{ x: number; y: number; s?: number; lt: number; wave?: boolean }> = ({ x, y, s = 1, lt, wave = false }) => {
+export const FrontStick: React.FC<{ x: number; y: number; s?: number; lt: number; wave?: boolean }> = ({ x, y, s = 1, lt, wave = false }) => {
   const bob = Math.sin(lt * 4) * 1.5, sw = Math.sin(lt * 2.2) * 3;
   const hy = -140 + bob, sy = -240 + bob, hd = -282 + bob;
   const ph = (lt - 0.5) % 1.9; const wink = lt > 0.5 && ph < 0.45;
