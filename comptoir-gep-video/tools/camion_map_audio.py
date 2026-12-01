@@ -4,7 +4,7 @@ import numpy as np, subprocess, wave
 R = "/home/user/faten/comptoir-gep-video"; O = "/tmp/foot/out"; SR = 44100
 V2_OFF = 4.506; VD = 10.109375; END = V2_OFF + VD + 0.4; TOTAL = round(END + 5, 2)
 V = lambda x: V2_OFF + x
-T = dict(bizerte=V(0.95), tataouine=V(1.45), route=(V(1.05), V(1.95)), sweep=(V(2.55), V(4.40)), rural=V(4.95), city=V(5.65), wherever=V(6.2), dim=V(7.05), line1=V(7.16), time=V(8.38), quality=V(9.16))
+T = dict(zag=V(0.2), bizerte=V(0.95), tataouine=V(1.45), sweep=(V(2.55), V(4.40)), rural=V(4.95), city=V(5.65), wherever=V(6.2), dim=V(7.05), line1=V(7.16), time=V(8.38), quality=V(9.16))
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", R + "/assets/camion_voix1.mp3", "-i", R + "/assets/camion_voix2_new.mp3", "-filter_complex",
   "[0:a]aresample=44100,apad=pad_dur=0.3[a];[1:a]aresample=44100[b];[a][b]concat=n=2:v=0:a=1[o]", "-map", "[o]", "-ac", "1", O + "/cmap_voice.wav"], check=True)
 rng = np.random.default_rng(9); n = int(SR * TOTAL)
@@ -50,11 +50,16 @@ mus *= np.minimum(1, np.arange(n) / (SR * 0.2)) * np.minimum(1, (n - np.arange(n
 # ── bruitages ──
 sfx = buf()
 put(sfx, pop(700, 1700, 0.12, 0.35), 1.38, 0.9); put(sfx, pop(700, 1700, 0.12, 0.35), 2.5, 0.9)
-put(sfx, whoosh(0.9), V2_OFF - 0.55, 0.8)                         # le slogan descend sur la planète
+put(sfx, whoosh(0.7), 0.0, 0.8); put(sfx, pop(400, 1200, 0.14, 0.5), 0.12, 0.9)    # la fenêtre pip apparaît
+put(sfx, whoosh(0.9), 3.1, 0.9); put(sfx, pop(600, 1800), 3.95, 0.7); put(sfx, pop(700, 1700), 3.7, 0.6)     # la scène s'agrandit, logo + slogan réduit
+put(sfx, bell(1046.5, 1.0, 0.4), T["zag"] + 0.1, 0.9)                 # usine de Zaghouan
+def zip_():
+    x = filt_hp(filt_lp(noise(0.22), 4500), 1200); t = tt(0.22); return x * np.sin(np.pi * np.clip(t / 0.22, 0, 1)) * 0.35
+PIDX = [T["bizerte"], T["tataouine"]] + [T["sweep"][0] + (T["sweep"][1] - T["sweep"][0]) * k / 20 for k in range(21)]
+for tp in PIDX: put(sfx, zip_(), tp - 0.4, 0.8)                        # départ de chaque trajet
 put(sfx, bell(1318.5, 1.0, 0.45), T["bizerte"] + 0.05, 0.9); put(sfx, bell(987.8, 1.0, 0.45), T["tataouine"] + 0.05, 0.9)
-for k in range(14): put(sfx, tick(), T["route"][0] + (T["route"][1] - T["route"][0]) * k / 13, 0.8)       # la ligne pointillée se trace
 SC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.7, 1318.5]
-for k in range(22): put(sfx, pop(SC[k % 8] * (1 + 0.5 * (k // 8)), SC[k % 8] * 2.4, 0.1, 0.4), T["sweep"][0] + (T["sweep"][1] - T["sweep"][0]) * k / 21, 0.8)
+for k in range(21): put(sfx, pop(SC[k % 8] * (1 + 0.5 * (k // 8)), SC[k % 8] * 2.4, 0.1, 0.4), T["sweep"][0] + (T["sweep"][1] - T["sweep"][0]) * k / 20, 0.8)
 for t0 in (T["rural"], T["city"]): put(sfx, pop(500, 1500), t0, 0.7)
 put(sfx, whoosh(0.8), T["rural"] - 0.1, 0.4); put(sfx, whoosh(0.7), T["wherever"] - 0.05, 0.4)
 for k in range(8): put(sfx, tick(), T["time"] + 0.1 + 0.09 * k, 0.6)                                      # tic-tac de l'horloge
