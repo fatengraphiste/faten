@@ -1,0 +1,7 @@
+{
+  "appId": "tn.racha.app",
+  "appName": "Racha",
+  "webDir": "www",
+  "backgroundColor": "#F5F4F0",
+  "android": { "allowMixedContent": false }
+}

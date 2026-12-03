@@ -1,0 +1,15 @@
+{
+  "name": "racha-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Racha, marketplace tunisienne de parfums (démo)",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/local-notifications": "^6.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5"
+  }
+}
