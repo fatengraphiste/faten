@@ -18,28 +18,31 @@ const prog = (t: number, t0: number, d: number) => cl((t - t0) / d);
 export const BEAT = 60 / 143.6;                    // tempo mesuré de la musique
 export const PLAN = 12 * BEAT;                     // ≈ 5 s : 12 temps = 3 mesures
 export const HOOK = 8 * BEAT;                       // 2 mesures : montée de la musique (flashs rapides) avant le drop
-const W = 1080, H = 1920, G = 8;
+const W = 1080, H = 1920, G = 0;                  // cellules jointives, sans espacement
 type Rect = { x: number; y: number; w: number; h: number };
 const FULL: Rect = { x: 0, y: 0, w: W, h: H };
+// « plein cadre » d'un média héros : bande centrale 1080×1060 (zone safe) + deux bandes de médias en haut et en bas (plus de fond flouté)
+const HERO: Rect = { x: 0, y: 430, w: W, h: 1060 };
+const STRIP_T: Rect = { x: 0, y: 0, w: W, h: 430 }, STRIP_B: Rect = { x: 0, y: 1490, w: W, h: 430 };
 type Dir = "l" | "r" | "u" | "d";
 type Media = { k: "v" | "p"; src: string; a: number; speed?: number; ox?: number; oy?: number };
 const V = (src: string, speed = 1.5, ox = 0.5, oy = 0.5): Media => ({ k: "v", src, a: 848 / 478, speed, ox, oy });
 const P = (src: string, ox = 0.5, oy = 0.5, a = 4 / 3): Media => ({ k: "p", src, a, ox, oy });
 type Txt = { big?: string; small?: string; sub?: string; red?: boolean };
 type Layout = "g22" | "r3" | "t12" | "g23" | "r4";
-type Plan = { layout: Layout; m: Media[]; hero: number; txt?: Txt };
+type Plan = { layout: Layout; m: Media[]; hero: number; strips: [Media, Media]; txt?: Txt };
 
 // cellule 0 = média héros du plan précédent (liaison : il rétrécit dans la grille suivante)
 const MV = { m1: V("m1", 1.8), m3: V("m3", 1.8), m4: V("m4", 1.8), m5: V("m5", 1.8), m7: V("m7", 1.8), m9: V("m9", 1.8), g2: V("g2", 1.8), g1: V("g1", 1.4) };
 export const PLANS: Plan[] = [
-  { layout: "g22", m: [P("p_20"), MV.m1, V("b1", 1), V("m2", 1.5)], hero: 1, txt: { big: "DALLE MIXTE", sub: "alvéolée + poutrelles-entrevous" } },
-  { layout: "r3", m: [MV.m1, P("p_18_2", 0.5, 0.45), MV.m3], hero: 2, txt: { big: "ACCOMPAGNEMENT", small: "LOGISTIQUE", red: true } },
-  { layout: "t12", m: [MV.m3, MV.m4, P("p_17_4", 0.5, 0.5, 4 / 3)], hero: 1, txt: { big: "إشراف ميداني" } },
-  { layout: "g23", m: [MV.m4, P("p_19_3", 0.5, 0.55, 3 / 4), MV.m5, P("p_18_3"), V("m6", 1.5), P("p_16")], hero: 2 },
-  { layout: "r4", m: [MV.m5, V("u1", 1.5), P("p_14"), MV.m7], hero: 3 },
-  { layout: "g22", m: [MV.m7, MV.g2, P("p_11"), V("m8", 1.5)], hero: 1 },
-  { layout: "t12", m: [MV.g2, V("g3", 1.5), MV.m9], hero: 2 },
-  { layout: "g23", m: [MV.m9, P("p_14_1"), P("p_17_1"), V("g3", 1.3, 0.5, 0.5), P("p_12_2"), MV.g1], hero: 5, txt: { small: "SURFACE", big: "266 m²", red: true } },
+  { layout: "g22", m: [P("p_20"), MV.m1, P("p_15_2"), V("m2", 1.5)], hero: 1, strips: [P("p_17_2"), P("p_16")], txt: { big: "DALLE MIXTE", sub: "alvéolée + poutrelles-entrevous" } },
+  { layout: "r3", m: [MV.m1, V("b1", 1, 0.45), MV.m3], hero: 2, strips: [V("u1", 1.5), P("p_14_1")], txt: { big: "ACCOMPAGNEMENT", small: "LOGISTIQUE", red: true } },
+  { layout: "t12", m: [MV.m3, MV.m4, P("p_17_4", 0.5, 0.5, 4 / 3)], hero: 1, strips: [P("p_20"), V("m8", 1.5)], txt: { big: "إشراف ميداني" } },
+  { layout: "g23", m: [MV.m4, P("p_19_3", 0.5, 0.55, 3 / 4), MV.m5, P("p_18_3"), V("m6", 1.5), P("p_16")], hero: 2, strips: [V("g3", 1.5), P("p_18_5")] },
+  { layout: "r4", m: [MV.m5, V("u1", 1.5), P("p_14"), MV.m7], hero: 3, strips: [P("p_14"), V("m6", 1.5)] },
+  { layout: "g22", m: [MV.m7, MV.g2, P("p_11"), V("m8", 1.5)], hero: 1, strips: [P("p_11"), V("m2", 1.5)] },
+  { layout: "t12", m: [MV.g2, V("g3", 1.5), MV.m9], hero: 2, strips: [P("p_12_2"), V("m8", 1.5)] },
+  { layout: "g23", m: [MV.m9, P("p_14_1"), P("p_17_1"), V("g3", 1.3, 0.5, 0.5), P("p_12_2"), MV.g1], hero: 5, strips: [P("p_17_1"), P("p_14")], txt: { small: "SURFACE", big: "266 m²", red: true } },
 ];
 export const END_T = HOOK + PLANS.length * PLAN;
 export const REEL2_FRAMES = Math.round(END_T * FPS) + 150;
@@ -81,7 +84,7 @@ const buildLayers = (): Layer[] => {
       const kf: KF[] = [{ t: tin, r: from, e: "o" }, { t: tin + BEAT, r: rect, e: "o" }];
       let t1: number;
       if (isHero) {
-        kf.push({ t: T + 4 * BEAT, r: rect, e: "io" }, { t: T + 6 * BEAT, r: FULL, e: "io" }, { t: T + PLAN, r: FULL, e: "io" });
+        kf.push({ t: T + 4 * BEAT, r: rect, e: "io" }, { t: T + 6 * BEAT, r: HERO, e: "io" }, { t: T + PLAN, r: HERO, e: "io" });
         t1 = T + PLAN;
       } else {
         kf.push({ t: T + 4 * BEAT, r: rect, e: "io" }, { t: T + 5 * BEAT, r: away(rect, dir), e: "i" });
@@ -89,6 +92,13 @@ const buildLayers = (): Layer[] => {
       }
       const L: Layer = { id: `${k}_${i}`, m, t0: tin, t1, kf, z: isHero ? 5 : 1, hero: isHero };
       layers.push(L); if (isHero) newHero.l = L;
+    });
+    // bandes de médias au-dessus et au-dessous du héros agrandi (trajets vers le haut et le bas)
+    [STRIP_T, STRIP_B].forEach((sr, si) => {
+      const d: Dir = si === 0 ? "u" : "d"; const ts = T + 4 * BEAT; const te = lastPlan ? END_T + 1.2 : T + PLAN + 0.8 * BEAT;
+      const kfs: KF[] = [{ t: ts, r: away(sr, d), e: "o" }, { t: ts + 2 * BEAT, r: sr, e: "o" }, { t: te - (lastPlan ? 0.01 : 0.8 * BEAT), r: sr, e: "io" }];
+      if (!lastPlan) kfs.push({ t: te, r: away(sr, d), e: "i" });
+      layers.push({ id: `${k}_s${si}`, m: pl.strips[si], t0: ts, t1: te, kf: kfs, z: 2, hero: false });
     });
     prevHero = newHero.l;
     if (lastPlan && prevHero) { prevHero.kf[prevHero.kf.length - 1].t = END_T + 1.2; prevHero.t1 = END_T + 1.2; }
@@ -108,21 +118,10 @@ const rectAt = (l: Layer, t: number): Rect | null => {
 
 const MediaView: React.FC<{ l: Layer; r: Rect; t: number }> = ({ l, r, t }) => {
   const m = l.m; const asp = m.a;
-  const cover = Math.max(r.w, r.h * asp);                         // largeur « cover »
-  const fit = r.w * 1.5;                                          // largeur « fit » agrandie (plein cadre vertical, fond flouté)
-  const f = m.a > 1 ? cl((r.h / r.w - 1.15) / 0.5) : 0;           // cellule très verticale + média paysage → fit + fond flouté
-  const mw = lerp(cover, fit, eio(f)) * (1 + 0.06 * prog(t, l.t0, l.t1 - l.t0)); const mh = mw / asp;
-  const ox = m.ox ?? 0.5, oy = m.oy ?? 0.5;
-  const left = (r.w - mw) * ox, top = (r.h - mh) * oy;
-  const el = (st: React.CSSProperties) => m.k === "v"
-    ? <OffthreadVideo src={staticFile(`fou/${m.src}.mp4`)} muted playbackRate={m.speed ?? 1} style={st} />
-    : <Img src={staticFile(`fou/${m.src}.jpg`)} style={st} />;
-  return (
-    <>
-      {f > 0.02 && <div style={{ position: "absolute", inset: 0, opacity: f, filter: "blur(28px) brightness(0.8)", transform: "scale(1.2)" }}>{el({ position: "absolute", left: (r.w - cover) * ox, top: (r.h - cover / asp) * oy, width: cover, height: cover / asp })}</div>}
-      {el({ position: "absolute", left, top, width: mw, height: mh })}
-    </>
-  );
+  const mw = Math.max(r.w, r.h * asp) * (1 + 0.06 * prog(t, l.t0, l.t1 - l.t0)); const mh = mw / asp;   // cover : le média remplit la cellule, sans déformation
+  const left = (r.w - mw) * (m.ox ?? 0.5), top = (r.h - mh) * (m.oy ?? 0.5);
+  const st: React.CSSProperties = { position: "absolute", left, top, width: mw, height: mh };
+  return m.k === "v" ? <OffthreadVideo src={staticFile(`fou/${m.src}.mp4`)} muted playbackRate={m.speed ?? 1} style={st} /> : <Img src={staticFile(`fou/${m.src}.jpg`)} style={st} />;
 };
 const LayerView: React.FC<{ l: Layer }> = ({ l }) => {
   const t = useCurrentFrame() / FPS; const r = rectAt(l, t); if (!r) return null;
@@ -157,17 +156,15 @@ const PlanText: React.FC = () => {
   return tx && t < END_T ? <Text tx={tx} lt={t - HOOK - k * PLAN} /> : null;
 };
 // hook (montée de la musique) : 4 flashs plein cadre, un toutes les 2 temps, avec « coup de zoom » sur chaque temps
-const HOOK_MEDIA: Media[] = [P("p_20"), V("m3", 1.8), P("p_18_4"), V("m5", 1.8)];
+const HOOK_MEDIA: Media[] = [P("p_19_3", 0.5, 0.55, 3 / 4), P("p_20", 0.62, 0.5), P("p_18_4", 0.5, 0.5), P("p_14", 0.5, 0.5)];
 const Hook: React.FC = () => {
   const t = useCurrentFrame() / FPS; if (t >= HOOK + 0.05) return null;
   const k = Math.min(3, Math.floor(t / (2 * BEAT))); const lt = t - k * 2 * BEAT; const m = HOOK_MEDIA[k];
   const z = 1.18 - 0.18 * eo(prog(lt, 0, 0.3)); const flash = 1 - prog(lt, 0, 0.12);
-  const r = FULL; const asp = m.a; const cover = Math.max(r.w, r.h * asp); const fit = r.w;
-  const el = (st: React.CSSProperties) => m.k === "v" ? <OffthreadVideo src={staticFile(`fou/${m.src}.mp4`)} muted playbackRate={m.speed ?? 1} style={st} /> : <Img src={staticFile(`fou/${m.src}.jpg`)} style={st} />;
+  const mw = Math.max(W, H * m.a); const mh = mw / m.a;                // cover plein cadre 9:16, sans déformation
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#0d1240", zIndex: 30 }}>
-      <div style={{ position: "absolute", inset: 0, filter: "blur(28px) brightness(0.8)", transform: "scale(1.2)" }}>{el({ position: "absolute", left: (r.w - cover) / 2, top: (r.h - cover / asp) / 2, width: cover, height: cover / asp })}</div>
-      <div style={{ position: "absolute", inset: 0, transform: `scale(${z})` }}>{el({ position: "absolute", left: 0, top: (r.h - fit / asp) / 2, width: fit, height: fit / asp })}</div>
+      <div style={{ position: "absolute", inset: 0, transform: `scale(${z})` }}><Img src={staticFile(`fou/${m.src}.jpg`)} style={{ position: "absolute", left: (W - mw) * (m.ox ?? 0.5), top: (H - mh) * (m.oy ?? 0.5), width: mw, height: mh }} /></div>
       <div style={{ position: "absolute", inset: 0, background: "#fff", opacity: flash * 0.7 }} />
       {t > 2 * BEAT && <Text tx={{ small: "NOTRE INTERVENTION", big: "مساهمتنا" }} lt={6 * BEAT + (t - 2 * BEAT) * 0.6} />}
     </div>
