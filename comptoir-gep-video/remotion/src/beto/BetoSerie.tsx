@@ -313,7 +313,7 @@ const betoState = (t: number, f: number, ep: number): BetoState => {
     v = VIS_MAP[VIS_PART1[Math.min(f, VIS_PART1.length - 1)] ?? "c"] || "closed"; talking = true;
   } else if (t < cs) {
     const lt = t - T0; const fi = f - Math.round(T0 * FPS); v = VIS_MAP[E.vis[Math.max(0, Math.min(fi, E.vis.length - 1))] ?? "c"] || "closed"; talking = true;
-    const si = E.chunks.findIndex(([a, b]) => lt >= a - 0.05 && lt <= b); if (si >= 0) { const k = Math.floor((lt - E.chunks[si][0]) / 0.9) + si * 2; [l, r] = POSES[k % POSES.length]; }
+    const si = E.chunks.findIndex(([a, b]) => lt >= a - 0.05 && lt <= b); if (si >= 0) { const k = Math.max(0, Math.floor((lt - E.chunks[si][0]) / 0.9)) + si * 2; [l, r] = POSES[k % POSES.length]; }
   } else { l = "up"; r = "wave"; wiggle = true; }
   return { t, l, r, v, raise: 0, walking: false, wiggle, talking };
 };
