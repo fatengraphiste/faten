@@ -8,19 +8,19 @@ import { Beto, BetoState, useRig } from "./Beto";
 import { VIS, SPEECH, BETO_DUR, CUE } from "./data";
 
 export const FPS = 30;
-const NAVY = "#19226d", RED = "#db4041", BLUE = "#2b3892", SKY = "#dfe6fb", T2 = "#bfc5e4", T3 = "#8f98cf";
+export const NAVY = "#19226d", RED = "#db4041", BLUE = "#2b3892", SKY = "#dfe6fb", T2 = "#bfc5e4", T3 = "#8f98cf";
 export const END = BETO_DUR + 0.1;          // fin de la voix
 export const CLOSE_END = END + 1.7;         // clôture (comme la référence « Perfect lesson ») avant l'outro
 const BEAT = 60 / 112;
-const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const eio = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-const eo = (x: number) => 1 - Math.pow(1 - x, 3);
-const ei = (x: number) => x * x * x;
-const elastic = (x: number, amp = 1, per = 0.5) => { if (x <= 0) return 0; if (x >= 1) return 1; const a = Math.max(1, amp); const s = (per / (2 * Math.PI)) * Math.asin(1 / a); return 1 - a * Math.pow(2, -10 * x) * Math.sin(((x + s) * 2 * Math.PI) / per); };
-const prog = (t: number, t0: number, d: number) => cl((t - t0) / d);
-const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const VIS_MAP: Record<string, string> = { c: "closed", m: "mid", o: "open", O: "o" };
-const POSES: [string, string][] = [["open", "open"], ["up", "down"], ["down", "open"], ["open", "down"], ["up", "up"], ["down", "up"]];
+export const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const eio = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+export const eo = (x: number) => 1 - Math.pow(1 - x, 3);
+export const ei = (x: number) => x * x * x;
+export const elastic = (x: number, amp = 1, per = 0.5) => { if (x <= 0) return 0; if (x >= 1) return 1; const a = Math.max(1, amp); const s = (per / (2 * Math.PI)) * Math.asin(1 / a); return 1 - a * Math.pow(2, -10 * x) * Math.sin(((x + s) * 2 * Math.PI) / per); };
+export const prog = (t: number, t0: number, d: number) => cl((t - t0) / d);
+export const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+export const VIS_MAP: Record<string, string> = { c: "closed", m: "mid", o: "open", O: "o" };
+export const POSES: [string, string][] = [["open", "open"], ["up", "down"], ["down", "open"], ["open", "down"], ["up", "up"], ["down", "up"]];
 const C = (k: string, o = 0) => CUE[k][0] + o;
 const E = (k: string, o = 0) => CUE[k][1] + o;
 
@@ -64,13 +64,13 @@ const state = (t: number, f: number): BetoState => {
 };
 
 // ───────── briques graphiques ─────────
-const Logo: React.FC<{ a: number }> = ({ a }) => (
+export const Logo: React.FC<{ a: number }> = ({ a }) => (
   <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }} opacity={a}>
     <g transform="translate(430 268) scale(0.217)">{LOGO_PATHS.map((p, i) => (p.rect ? <rect key={i} x={p.rect[0]} y={p.rect[1]} width={p.rect[2]} height={p.rect[3]} fill={NAVY} /> : <path key={i} d={p.d} fill={p.c === "r" ? RED : NAVY} />))}</g>
   </svg>
 );
-const Spark: React.FC<{ x: number; y: number; r: number; c?: string; o?: number }> = ({ x, y, r, c = "#fff", o = 1 }) => <path d={`M${x} ${y - r} Q${x + r * 0.15} ${y - r * 0.15} ${x + r} ${y} Q${x + r * 0.15} ${y + r * 0.15} ${x} ${y + r} Q${x - r * 0.15} ${y + r * 0.15} ${x - r} ${y} Q${x - r * 0.15} ${y - r * 0.15} ${x} ${y - r}Z`} fill={c} opacity={o} />;
-const Burst: React.FC<{ t: number; t0: number; cx: number; cy: number; n?: number; d?: number; life?: number; seed?: number }> = ({ t, t0, cx, cy, n = 16, d = 260, life = 0.9, seed = 1 }) => {
+export const Spark: React.FC<{ x: number; y: number; r: number; c?: string; o?: number }> = ({ x, y, r, c = "#fff", o = 1 }) => <path d={`M${x} ${y - r} Q${x + r * 0.15} ${y - r * 0.15} ${x + r} ${y} Q${x + r * 0.15} ${y + r * 0.15} ${x} ${y + r} Q${x - r * 0.15} ${y + r * 0.15} ${x - r} ${y} Q${x - r * 0.15} ${y - r * 0.15} ${x} ${y - r}Z`} fill={c} opacity={o} />;
+export const Burst: React.FC<{ t: number; t0: number; cx: number; cy: number; n?: number; d?: number; life?: number; seed?: number }> = ({ t, t0, cx, cy, n = 16, d = 260, life = 0.9, seed = 1 }) => {
   const p = (t - t0) / life; if (p <= 0 || p >= 1) return null;
   return (
     <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
@@ -79,12 +79,12 @@ const Burst: React.FC<{ t: number; t0: number; cx: number; cy: number; n?: numbe
     </svg>
   );
 };
-const Ring: React.FC<{ t: number; t0: number; cx: number; cy: number; r?: number; color?: string }> = ({ t, t0, cx, cy, r = 260, color = RED }) => {
+export const Ring: React.FC<{ t: number; t0: number; cx: number; cy: number; r?: number; color?: string }> = ({ t, t0, cx, cy, r = 260, color = RED }) => {
   const p = (t - t0) / 0.6; if (p <= 0 || p >= 1) return null;
   return <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><circle cx={cx} cy={cy} r={20 + r * eo(p)} fill="none" stroke={color} strokeWidth={14 * (1 - p)} opacity={0.8 * (1 - p)} /></svg>;
 };
 // bulle façon app : bord gris clair, texte bleu marine, queue vers le personnage
-const Bubble: React.FC<{ t: number; t0: number; t1: number; x: number; y: number; w?: number; text: string; size?: number; tail?: "l" | "r" | "b"; ease?: "elastic" | "linear"; color?: string }> = ({ t, t0, t1, x, y, w = 420, text, size = 52, tail = "l", ease = "elastic", color = NAVY }) => {
+export const Bubble: React.FC<{ t: number; t0: number; t1: number; x: number; y: number; w?: number; text: string; size?: number; tail?: "l" | "r" | "b"; ease?: "elastic" | "linear"; color?: string }> = ({ t, t0, t1, x, y, w = 420, text, size = 52, tail = "l", ease = "elastic", color = NAVY }) => {
   const p = ease === "elastic" ? elastic(prog(t, t0, 0.5), 1.3, 0.5) : eo(prog(t, t0, 0.2)); const out = prog(t, t1 - 0.15, 0.15);
   const sc = p * (1 - out); if (sc <= 0.01) return null;
   const origin = tail === "l" ? "0% 60%" : tail === "r" ? "100% 60%" : "50% 100%";
@@ -97,7 +97,7 @@ const Bubble: React.FC<{ t: number; t0: number; t1: number; x: number; y: number
     </div>
   );
 };
-const Stripes: React.FC<{ t: number; t0: number; k: number }> = ({ t, t0, k }) => {
+export const Stripes: React.FC<{ t: number; t0: number; k: number }> = ({ t, t0, k }) => {
   const p = eo(prog(t, t0, 0.5)); const ang = [-18, 14, -26, 20, -12, 24][k % 6]; const cols = [SKY, "#fde3e3", "#e7ebfb"];
   return (
     <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, opacity: 0.9 }}>
@@ -120,7 +120,7 @@ const CloseBg: React.FC<{ t: number; t0: number }> = ({ t, t0 }) => {
   );
 };
 // texte cinétique : entrées variées (bleu marine / rouge / bleu)
-const KT: React.FC<{ t: number; t0: number; t1: number; x?: number; y: number; text: string; size?: number; mode: "pop" | "stretch" | "slide" | "drop"; color?: string; w?: number }> = ({ t, t0, t1, x = 540, y, text, size = 84, mode, color = NAVY, w = 960 }) => {
+export const KT: React.FC<{ t: number; t0: number; t1: number; x?: number; y: number; text: string; size?: number; mode: "pop" | "stretch" | "slide" | "drop"; color?: string; w?: number }> = ({ t, t0, t1, x = 540, y, text, size = 84, mode, color = NAVY, w = 960 }) => {
   const words = text.split(" "); const out = prog(t, t1 - 0.2, 0.2);
   if (t < t0 || t > t1) return null;
   return (
@@ -138,7 +138,7 @@ const KT: React.FC<{ t: number; t0: number; t1: number; x?: number; y: number; t
     </div>
   );
 };
-const MorphPill: React.FC<{ t: number; t0: number; t1: number; x?: number; y: number; text: string; color?: string; size?: number; w?: number }> = ({ t, t0, t1, x = 540, y, text, color = RED, size = 64, w = 760 }) => {
+export const MorphPill: React.FC<{ t: number; t0: number; t1: number; x?: number; y: number; text: string; color?: string; size?: number; w?: number }> = ({ t, t0, t1, x = 540, y, text, color = RED, size = 64, w = 760 }) => {
   if (t < t0 || t > t1) return null; const out = prog(t, t1 - 0.2, 0.2); const a = prog(t, t0, 0.18); const b = elastic(prog(t, t0 + 0.14, 0.7), 1.1, 0.55);
   const wd = 120 + (w - 120) * b, h = 120 - 10 * b;
   return (
@@ -147,7 +147,7 @@ const MorphPill: React.FC<{ t: number; t0: number; t1: number; x?: number; y: nu
     </div>
   );
 };
-const Check: React.FC<{ x: number; y: number; p: number; s?: number; color?: string }> = ({ x, y, p, s = 1, color = NAVY }) => (
+export const Check: React.FC<{ x: number; y: number; p: number; s?: number; color?: string }> = ({ x, y, p, s = 1, color = NAVY }) => (
   <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><g transform={`translate(${x} ${y}) scale(${s})`}><circle r={46} fill={color} opacity={cl(p * 3)} transform={`scale(${elastic(p, 1.2, 0.5)})`} /><path d="M-20 2 L-6 16 L22 -14" fill="none" stroke="#fff" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - cl((p - 0.3) * 2.2)} /></g></svg>
 );
 // pièces de monnaie : on en ajoute peu à peu (aucun chiffre exact)
@@ -176,7 +176,7 @@ const Pile: React.FC<{ t: number; times: number[]; rem?: number[]; y?: number }>
   );
 };
 // carte de statistique façon app (en-tête coloré, corps blanc)
-const StatCard: React.FC<{ t: number; t0: number; x: number; y: number; w?: number; h?: number; color: string; head: string; value: string; icon: "form" | "cal" | "man" | "time" | "coin"; mode?: "pop" | "slide" | "drop" }> = ({ t, t0, x, y, w = 300, h = 190, color, head, value, icon, mode = "pop" }) => {
+export const StatCard: React.FC<{ t: number; t0: number; x: number; y: number; w?: number; h?: number; color: string; head: string; value: string; icon: "form" | "cal" | "man" | "time" | "coin"; mode?: "pop" | "slide" | "drop" }> = ({ t, t0, x, y, w = 300, h = 190, color, head, value, icon, mode = "pop" }) => {
   if (t < t0) return null; const p = prog(t, t0, 0.6);
   const sc = mode === "pop" ? elastic(p, 1.3, 0.5) : 1; const dy = mode === "slide" ? (1 - eo(p)) * 260 : mode === "drop" ? (p < 0.6 ? -300 * (1 - ei(p / 0.6)) : -26 * Math.sin(Math.PI * (p - 0.6) / 0.4)) : 0;
   return (
@@ -197,7 +197,7 @@ const StatCard: React.FC<{ t: number; t0: number; x: number; y: number; w?: numb
     </div>
   );
 };
-const Tag: React.FC<{ t: number; t0: number; x: number; y: number; text: string }> = ({ t, t0, x, y, text }) => {
+export const Tag: React.FC<{ t: number; t0: number; x: number; y: number; text: string }> = ({ t, t0, x, y, text }) => {
   if (t < t0) return null; const e = elastic(prog(t, t0, 0.5), 1.2, 0.5);
   return <div style={{ position: "absolute", left: x - 200, top: y, width: 400, textAlign: "center", fontFamily: FONT, fontWeight: 800, fontSize: 42, color: NAVY, background: "#fff", border: `6px solid ${NAVY}`, borderRadius: 34, padding: "16px 10px", transform: `scale(${e})`, direction: "rtl", boxShadow: "0 8px 0 rgba(25,34,109,0.15)" }}>{text}</div>;
 };
