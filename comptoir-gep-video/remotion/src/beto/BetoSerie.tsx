@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Sequence, useCurrentFrame, interpolate } from "remotion";
+import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, staticFile } from "remotion";
 import { FontLoader } from "../fonts";
 import { Outro } from "../Outro";
 import { FONT } from "../lib";
@@ -17,7 +17,7 @@ const EPS: Record<number, Ep> = {
   3: { dur: DUR_VID3, vis: VIS_VID3, chunks: [[0.14, 3.27], [3.61, 4.51], [4.73, 6.52], [6.85, 8.36], [8.81, 10.55], [10.91, 12.88]] },
 };
 export const closeStart = (ep: number) => T0 + EPS[ep].dur + 0.1;
-export const closeEnd = (ep: number) => closeStart(ep) + 1.9;
+export const closeEnd = (ep: number) => closeStart(ep) + 2.4;
 export const totalFrames = (ep: number) => Math.ceil((closeEnd(ep) + 5) * FPS);
 
 const BEAT = 60 / 112;
@@ -300,49 +300,74 @@ const EarlyScene: React.FC<{ t: number; t0: number; t1: number }> = ({ t, t0, t1
 );
 
 // ───────── Béto : pose + état ─────────
-const HOOK_FY = 1010, BODY_FY = 1585;
+const BODY_FY = 1585;
+const BODY_S = 0.778;
+const BETO_IN = 5.25;                                                         // Béto n'apparaît qu'après le logo animé
 const betoPose = (t: number) => {
-  const sq = 1 + 0.1 * Math.sin(Math.PI * Math.min(1, prog(t, 0.5, 0.3)));
-  const s = 1.0 - 0.222 * eio(prog(t, 5.4, 0.6));
-  const rise = (1 - eo(prog(t, 0.05, 0.65))) * 430;                         // Béto surgit derrière l'écriteau
-  const fy = HOOK_FY + (BODY_FY - HOOK_FY) * eio(prog(t, 5.4, 0.6)) + rise;
-  return { x: 540, fy, s, sy: sq > 1 ? 1 / sq : 1, sx: sq };
+  const p = prog(t, BETO_IN, 0.6); const hop = (1 - eo(p)) * 750;
+  const sq = 1 + 0.12 * Math.sin(Math.PI * Math.min(1, prog(t, BETO_IN + 0.5, 0.3)));
+  return { x: 540, fy: BODY_FY + hop, s: BODY_S, sy: sq > 1 ? 1 / sq : 1, sx: sq };
 };
 
-// ───────── hook : écriteau « Mascot-Based Title Logo » animé (Béto derrière l'écriteau) ─────────
-const HookLockup: React.FC<{ t: number }> = ({ t }) => {
-  if (t > 5.7) return null;
-  const exit = ei(prog(t, 5.2, 0.4)); const e = elastic(prog(t, 0.0, 0.7), 1.25, 0.55);
-  const fl = 7 * Math.sin(t * 3.2), rot = -4 + 1.3 * Math.sin(t * 2.4);
-  const pop = (t0: number, amp = 1.3) => elastic(prog(t, t0, 0.55), amp, 0.5);
-  const W = 880, H = 470, X = 540 - W / 2, Y = 905;
-  const word = (txt: string, t0: number, col: string) => <span style={{ display: "inline-block", color: col, transform: `scale(${pop(t0)}) rotate(${(1 - pop(t0)) * -10}deg)`, opacity: cl(prog(t, t0, 0.08) * 3) }}>{txt}</span>;
-  const rib = pop(1.5, 1.2);
+// ───────── hook : logo « Mascot-Based Title Logo » (image fournie) animé par morceaux, visible dès la 1re image ─────────
+const LOGO_W = 890, LOGO_H = 979;
+const pulse = (t: number, t0: number, d = 0.35) => { const p = prog(t, t0, d); return p <= 0 || p >= 1 ? 0 : Math.sin(Math.PI * p) * (1 - 0.35 * p); };
+const LogoHook: React.FC<{ t: number }> = ({ t }) => {
+  if (t > 5.75) return null;
+  const Wd = 860, k = Wd / LOGO_W, Hd = LOGO_H * k, cx = 540, cy = 905;
+  const ent = elastic(prog(t, 0, 0.65), 1.4, 0.5); const exit = ei(prog(t, 5.0, 0.4));
+  const sc = (0.86 + 0.14 * ent) * (1 + 0.07 * prog(t, 5.0, 0.15) * (1 - prog(t, 5.15, 0.25))) * (1 - exit);
+  const rot = (1 - eo(prog(t, 0, 0.7))) * -7 + 1.1 * Math.sin(t * 2.2);
+  const fl = 9 * Math.sin(t * 2.7);
+  const T = (y0: number, y1: number, tf: string, org: string) => ({ position: "absolute" as const, inset: 0, clipPath: `inset(${(y0 / LOGO_H) * 100}% 0 ${100 - (y1 / LOGO_H) * 100}% 0)`, transform: tf, transformOrigin: org });
+  const headNod = 2.6 * Math.sin(t * 3.1) * prog(t, 0.6, 0.3);
+  const layers = [
+    { y: [515, 810] as const, tf: `scale(${1 + 0.1 * pulse(t, 0.85, 0.45)}) rotate(${2.2 * Math.sin(t * 38) * pulse(t, 0.85, 0.5)}deg)`, org: "50% 50%" },
+    { y: [795, 979] as const, tf: `translateY(${-10 * pulse(t, 1.5, 0.45) - 6 * pulse(t, 4.33, 0.4)}px) rotate(${2.4 * Math.sin(t * 4.6) * prog(t, 1.6, 0.4)}deg)`, org: "50% 50%" },
+    { y: [330, 530] as const, tf: `scale(${1 + 0.05 * pulse(t, 0.14) + 0.05 * pulse(t, 0.5)})`, org: "50% 50%" },
+    { y: [0, 345] as const, tf: `translateY(${-16 * pulse(t, 0.14, 0.45) - 8 * pulse(t, 1.58, 0.5)}px) rotate(${headNod}deg)`, org: "50% 100%" },
+  ];
+  const shine = (t0: number) => prog(t, t0, 0.7);
+  const sh = [1.15, 3.4].map(shine).find((v) => v > 0 && v < 1);
   return (
     <>
-      <Burst t={t} t0={0.12} cx={540} cy={Y + 40} n={20} d={380} seed={5} /><Ring t={t} t0={0.15} cx={540} cy={Y + 200} r={400} />
-      <Burst t={t} t0={0.85} cx={540} cy={Y + 290} n={14} d={300} life={0.8} seed={7} /><Burst t={t} t0={1.55} cx={540} cy={Y + H + 10} n={12} d={260} life={0.8} seed={13} />
-      <div style={{ position: "absolute", left: X, top: Y + fl, width: W, height: H, transform: `rotate(${rot}deg) scale(${e * (1 - exit)})`, transformOrigin: "50% 60%", fontFamily: FONT, direction: "rtl" }}>
-        <div style={{ position: "absolute", inset: 0, background: NAVY, border: "16px solid #fff", borderRadius: 78, boxShadow: `0 0 0 7px ${NAVY}, 0 26px 44px rgba(25,34,109,0.30)` }} />
-        <div style={{ position: "absolute", left: 0, right: 0, top: 34, textAlign: "center", fontWeight: 800, fontSize: 138, lineHeight: 1.15, display: "flex", justifyContent: "center", gap: 34 }}>{word("تنجم", 0.14, "#fff")}{word("تعمل", 0.5, "#fff")}</div>
-        <div style={{ position: "absolute", left: 96, right: 96, top: 206, height: 186, borderRadius: 52, background: RED, display: "flex", alignItems: "center", justifyContent: "center", gap: 30, fontWeight: 800, fontSize: 158, color: "#fff", transform: `scale(${pop(0.85)})`, opacity: cl(prog(t, 0.85, 0.08) * 3) }}>
-          <span>ما خير</span><span style={{ display: "inline-block", transform: `translateY(${-14 * Math.abs(Math.sin(t * 5))}px) rotate(${6 * Math.sin(t * 5)}deg)` }}>!</span>
-        </div>
-        <div style={{ position: "absolute", left: W / 2 - 250 - 16, bottom: -62, width: 500, height: 104, borderRadius: 52, background: "#fff", border: `7px solid ${NAVY}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 18, fontWeight: 800, fontSize: 58, color: NAVY, transform: `rotate(3deg) scale(${rib})`, opacity: cl(prog(t, 1.5, 0.08) * 3), boxShadow: "0 10px 22px rgba(25,34,109,0.2)" }}>
-          <span>المعلم</span><span style={{ color: RED, fontFamily: "'Montserrat', sans-serif", direction: "ltr" }}>béto</span>
-        </div>
+      <Burst t={t} t0={0.12} cx={cx} cy={cy - 60} n={20} d={400} seed={5} /><Ring t={t} t0={0.15} cx={cx} cy={cy} r={420} />
+      <Burst t={t} t0={0.85} cx={cx} cy={cy + 190} n={14} d={320} life={0.8} seed={7} /><Burst t={t} t0={1.5} cx={cx} cy={cy + 410} n={12} d={260} life={0.8} seed={13} />
+      <div style={{ position: "absolute", left: cx - Wd / 2, top: cy - Hd / 2 + fl, width: Wd, height: Hd, transform: `rotate(${rot}deg) scale(${sc})`, transformOrigin: "50% 55%", filter: "drop-shadow(0 22px 26px rgba(25,34,109,0.22))" }}>
+        {layers.map((L, i) => <div key={i} style={T(L.y[0], L.y[1], L.tf, L.org)}><img src={staticFile("beto/logo_hook.png")} style={{ width: "100%", height: "100%", display: "block" }} /></div>)}
+        {sh !== undefined && <div style={{ position: "absolute", inset: 0, WebkitMaskImage: `url(${staticFile("beto/logo_hook.png")})`, WebkitMaskSize: "100% 100%", maskImage: `url(${staticFile("beto/logo_hook.png")})`, maskSize: "100% 100%", backgroundImage: "linear-gradient(105deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.75) 50%, rgba(255,255,255,0) 60%)", backgroundSize: "300% 100%", backgroundPosition: `${100 - sh * 100}% 0` }} />}
       </div>
       <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }} opacity={1 - exit}>
-        {[[110, 840, 30], [980, 900, 24], [140, 1400, 22], [960, 1370, 32]].map(([x, y, r], i) => <Spark key={i} x={x} y={y + 10 * Math.sin(t * 4 + i)} r={r * pop(0.9 + i * 0.1, 1.2)} c={i % 2 ? RED : NAVY} o={0.9} />)}
+        {[[110, 520, 30, "#ffd21f"], [985, 600, 24, RED], [100, 1330, 24, NAVY], [975, 1290, 32, "#ffd21f"], [820, 430, 20, RED]].map(([x, y, r, c], i) => <Spark key={i} x={x as number} y={(y as number) + 10 * Math.sin(t * 4 + i)} r={(r as number) * elastic(prog(t, 0.5 + i * 0.12, 0.5), 1.2, 0.5) * (0.8 + 0.25 * Math.sin(t * 5 + i))} c={c as string} o={0.95} />)}
       </svg>
     </>
   );
 };
+
+// carton final : Like et partage
+const LikeShare: React.FC<{ t: number; t0: number; t1: number }> = ({ t, t0, t1 }) => {
+  if (t < t0 || t > t1) return null;
+  const out = prog(t, t1 - 0.2, 0.2); const hp = elastic(prog(t, t0 + 0.35, 0.6), 1.4, 0.5), sp = elastic(prog(t, t0 + 0.7, 0.6), 1.4, 0.5);
+  const beat = 1 + 0.08 * Math.abs(Math.sin((t - t0) * 5));
+  return (
+    <>
+      <MorphPill t={t} t0={t0} t1={t1} y={700} text="Like et partage" size={78} color={RED} w={820} />
+      <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }} opacity={1 - out}>
+        <g transform={`translate(340 930) scale(${hp * beat})`}><circle r={112} fill="#fff" stroke={NAVY} strokeWidth={9} /><path d="M0 52 C-86 -8 -62 -80 0 -38 C62 -80 86 -8 0 52Z" fill={RED} stroke={NAVY} strokeWidth={8} strokeLinejoin="round" /></g>
+        <g transform={`translate(740 930) scale(${sp})`}><circle r={112} fill="#fff" stroke={NAVY} strokeWidth={9} />
+          <path d="M-38 6 L36 -34 M-38 6 L36 46" stroke={NAVY} strokeWidth={9} strokeLinecap="round" />
+          {[[-42, 6], [38, -36], [38, 48]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={22} fill={i === 0 ? RED : NAVY} stroke={NAVY} strokeWidth={6} />)}</g>
+      </svg>
+      <Burst t={t} t0={t0 + 0.35} cx={340} cy={930} n={12} d={220} life={0.9} seed={31} /><Burst t={t} t0={t0 + 0.7} cx={740} cy={930} n={12} d={220} life={0.9} seed={37} />
+    </>
+  );
+};
+
 const betoState = (t: number, f: number, ep: number): BetoState => {
   const E = EPS[ep]; let l = "down", r = "down", wiggle = false, v = "closed", talking = false;
   const cs = closeStart(ep);
   if (t < T0 - 0.05) {
-    if (t < 1.5) { l = "fist"; r = "fist"; } else if (t < 5.3) { l = "down"; r = "wave"; wiggle = true; } else { l = "open"; r = "open"; }
+    l = "open"; r = "open";
     v = VIS_MAP[VIS_PART1[Math.min(f, VIS_PART1.length - 1)] ?? "c"] || "closed"; talking = true;
   } else if (t < cs) {
     const lt = t - T0; const fi = f - Math.round(T0 * FPS); v = VIS_MAP[E.vis[Math.max(0, Math.min(fi, E.vis.length - 1))] ?? "c"] || "closed"; talking = true;
@@ -361,9 +386,9 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 }> = ({ ep }) => {
     <FontLoader>
       <AbsoluteFill style={{ background: "linear-gradient(180deg,#ffffff 0%,#f1f3f9 100%)", overflow: "hidden" }}>
         <Particles t={t} />
-        {t >= 0.3 && t < 5.9 && <Stripes t={t} t0={0.3} k={1} />}
-        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={540} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={0.12 * prog(t, 5.6, 0.4)} /></svg>
-        {svg && (
+        {t < 5.9 && <Stripes t={t} t0={-0.5} k={1} />}
+        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={540} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={0.12 * prog(t, BETO_IN + 0.5, 0.3)} /></svg>
+        {svg && t >= BETO_IN - 0.02 && (
           <div style={{ position: "absolute", inset: 0 }}>
             <div style={{ position: "absolute", left: pose.x - W / 2, top: pose.fy - feetOff - bob - (t >= cs ? 10 * Math.sin(t * 5) : 0), transformOrigin: `${W / 2}px ${feetOff}px`, transform: `scale(${pose.sx}, ${pose.sy})` }}>
               <Beto svg={svg} s={s} width={W} />
@@ -372,7 +397,7 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 }> = ({ ep }) => {
         )}
 
         {/* ── hook + part1 : identiques dans les 3 vidéos ── */}
-        <HookLockup t={t} />
+        <LogoHook t={t} />
 
         {/* ── corps de la vidéo ── */}
         {ep === 1 && (<>
@@ -423,11 +448,8 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 }> = ({ ep }) => {
           {t > G(6.35) && t < G(7.0) && <Burst t={t} t0={G(6.35)} cx={540} cy={1010} n={14} d={240} life={0.7} seed={3} />}
         </>)}
 
-        {/* ── carton final : Béto salue ── */}
-        {t >= cs && (<>
-          <MorphPill t={t} t0={cs} t1={ce - 0.1} y={760} text="Demandez votre devis" size={64} color={RED} w={880} />
-          <Burst t={t} t0={cs + 0.15} cx={540} cy={760} n={18} d={330} life={1.0} seed={21} />
-        </>)}
+        {/* ── carton final : Like et partage ── */}
+        <LikeShare t={t} t0={cs} t1={ce - 0.1} />
         <Logo a={logoA} />
         <Sequence from={Math.round(ce * FPS)} durationInFrames={150}><OutroW /></Sequence>
       </AbsoluteFill>
