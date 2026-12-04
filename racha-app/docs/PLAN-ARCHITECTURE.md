@@ -62,7 +62,7 @@ Règle : un vendeur ne voit jamais les données d'un autre vendeur. Un livreur n
 - `produit_images` : produit_id, url, ordre (4 maximum)
 
 **Commandes**
-- `clients` : user_id (ou invité), nom, téléphone, adresse
+- `clients` : user_id (vide pour un invité), **prénom, nom, téléphone, adresse, ville/zone** (les 5 champs sont obligatoires à chaque commande), téléphone vérifié par code
 - `commandes` : client_id, total, statut global, créée_le
 - `colis` : commande_id, vendeur_id, livreur_id, statut, frais_millimes (1750 à la livraison), code de remise
 - `colis_lignes` : colis_id, produit_id, quantité, prix au moment de la commande
@@ -133,6 +133,14 @@ Chaque écran sera en **français et en arabe (droite à gauche)**, avec le styl
 | Signature | 120 DT | 324 DT |
 
 Quotas (produits, commandes, **livreurs partenaires**) : à fixer par la gérante, affichés « provisoires » tant qu'ils ne sont pas validés. Proposition de départ pour les livreurs partenaires : 1 / 3 / 5.
+
+### 8.4 Commande directe sur racha.tn (décision du 04/12/2026)
+- Depuis la fiche produit (« Commander maintenant ») ou depuis chaque carte produit (« Commander directement »), le client commande **sans panier ni compte** avec : **prénom, nom, téléphone, adresse complète, ville/zone** (+ quantité).
+- Le téléphone est confirmé par un **code SMS ou WhatsApp** (au choix du client) avant que la boutique prépare le colis.
+- Case facultative « Créer mon compte avec ces informations ».
+- La commande directe crée une commande normale à un seul colis (une boutique). Le panier reste disponible pour plusieurs produits ou plusieurs boutiques.
+- Le même formulaire (prénom, nom, téléphone, adresse, zone) sert pour la commande depuis le panier.
+- Le vendeur ne voit jamais le numéro de téléphone du client (seul le livreur l'appelle).
 
 ### 8.3 Règles de navigation (tous les écrans)
 - Le **logo Racha** en haut est toujours cliquable et ramène à l'accueil de l'espace.
