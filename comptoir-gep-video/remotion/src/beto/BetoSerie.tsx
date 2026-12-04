@@ -1,5 +1,5 @@
-import React from "react";
-import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, staticFile } from "remotion";
+import React, { useEffect, useState } from "react";
+import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, staticFile, delayRender, continueRender } from "remotion";
 import { FontLoader } from "../fonts";
 import { Outro } from "../Outro";
 import { FONT } from "../lib";
@@ -313,6 +313,8 @@ const betoPose = (t: number) => {
 const LOGO_W = 890, LOGO_H = 979;
 const pulse = (t: number, t0: number, d = 0.35) => { const p = prog(t, t0, d); return p <= 0 || p >= 1 ? 0 : Math.sin(Math.PI * p) * (1 - 0.35 * p); };
 const LogoHook: React.FC<{ t: number }> = ({ t }) => {
+  const [h] = useState(() => delayRender("logo hook"));
+  useEffect(() => { const im = new Image(); im.onload = im.onerror = () => continueRender(h); im.src = staticFile("beto/logo_hook.png"); }, [h]);
   if (t > 5.75) return null;
   const Wd = 860, k = Wd / LOGO_W, Hd = LOGO_H * k, cx = 540, cy = 905;
   const ent = elastic(prog(t, 0, 0.65), 1.4, 0.5); const exit = ei(prog(t, 5.0, 0.4));
