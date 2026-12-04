@@ -148,6 +148,15 @@ Quotas (produits, commandes, **livreurs partenaires**) : à fixer par la gérant
 - Chaque écran a un fil d'Ariane ou un bouton retour, et une seule action principale.
 - Les **mascottes** accompagnent l'utilisateur : animées, elles réagissent au clic (salut, conseil, félicitation) et changent selon l'écran. Les poses non dessinées sont signalées, jamais inventées.
 
+### 8.5 Architecture des adresses (validée le 04/12/2026)
+| Adresse | Qui | Contenu |
+|---|---|---|
+| **racha.tn** | Clients (public) | La boutique : parfums, boutiques, panier, commande directe, suivi. **Le client n'a pas d'application** : c'est notre cible finale, il commande ici |
+| **app.racha.tn** | Vendeurs et livreurs | L'application (web mobile installable + APK Android). Un compte = un seul rôle (vendeur ou livreur). Plus aucun écran client dans l'application |
+| **racha.tn/connexion-admin** | Super admin (équipe Racha) | Connexion réservée (mot de passe + code de double vérification), puis le tableau de bord |
+
+Règles communes : un bouton **Se déconnecter** est toujours visible (menu latéral, en-tête, barre de démonstration). Les mascottes réagissent à chaque étape du parcours : elles ferment les yeux quand on tape le mot de passe, regardent quand on l'affiche, font un saut de joie quand la connexion réussit et secouent la tête quand elle échoue. Seules les 5 poses fournies sont utilisées ; il n'existe pas de pose « triste » (à demander à la gérante si souhaitée).
+
 ## 9. Après validation
 
 Wireframes (ordre A → D) → validation par la gérante → base de données et API → super admin → boutique racha.tn → application branchée sur l'API → recette → publication.
