@@ -106,15 +106,39 @@ Cas à prévoir : refus du client, client injoignable, retour au vendeur (aucun 
 
 Chaque écran sera en **français et en arabe (droite à gauche)**, avec le style Racha : fond ivoire #F5F4F0, noir, accents lime #D9E021, menthe, lilas, crème, corail ; logo et mascottes fournis, jamais redessinés.
 
-## 8. Décisions à prendre avant les wireframes
+## 8. Décisions prises (04/12/2026)
 
-1. Le client commande-t-il en **invité** (téléphone seulement) ou avec un **compte** ?
-2. SMS ou WhatsApp pour les alertes client ?
-3. Qui paie le retour d'un colis refusé ?
-4. Le vendeur choisit-il son livreur, ou Racha l'assigne-t-elle ?
-5. Prix et quotas définitifs des packs (aujourd'hui provisoires : 40 / 60 / 90 DT par mois, trimestriel 162 DT).
-6. Prestataire de paiement des abonnements.
-7. Un vendeur peut-il aussi être livreur (un seul compte à deux profils) ?
+| # | Question | Décision |
+|---|---|---|
+| 1 | Client | **Invité** (téléphone seulement) **ou compte** (création possible après la commande) |
+| 2 | Alertes client | **SMS et WhatsApp** |
+| 3 | Retour d'un colis refusé | Voir 8.1 (proposition de Claude, à confirmer) |
+| 4 | Choix du livreur | **Dans les deux sens** : le vendeur choisit un livreur, et le livreur peut demander un vendeur. Le nombre de livreurs partenaires est **limité par le pack** du vendeur |
+| 5 | Prix des packs | À partir de **50 / 80 / 120 DT par mois**. Trimestriel = 3 mois − 10 % (voir 8.2). Quotas encore provisoires |
+| 6 | Paiement des abonnements | **Virement manuel au début** (l'admin confirme la réception), **Flouci** ensuite |
+| 7 | Vendeur et livreur | **Non** : un compte = un seul rôle |
+
+### 8.1 Retour d'un colis refusé : solution proposée
+- **Aucun frais de 1,750 DT pour le vendeur** : le frais ne porte que sur un colis livré.
+- **Pendant le lancement, Racha prend en charge** la course de retour du livreur (montant fixe à décider, réglé dans Paramètres).
+- **Si le refus vient d'une erreur du vendeur** (mauvais produit, produit abîmé), le vendeur paie la course de retour.
+- **Pour limiter les refus** : le client confirme sa commande par un code SMS/WhatsApp avant la préparation ; après **2 refus** du même numéro, le paiement à la livraison est bloqué pour ce numéro (paiement d'avance ou confirmation par l'équipe).
+- Le colis refusé est rendu au vendeur avec un code de remise, puis le stock est remis.
+
+### 8.2 Prix des packs (provisoires)
+| Pack | Mensuel | Trimestriel (3 mois − 10 %) |
+|---|---|---|
+| Essence | 50 DT | 135 DT |
+| Sillage | 80 DT | 216 DT |
+| Signature | 120 DT | 324 DT |
+
+Quotas (produits, commandes, **livreurs partenaires**) : à fixer par la gérante, affichés « provisoires » tant qu'ils ne sont pas validés. Proposition de départ pour les livreurs partenaires : 1 / 3 / 5.
+
+### 8.3 Règles de navigation (tous les écrans)
+- Le **logo Racha** en haut est toujours cliquable et ramène à l'accueil de l'espace.
+- Un **menu principal** (barre latérale sur le web, barre du bas dans l'application) et un **menu de profil** (mon compte, langue FR/AR, sécurité, notifications, aide, déconnexion).
+- Chaque écran a un fil d'Ariane ou un bouton retour, et une seule action principale.
+- Les **mascottes** accompagnent l'utilisateur : animées, elles réagissent au clic (salut, conseil, félicitation) et changent selon l'écran. Les poses non dessinées sont signalées, jamais inventées.
 
 ## 9. Après validation
 

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Racha, wireframe 1 : Super admin</title>
+<style>
+:root{--bg:#F5F4F0;--ink:#121212;--muted:#6b6b6b;--line:#cfcbc2;--card:#fff;--lime:#D9E021;--mint:#B2DCC4;--lilac:#CFB4D5;--cream:#F5EDA2;--coral:#F49090}
+*{box-sizing:border-box}
+body{margin:0;background:#e7e5df;font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;color:var(--ink)}
+.bar{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#121212;color:#fff;flex-wrap:wrap}
+.bar b{color:var(--lime)} .bar button{background:#2a2a2a;color:#fff;border:1px solid #444;border-radius:8px;padding:5px 10px;cursor:pointer}
+.bar span{opacity:.75;font-size:12px}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 48px);background:var(--bg);max-width:1280px;margin:0 auto}
+[dir=rtl] .app{direction:rtl}
+.side{border-inline-end:1px solid var(--line);padding:14px;background:#fbfaf7}
+.logo{display:flex;align-items:center;gap:8px;border:2px dashed var(--ink);border-radius:12px;padding:10px;cursor:pointer;font-weight:700;background:#fff}
+.logo small{font-weight:400;color:var(--muted);display:block;font-size:11px}
+.nav{margin-top:14px;display:flex;flex-direction:column;gap:3px}
+.nav a{display:flex;justify-content:space-between;padding:9px 10px;border-radius:10px;cursor:pointer;color:var(--ink);text-decoration:none}
+.nav a:hover{background:#efede6}.nav a.on{background:var(--ink);color:#fff}
+.nav .cnt{background:var(--coral);color:#121212;border-radius:99px;padding:0 7px;font-size:11px;font-weight:700}
+.nav h6{margin:14px 10px 4px;font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.main{display:flex;flex-direction:column}
+.top{display:flex;gap:10px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);background:#fff;position:relative}
+.search{flex:1;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;color:var(--muted)}
+.ico{width:36px;height:36px;border:1px dashed var(--ink);border-radius:50%;display:grid;place-items:center;cursor:pointer;position:relative;background:#fff}
+.ico i{position:absolute;top:-3px;right:-3px;background:var(--coral);font-style:normal;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px}
+.menu{position:absolute;top:56px;inset-inline-end:20px;background:#fff;border:1px solid var(--ink);border-radius:12px;padding:6px;width:230px;display:none;z-index:5;box-shadow:0 12px 30px rgba(0,0,0,.15)}
+.menu.show{display:block}.menu a{display:block;padding:8px 10px;border-radius:8px;cursor:pointer}.menu a:hover{background:#efede6}.menu hr{border:0;border-top:1px solid var(--line)}
+.content{padding:22px;flex:1}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}
+.crumb{color:var(--muted);font-size:12px;margin-bottom:6px}
+.sub{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;gap:12px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:2fr 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi b{display:block;font-size:26px}.kpi span{color:var(--muted);font-size:12px}
+.kpi.warn{border-color:var(--ink);background:var(--cream)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:9px 10px;text-align:start;border-bottom:1px solid #eee;font-size:13px}th{background:#f1efe9;font-size:12px;color:var(--muted)}
+tr.click{cursor:pointer}tr.click:hover{background:#faf9f5}
+.tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;font-weight:600;border:1px solid var(--ink)}
+.t-wait{background:var(--cream)}.t-ok{background:var(--mint)}.t-bad{background:var(--coral)}.t-off{background:#ddd}.t-prov{background:var(--lilac)}
+.btn{border:1.5px solid var(--ink);background:#fff;border-radius:10px;padding:7px 14px;cursor:pointer;font-weight:600}
+.btn.main{background:var(--lime)}.btn.dark{background:var(--ink);color:#fff}.btn.bad{background:var(--coral)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:3px 11px;cursor:pointer;background:#fff;font-size:12px}.chip.on{background:var(--ink);color:#fff}
+.field{border:1px dashed var(--line);border-radius:10px;padding:9px 12px;background:#fff;margin-bottom:10px}.field small{display:block;color:var(--muted);font-size:11px}
+.ph{border:2px dashed var(--line);border-radius:12px;min-height:140px;display:grid;place-items:center;color:var(--muted);background:repeating-linear-gradient(45deg,#faf9f5,#faf9f5 10px,#f3f1ea 10px,#f3f1ea 20px)}
+.note{background:var(--lime);border:1.5px solid var(--ink);border-radius:10px;padding:8px 12px;font-size:12px;margin:12px 0}
+.note b{text-transform:uppercase;font-size:10px;letter-spacing:.06em;display:block}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}.tabs a{padding:8px 14px;cursor:pointer;border-bottom:3px solid transparent}.tabs a.on{border-color:var(--ink);font-weight:700}
+.tl{border-inline-start:3px solid var(--ink);padding-inline-start:12px;margin:8px 0}.tl div{margin-bottom:8px}.tl small{color:var(--muted)}
+.mascot{position:fixed;inset-inline-end:18px;bottom:18px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.mascot .bub{background:#fff;border:1.5px solid var(--ink);border-radius:14px;padding:8px 12px;max-width:230px;font-size:12px;display:none}
+.mascot .bub.show{display:block}
+.mascot .m{width:64px;height:64px;border-radius:50%;border:2px dashed var(--ink);background:var(--mint);display:grid;place-items:center;cursor:pointer;font-size:10px;text-align:center;line-height:1.1;transition:transform .2s}
+.mascot .m.jump{animation:jump .6s}
+@keyframes jump{30%{transform:translateY(-18px) rotate(-8deg)}60%{transform:translateY(0) rotate(6deg)}100%{transform:none}}
+.login{max-width:380px;margin:40px auto}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{display:none}.g4,.g3,.g2{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Wireframe 1 / 3 : Super admin (web)</b>
+  <span>Basse fidélité : cliquez dans le menu, sur les lignes, sur le logo, sur l'avatar et sur la mascotte.</span>
+  <button id="rtl">FR ⇄ عربي (sens de lecture)</button>
+</div>
+<div class="app" id="app">
+  <aside class="side">
+    <div class="logo" onclick="go('dash')">
+      <div style="width:34px;height:34px;border:2px dashed var(--ink);border-radius:8px;display:grid;place-items:center;font-size:9px">LOGO</div>
+      <div>Racha<small>Super admin · clic = accueil</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <div class="search">🔍 Rechercher un vendeur, un livreur, un colis, un numéro…</div>
+      <div class="ico" title="Alertes" onclick="go('todo')">🔔<i>7</i></div>
+      <div class="ico" id="av" title="Mon profil">AD</div>
+      <div class="menu" id="pm">
+        <div style="padding:8px 10px"><b>Gérante Racha</b><br><small style="color:var(--muted)">Super admin</small></div><hr>
+        <a onclick="go('settings')">Mon compte et mot de passe</a>
+        <a onclick="go('settings')">Sécurité (code à 2 étapes)</a>
+        <a onclick="go('settings')">Équipe et droits</a>
+        <a>Langue : Français / عربي</a>
+        <a onclick="go('audit')">Mon activité (journal)</a><hr>
+        <a onclick="go('login')">Se déconnecter</a>
+      </div>
+    </div>
+    <div class="content" id="c"></div>
+  </div>
+</div>
+<div class="mascot"><div class="bub" id="bub"></div><div class="m" id="m">MASCOTTE<br>clic = anim.</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const nav=[['dash','Tableau de bord'],['todo','À traiter','7'],['h','Comptes'],['vendors','Vendeurs','3'],['couriers','Livreurs','2'],['h','Argent'],['subs','Abonnements et packs','2'],['parcels','Commandes et colis'],['pay','Règlements'],['h','Boutique'],['shop','Boutique racha.tn'],['h','Système'],['audit','Journal d\'audit'],['settings','Paramètres']];
+$('#nav').innerHTML=nav.map(n=>n[0]=='h'?`<h6>${n[1]}</h6>`:`<a data-k="${n[0]}" onclick="go('${n[0]}')">${n[1]}${n[2]?`<span class="cnt">${n[2]}</span>`:''}</a>`).join('');
+$('#av').onclick=e=>{e.stopPropagation();$('#pm').classList.toggle('show')};
+document.onclick=()=>$('#pm').classList.remove('show');
+$('#rtl').onclick=()=>{const h=document.documentElement;h.dir=h.dir=='rtl'?'ltr':'rtl'};
+const tips={dash:'Salut ! 3 vendeurs et 2 livreurs attendent ta validation.',todo:'Commence par le plus ancien, ils attendent depuis 2 jours.',vendors:'Clique sur une ligne pour ouvrir la fiche.',vendor:'Vérifie les pièces, puis valide. Un refus demande un motif.',couriers:'Le CIN reste masqué : seuls les 2 derniers chiffres sont gardés.',courier:'Les 3 règles doivent être cochées par le livreur.',subs:'Un virement ne compte qu\'après ta confirmation.',parcels:'Un colis par boutique. Frais de 1,750 DT à la livraison.',pay:'Le cash en main du livreur doit être reversé.',shop:'Ici tu règles ce que voient les clients sur racha.tn.',audit:'Tout est tracé : qui, quoi, quand.',settings:'Les frais se changent ici, jamais ailleurs.',login:'Bienvenue ! Le mot de passe ne s\'affiche jamais.'};
+let cur='dash';
+$('#m').onclick=()=>{const m=$('#m'),b=$('#bub');m.classList.remove('jump');void m.offsetWidth;m.classList.add('jump');b.textContent=tips[cur]||'Je suis là !';b.classList.add('show');clearTimeout(window.bt);window.bt=setTimeout(()=>b.classList.remove('show'),3500)};
+const tag=(t,c)=>`<span class="tag t-${c}">${t}</span>`;
+const note=(t)=>`<div class="note"><b>Note de conception</b>${t}</div>`;
+const head=(cr,t,s,btn='')=>`<div class="crumb">${cr}</div><div class="row" style="justify-content:space-between;margin:0"><h1>${t}</h1><div>${btn}</div></div><p class="sub">${s}</p>`;
+const tbl=(h,rows,clk)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr ${clk?`class="click" onclick="go('${clk}')"`:''}>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const chips=a=>`<div class="row">${a.map((x,i)=>`<span class="chip ${i?'':'on'}">${x}</span>`).join('')}</div>`;
+const S={
+login:()=>`<div class="login card"><div class="ph" style="min-height:90px">Logo Racha (fichier fourni, jamais redessiné)</div><h1 style="margin-top:14px">Connexion équipe</h1><p class="sub">Espace réservé à l'équipe Racha.</p><div class="field"><small>E-mail</small>…</div><div class="field"><small>Mot de passe (jamais affiché ni enregistré)</small>••••••••</div><div class="field"><small>Code à 2 étapes</small>_ _ _ _ _ _</div><button class="btn main" style="width:100%" onclick="go('dash')">Entrer</button>${note('La mascotte ferme les yeux quand on tape le mot de passe. Connexion bloquée après 5 essais. Accès super admin protégé par un code à 2 étapes.')}</div>`,
+dash:()=>head('Accueil','Tableau de bord','Vue du jour, tout ce qui demande une action.','<button class="btn main" onclick="go(\'todo\')">Voir les 7 à traiter</button>')+
+`<div class="grid g4"><div class="card kpi warn" onclick="go('vendors')"><b>3</b><span>Vendeurs à valider</span></div><div class="card kpi warn" onclick="go('couriers')"><b>2</b><span>Livreurs à valider</span></div><div class="card kpi warn" onclick="go('subs')"><b>2</b><span>Virements à confirmer</span></div><div class="card kpi"><b>14</b><span>Colis en cours</span></div></div>
+<div class="grid g4" style="margin-top:12px"><div class="card kpi"><b>86</b><span>Colis livrés ce mois</span></div><div class="card kpi"><b>150,500 DT</b><span>Frais perçus (86 × 1,750)</span></div><div class="card kpi"><b>1 240 DT</b><span>Cash chez les livreurs</span></div><div class="card kpi"><b>4</b><span>Abonnements finissent sous 7 j</span></div></div>
+<div class="grid g2" style="margin-top:12px"><div class="card"><h2>Colis livrés par semaine</h2><div class="ph">Graphique</div></div><div class="card"><h2>Alertes</h2><p>• Livreur Karim : cash non reversé depuis 5 jours</p><p>• Colis #1042 : refusé par le client</p><p>• Vendeur Nour : pack expire demain</p></div></div>`+note('Chaque tuile cliquable ouvre la liste déjà filtrée. Le montant des frais vient de la règle 1,750 DT par colis livré.'),
+todo:()=>head('Accueil › À traiter','À traiter','Tout ce qui attend une décision, du plus ancien au plus récent.')+chips(['Tout (7)','Vendeurs (3)','Livreurs (2)','Virements (2)'])+tbl(['Type','Qui','Depuis','Action'],[['Vendeur','Parfums Nour, Sfax','2 j',`<button class="btn" onclick="go('vendor')">Ouvrir</button>`],['Livreur','Karim B., Tunis','2 j',`<button class="btn" onclick="go('courier')">Ouvrir</button>`],['Virement','Dar El Atr, Sillage 80 DT','1 j',`<button class="btn" onclick="go('subs')">Ouvrir</button>`],['Vendeur','Rêves d\'Orient, Sousse','4 h',`<button class="btn" onclick="go('vendor')">Ouvrir</button>`]]),
+vendors:()=>head('Comptes › Vendeurs','Vendeurs','Tous les vendeurs, leur pack et leur état.','<button class="btn dark">Exporter</button>')+chips(['Tous','En attente','Validés','Suspendus','Abonnement expiré'])+tbl(['Boutique','Responsable','Pack','Fin abonnement','Produits','Statut'],[['Parfums Nour','Nour A.','—','—','0',tag('En attente','wait')],['Dar El Atr','Sami T.','Sillage','12/01/2027','18 / 40',tag('Validé','ok')],['Rêves d\'Orient','Salma K.','Essence','03/12/2026','9 / 15',tag('Expire demain','wait')],['Oud & Co','Hedi M.','Signature','—','—',tag('Suspendu','off')]],'vendor')+note('Barre de recherche + filtres sauvegardables. Le quota affiché vient du pack (provisoire tant que non validé).'),
+vendor:()=>head('Vendeurs › Parfums Nour','Parfums Nour','Sfax · inscrit le 02/12/2026 · '+tag('En attente','wait'),`<button class="btn bad">Refuser…</button> <button class="btn main">Valider le compte</button>`)+`<div class="tabs"><a class="on">Infos</a><a>Abonnement</a><a>Produits</a><a>Colis</a><a>Règlements</a><a>Journal</a></div>
+<div class="grid g2"><div class="card"><h2>Informations</h2><div class="field"><small>Responsable</small>Nour A.</div><div class="field"><small>Téléphone / e-mail</small>+216 •• ••• ••• · nour@…</div><div class="field"><small>Adresse de retrait des colis</small>Sfax, …</div><div class="field"><small>Pack choisi</small>Sillage, mensuel · virement en attente de confirmation</div></div>
+<div class="card"><h2>Boutique publique</h2><div class="ph" style="min-height:90px">Logo + bannière</div><p><a style="text-decoration:underline;cursor:pointer" onclick="go('shop')">Voir la boutique (lecture)</a></p><p class="sub">Lien : racha.tn/b/parfums-nour</p><h2>Livreurs partenaires</h2><p>0 / 3 (limite du pack)</p></div></div>`+note('Refuser ou suspendre ouvre une fenêtre avec <b style="display:inline">motif obligatoire</b> ; le vendeur est averti par notification. Valider est impossible tant que l\'abonnement n\'est pas confirmé (ou offert par l\'admin). Tout est écrit dans le journal.'),
+couriers:()=>head('Comptes › Livreurs','Livreurs','Livreurs, zones, colis livrés et argent en main.')+chips(['Tous','En attente','Validés','Suspendus','Cash à reverser'])+tbl(['Livreur','Zones','Colis livrés','Cash en main','Statut'],[['Karim B.','Tunis, Ariana','—','—',tag('En attente','wait')],['Ines H.','Sfax','112','310,000 DT',tag('Validé','ok')],['Walid S.','Sousse, Monastir','64','0,000 DT',tag('Validé','ok')],['Amine R.','Tunis','8','95,500 DT',tag('Cash en retard','bad')]],'courier'),
+courier:()=>head('Livreurs › Karim B.','Karim B.','Tunis · inscrit le 02/12/2026 · '+tag('En attente','wait'),`<button class="btn bad">Refuser…</button> <button class="btn main">Valider</button>`)+`<div class="grid g2"><div class="card"><h2>Identité</h2><div class="field"><small>CIN</small>•••••• 12 (2 derniers chiffres seulement ; le reste est chiffré côté serveur et non affichable)</div><div class="field"><small>Téléphone</small>+216 •• ••• •••</div><h2>Règles acceptées</h2><p>☑ Remettre l'argent encaissé dans les délais</p><p>☑ Livrer avec le code de remise du client</p><p>☑ Respecter les zones et les tarifs annoncés</p></div>
+<div class="card"><h2>Profil de livraison</h2><div class="field"><small>Zones</small>Tunis, Ariana</div><div class="field"><small>Tarifs</small>Tunis 7 DT · Ariana 8 DT</div><div class="field"><small>Délai</small>24 h</div><h2>Vendeurs partenaires</h2><p>0 · peut en demander</p></div></div>`+note('Le CIN n\'est jamais lisible par l\'équipe : l\'admin voit seulement qu\'il a été fourni et les 2 derniers chiffres. Pas d\'abonnement pour le livreur.'),
+subs:()=>head('Argent › Abonnements et packs','Abonnements et packs','Prix, quotas et paiements des abonnements.')+`<div class="tabs"><a class="on">Packs</a><a>Paiements à confirmer (2)</a><a>Abonnements actifs</a></div>`+tbl(['Pack','Mensuel','Trimestriel (−10 %)','Produits','Colis / mois','Livreurs partenaires','État'],[['Essence','50 DT','135 DT','15','…','1',tag('Quotas provisoires','prov')],['Sillage','80 DT','216 DT','40','…','3',tag('Quotas provisoires','prov')],['Signature','120 DT','324 DT','100','…','5',tag('Quotas provisoires','prov')]])+`<div class="row" style="margin-top:12px"><button class="btn">Modifier un pack</button></div>
+<h2 style="margin-top:18px">Paiements à confirmer</h2>`+tbl(['Vendeur','Pack','Montant','Mode','Référence / justificatif','Action'],[['Dar El Atr','Sillage mensuel','80,000 DT','Virement','Réf. 88213 · [image]',`<button class="btn main">Confirmer</button> <button class="btn bad">Rejeter</button>`],['Parfums Nour','Sillage trimestriel','216,000 DT','Virement','[image]',`<button class="btn main">Confirmer</button> <button class="btn bad">Rejeter</button>`]])+note('Au lancement : virement manuel, l\'admin confirme après avoir vu l\'argent. Flouci (bouton « Payer en ligne ») viendra ensuite : l\'écran affichera le statut renvoyé par Flouci, jamais saisi à la main ni par le navigateur. Les prix trimestriels sont calculés (3 × mensuel − 10 %), pas saisis.'),
+parcels:()=>head('Argent › Commandes et colis','Commandes et colis','Une commande peut contenir plusieurs colis, un par boutique.')+chips(['Tous','À préparer','En livraison','Livrés','Refusés / retours','Litiges'])+tbl(['Colis','Commande','Boutique','Client','Livreur','Total','Statut'],[['#1042-A','#1042','Dar El Atr','Mehdi (invité)','Ines H.','95,000 DT',tag('Refusé','bad')],['#1042-B','#1042','Oud & Co','Mehdi (invité)','Ines H.','60,000 DT',tag('Livré','ok')],['#1043','#1043','Rêves d\'Orient','Sara (compte)','—','48,000 DT',tag('Sans livreur','wait')]],'parcel')+`<div class="card" style="margin-top:12px"><h2>Détail du colis #1042-A</h2><div class="tl"><div>Commande passée · confirmée par code SMS<br><small>03/12 10:02</small></div><div>Préparé par Dar El Atr<br><small>03/12 14:30</small></div><div>Récupéré par Ines H.<br><small>03/12 16:10</small></div><div>Refusé par le client : retour au vendeur<br><small>04/12 11:20</small></div></div><button class="btn">Réassigner le livreur</button> <button class="btn">Contacter le client</button> <button class="btn bad">Annuler</button></div>`+note('Frais de 1,750 DT : appliqués uniquement quand le statut devient « Livré ». Un refus ne génère aucun frais pour le vendeur. Compteur de refus par numéro : 2 refus = paiement à la livraison bloqué pour ce numéro.'),
+pay:()=>head('Argent › Règlements','Règlements','Le livreur encaisse, Racha retient 1,750 DT par colis livré, puis reverse au vendeur.','<button class="btn dark">Exporter</button>')+`<div class="grid g3"><div class="card kpi"><b>1 240,000 DT</b><span>Cash chez les livreurs</span></div><div class="card kpi warn"><b>980,500 DT</b><span>À reverser aux vendeurs</span></div><div class="card kpi"><b>150,500 DT</b><span>Frais Racha retenus ce mois</span></div></div><h2 style="margin-top:16px">Livreurs : cash à recevoir</h2>`+tbl(['Livreur','Colis livrés non soldés','Cash attendu','Retard','Action'],[['Ines H.','14','310,000 DT','2 j',`<button class="btn main">Marquer reçu</button>`],['Amine R.','2','95,500 DT',tag('5 j','bad'),`<button class="btn main">Marquer reçu</button>`]])+`<h2 style="margin-top:16px">Vendeurs : à reverser</h2>`+tbl(['Vendeur','Colis livrés','Encaissé','− Frais','À reverser','Action'],[['Dar El Atr','9','612,000 DT','15,750 DT','596,250 DT',`<button class="btn main">Marquer reversé</button>`],['Oud & Co','4','280,000 DT','7,000 DT','273,000 DT',`<button class="btn main">Marquer reversé</button>`]])+note('Un vendeur n\'est reversé que pour les colis dont le cash est bien reçu. Chaque « marquer » écrit une ligne non modifiable dans le journal comptable et génère la facture du vendeur.'),
+shop:()=>head('Boutique › racha.tn','Gestion de la boutique racha.tn','Ce que voient les clients sur le site.','<button class="btn">Voir le site</button> <button class="btn main">Publier</button>')+`<div class="tabs"><a class="on">Accueil</a><a>Boutiques</a><a>Produits signalés</a><a>Catégories</a><a>Pages (CGV, aide)</a></div><div class="grid g2"><div class="card"><h2>Bannières de l'accueil</h2><div class="ph">Bannière 1 · glisser pour réordonner</div><div class="ph" style="margin-top:8px;min-height:80px">+ Ajouter une bannière</div><h2 style="margin-top:14px">Boutiques mises en avant</h2><p>☑ Dar El Atr &nbsp; ☑ Oud & Co &nbsp; ☐ Rêves d'Orient</p></div><div class="card"><h2>Boutiques</h2>${tbl(['Boutique','Visible','Lien'],[['Dar El Atr','Oui','racha.tn/b/dar-el-atr'],['Oud & Co','Non (suspendu)','—']])}<h2 style="margin-top:14px">Produits signalés</h2><p>Aucun.</p></div></div>`+note('L\'admin peut masquer un produit ou une boutique (jamais le supprimer sans trace). Lien partageable par boutique. Les poses de mascotte manquantes (ex. connexion Qarroura) sont à fournir par la gérante.'),
+audit:()=>head('Système › Journal d\'audit','Journal d\'audit','Qui a fait quoi et quand. Lecture seule.')+tbl(['Date','Qui','Action','Sujet','Détail'],[['04/12 09:12','Gérante','Validation','Dar El Atr','Compte validé'],['04/12 09:20','Gérante','Confirmation virement','Dar El Atr','80,000 DT · réf. 88213'],['03/12 17:40','Gérante','Suspension','Oud & Co','Motif : produit contrefait'],['03/12 11:05','Système','Frais retenus','Colis #1042-B','1,750 DT']])+note('Ne peut être ni modifié ni effacé. Filtre par personne, par action, par date.'),
+settings:()=>head('Système › Paramètres','Paramètres','Règles de la plateforme et équipe.')+`<div class="grid g2"><div class="card"><h2>Règles</h2><div class="field"><small>Frais par colis livré</small>1,750 DT</div><div class="field"><small>Prise en charge d'un retour (lancement)</small>… DT à décider</div><div class="field"><small>Refus avant blocage du paiement à la livraison</small>2</div><div class="field"><small>Réduction trimestrielle</small>10 %</div><h2>Messages client (SMS et WhatsApp)</h2><div class="field"><small>Code de confirmation de commande</small>« Racha : votre code est ••••. »</div><div class="field"><small>Colis en route / livré / refusé</small>modèles à valider</div></div>
+<div class="card"><h2>Équipe</h2>${tbl(['Nom','Rôle'],[['Gérante','Super admin'],['Assistante','Support (sans accès à l\'argent)']])}<p style="margin-top:10px"><button class="btn">Inviter un membre</button></p><h2 style="margin-top:14px">Sécurité</h2><p>Code à 2 étapes obligatoire · Sessions actives</p></div></div>`+note('Tout changement de règle est daté dans le journal ; il ne s\'applique qu\'aux colis créés après.')
+};
+S.parcel=S.parcels;
+function go(k){cur=k;const s=S[k]||S.dash;$('#c').innerHTML=s();document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.k==({vendor:'vendors',courier:'couriers',parcel:'parcels'}[k]||k)));window.scrollTo(0,0)}
+go(location.hash.slice(1)||'login');
+</script>
+</body>
+</html>
