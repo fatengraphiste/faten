@@ -75,6 +75,10 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 .biglogo{width:min(300px,78%);height:auto;color:var(--ink);animation:fade 1s .8s both}
 .splash .lead{animation:fade 1s 1.2s both;max-width:300px}
 .splash .btn{animation:fade 1s 1.5s both}
+.slide{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px 26px;text-align:center}
+.sblob{width:170px;height:170px;border-radius:50%;display:grid;place-items:center;margin-bottom:10px;animation:pop .6s both}
+.sdots{display:flex;gap:6px;margin:6px 0 10px}.sdots i{width:8px;height:8px;border-radius:50%;background:#d6d2c8}.sdots i.on{width:26px;border-radius:9px;background:var(--ink)}
+.slide h1{font-size:24px;margin:0}.slide .btn{width:100%;max-width:340px}
 @keyframes pop{from{opacity:0;transform:translateY(22px) scale(.7)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -203,6 +207,10 @@ cashed:['Encaissé à la livraison','المقبوض وقت التوصيل'],g7:[
 g0:['Pour essayer : en Client, commandez un parfum.','للتجربة: كحريف، أطلب بارفان.'],g1:['Étape suivante : en Vendeur, ouvrez Commandes et acceptez le colis.','توّا: كبائع، حلّ الطلبيات واقبل الكولي.'],g2:['Étape suivante : en Vendeur, marquez le colis prêt.','توّا: كبائع، قول اللي الكولي حاضر.'],g3:['Étape suivante : en Livreur, faites avancer la mission jusqu’à la livraison.','توّا: كليفرور، قدّم المهمّة حتّى للتوصيل.'],g4:['Étape suivante : en Livreur, ouvrez Règlements et déclarez le paiement.','توّا: كليفرور، حلّ الخلاص وصرّح.'],g5:['Étape suivante : en Vendeur, ouvrez Factures et confirmez le règlement.','توّا: كبائع، حلّ الفواتير وأكّد الخلاص.'],g6:['Parcours terminé. Générez la facture en Vendeur ou passez une autre commande.','كمّلت الدورة. أعمل الفاتورة ولا أطلب مرّة أخرى.'],gwho:['Boutique du colis','حانوت الكولي'],gdrv:['Livreur','الليفرور']
 };
 Object.assign(S,{
+sl1t:['Vendez vos parfums partout en Tunisie','بيع البارفانات متاعك في تونس كلها'],sl1p:['Une boutique à vous, des clients partout, des livreurs de confiance.','حانوت ليك، حرفاء في كل بلاصة، وموزّعين تثق فيهم.'],
+sl2t:['Livrez et encaissez en toute confiance','وزّع واقبض بكل ثقة'],sl2p:['Chaque colis est suivi, chaque dinar est tracé.','كل كولي متتبّع وكل دينار مسجّل.'],
+sl3t:['Suivez tout, au même endroit','تتبّع كل شي في بلاصة وحدة'],sl3p:['Colis, caisse, notifications. Une seule application.','الكولي، الصندوق، التنبيهات. تطبيق واحد.'],
+snext:['Suivant','التالي'],
 demo:['Démo','تجربة'],
 start:['Commencer','ابدا'],chooselang:['Choisissez votre langue','اختار لغتك'],langnote:['Vous pourrez la changer dans les réglages.','تنجّم تبدّلها من الإعدادات.'],
 notiftitle:['Restez au courant','خلّيك على علم'],notifbody:['Commande reçue, colis prêt, livraison en route : vous êtes prévenu au bon moment.','طلبية جديدة، كولي حاضر، توصيل في الثنيّة: نعلموك في وقتها.'],
@@ -457,12 +465,14 @@ const pending=role=>role==='vendeur'?D.subs.filter(s=>s.shop===U.shop&&(['new','
 
 /* parcours de démarrage */
 function screen(){
- if(!D.intro)return'splash';if(!D.lang)return'lang';if(D.notif==='unset'||U.notifResult)return'notif';if(!D.role)return'role';
+ if(!D.intro)return'splash';if(!D.ob)return'slides';if(!D.lang)return'lang';if(D.notif==='unset'||U.notifResult)return'notif';if(!D.role)return'role';
  if(D.role==='client')return'app';const a=D.acct[D.role];
  if(a.status==='none')return D.role==='vendeur'?'plan':'account';if(a.status==='plan')return'account';if(a.status==='pending')return'pending';return'app';
 }
 const obBack=a=>`<button class="link" data-a="${a}" style="align-self:flex-start">${ico('back',18).replace('<svg','<svg class="flip"')}${t('back')}</button>`;
 function splash(){return`<section class="splash"><div class="mrow">${[1,2,3,4,5].map(i=>`<span style="--d:${i*130}ms">${mas(i,56)}</span>`).join('')}</div><svg class="biglogo" viewBox="0 0 740.26 309.76" role="img" aria-label="Racha رشّة"><use href="#logo"/></svg><p class="lead">${S.herosub[0]}</p><p class="lead" dir="rtl" lang="ar" style="font-family:Alexandria,sans-serif">${S.herosub[1]}</p><button class="btn lime" data-a="intro">${bi('start')}</button></section>`}
+function slides(){const i=Math.min(U.slide||0,2),n=i+1,tone=['mint','lilac','cream'][i],m=[1,3,2][i],last=i===2;
+ return`<section class="slide"><div class="sblob" style="background:var(--${tone})">${mas(m,110)}</div><h1>${S['sl'+n+'t'][0]}</h1><h1 lang="ar" dir="rtl" style="font-family:Alexandria,sans-serif;font-size:20px;font-weight:500">${S['sl'+n+'t'][1]}</h1><p class="muted">${S['sl'+n+'p'][0]}</p><p class="muted" lang="ar" dir="rtl" style="font-family:Alexandria,sans-serif">${S['sl'+n+'p'][1]}</p><div class="sdots" aria-hidden="true">${[0,1,2].map(k=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button class="btn lime" data-a="slide">${last?bi('start'):bi('snext')}</button>${i?`<button class="link" data-a="slideback">${bi('back')}</button>`:''}</section>`}
 function langScreen(){return`<section class="screen"><div style="display:flex;justify-content:center">${mas(4,90)}</div><h1 style="text-align:center">${S.chooselang[0]}<br><span lang="ar" dir="rtl" style="font-family:Alexandria,sans-serif">${S.chooselang[1]}</span></h1><button class="opt" data-a="lang" data-id="tn"><span lang="ar" style="font:500 20px Alexandria,sans-serif">العربية التونسية</span></button><button class="opt" data-a="lang" data-id="fr"><span style="font-weight:500;font-size:20px">Français</span></button></section>`}
 function notifScreen(){const r=D.notif,res=U.notifResult;return`<section class="screen"><div style="display:flex;justify-content:center">${mas(2,90)}</div><h1>${t('notiftitle')}</h1><p class="muted">${t('notifbody')}</p>${res?`<div class="note" role="status">${t('nt_'+r)}</div><button class="btn lime" data-a="notifnext">${t('next')}</button>`:`<button class="btn lime" data-a="allow">${t('allow')}</button><button class="btn ghost" data-a="notiflater">${t('later')}</button>`}</section>`}
 function roleScreen(){return`<section class="screen"><div style="display:flex;justify-content:center;margin-top:8px">${logo().replace('<svg','<svg style="width:150px;height:63px;color:var(--ink)"')}</div><h1>${t('whoareyou')}</h1>${[['client',1],['vendeur',2],['livreur',3]].map(([r,m])=>`<button class="opt" data-a="role" data-id="${r}">${mas(m,60)}<span><strong>${t(r)}</strong><span class="muted">${t('r_'+r)}</span></span></button>`).join('')}<p class="muted">${t('roledemo')}</p></section>`}
@@ -493,7 +503,7 @@ function render(){
  const root=document.documentElement;root.lang=D.lang==='tn'?'ar-TN':'fr';root.dir=D.lang==='tn'?'rtl':'ltr';
  if(!D.acct||!D.acct.vendeur)D=seed();
  const sc=screen(),strip=['plan','account','pending','app'].includes(sc)?`<div class="demo"><div class="row"><span>${t('demo')}</span><div class="seg" role="group">${['client','vendeur','livreur'].map(k=>`<button data-a="role" data-id="${k}" aria-pressed="${D.role===k}">${t(k)}</button>`).join('')}</div><button class="link" data-a="sheet" aria-expanded="${U.sheet}">${t('settings')}</button></div></div>${U.sheet?sheet():''}`:'';
- const body={splash,lang:langScreen,notif:notifScreen,role:roleScreen,plan:planScreen,account:accountScreen,pending:pendingScreen,app:appScreen}[sc]();
+ const body={splash,slides,lang:langScreen,notif:notifScreen,role:roleScreen,plan:planScreen,account:accountScreen,pending:pendingScreen,app:appScreen}[sc]();
  $('app').innerHTML=`<div class="phone">${strip}${body}</div>${sc==='app'?nav():''}`;
  save();
 }
@@ -516,6 +526,8 @@ document.addEventListener('click',async e=>{
  const {a,id,n}=b.dataset;U.err='';const r=D.role;
  if(a==='pwshow'){const i=document.querySelector('[data-pw]');i.type=i.type==='password'?'text':'password';const on=i.type==='text';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',t(on?'hidepw':'showpw'));b.innerHTML=ico(on?'eyeoff':'eye',20);setMood(on?'happy':'hide');return}
  if(a==='intro')D.intro=true;
+ if(a==='slide'){U.slide=(U.slide||0)+1;if(U.slide>2){D.ob=true;U.slide=0}}
+ if(a==='slideback')U.slide=Math.max(0,(U.slide||0)-1);
  if(a==='lang')D.lang=id;
  if(a==='allow'||a==='allow2'){await askNotif();U.notifResult=a==='allow'}
  if(a==='notiflater'){D.notif='skipped'}
@@ -528,7 +540,7 @@ document.addEventListener('click',async e=>{
  if(a==='approve'){const ac=D.acct[r];ac.status='approved';if(r==='vendeur'){shop(ac.shop).active=true;U.shop=ac.shop;U.tab.vendeur='products';U.pf=blankPF();note('shop:'+ac.shop,'n_acct',shop(ac.shop).name)}else{const d=drv(ac.driver);d.active=true;U.driver=ac.driver;U.tab.livreur='profile';note('driver:'+ac.driver,'n_acct',d.name)}}
  if(a==='sheet'){U.sheet=!U.sheet;U.askReset=false}
  if(a==='askreset')U.askReset=true;
- if(a==='reset'){const keep={lang:D.lang,notif:D.notif,intro:true};D=Object.assign(seed(),keep);U=U0();U.sheet=false}
+ if(a==='reset'){const keep={lang:D.lang,notif:D.notif,intro:true,ob:true};D=Object.assign(seed(),keep);U=U0();U.sheet=false}
  if(a==='tab'){U.tab[r]=id;U.pf=null;U.del=null}
  if(a==='open'){U.pid=id;U.img=0;U.tab[r]=r==='client'?'product':'pubproduct'}
  if(a==='visit'){U.sid=id;U.tab[r]=r==='client'?'shop':'pubshop'}
@@ -552,7 +564,7 @@ document.addEventListener('click',async e=>{
  if(a==='invoice'){const l=D.subs.filter(s=>s.shop===U.shop&&s.status==='delivered'&&!s.invoiced);if(l.length){const now=Date.now(),iid=nid('FAC-');l.forEach(s=>s.invoiced=iid);D.invoices.unshift({id:iid,shop:U.shop,refs:l.map(s=>s.id),qty:l.length,total:l.length*FEE,issued:now,due:now+DUE_DAYS*864e5});note('shop:'+U.shop,'n_invoice',iid)}}
  if(a==='dl'){const i=by(D.invoices,id),f=m=>(m/1000).toFixed(3)+' DT';
   saveFile(i.id+'.txt',['FACTURE DE DÉMONSTRATION (sans valeur légale)','Numéro : '+i.id,'Boutique : '+shop(i.shop).name,'Émise le : '+new Date(i.issued).toLocaleDateString('fr-TN'),'Échéance : '+new Date(i.due).toLocaleDateString('fr-TN'),'Colis livrés : '+i.qty+' ('+i.refs.join(', ')+')','Prix unitaire TTC : '+f(FEE),'Total TTC : '+f(i.total)].join('\n'));return}
- render();if(['role','tab','open','visit','intro','lang','approve','notifnext','notiflater'].includes(a))scrollTo(0,0);
+ render();if(['role','tab','open','visit','intro','slide','slideback','lang','approve','notifnext','notiflater'].includes(a))scrollTo(0,0);
  const again=document.querySelector(`[data-a="${a}"]`+(id?`[data-id="${id}"]`:'')+(n?`[data-n="${n}"]`:''));if(again)again.focus({preventScroll:true});
 });
 document.addEventListener('input',e=>{
