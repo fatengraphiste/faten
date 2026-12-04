@@ -102,7 +102,7 @@ Cas à prévoir : refus du client, client injoignable, retour au vendeur (aucun 
 
 **C. Application vendeur** : inscription · choix du pack · attente de validation · tableau de bord · produits (liste, ajout, modification) · commandes / colis · ma boutique (lecture) · règlements et factures · profil.
 
-**D. Application livreur** : inscription (CIN, 3 règles) · attente de validation · profil (zones, tarifs, délai) · colis à récupérer · livraison et encaissement · mon argent à reverser · factures.
+**D. Application livreur** : inscription (CIN, 3 règles) · attente de validation · profil (zones, tarifs, délai) · colis à récupérer · livraison et encaissement · ma caisse à reverser · factures.
 
 Chaque écran sera en **français et en arabe (droite à gauche)**, avec le style Racha : fond ivoire #F5F4F0, noir, accents lime #D9E021, menthe, lilas, crème, corail ; logo et mascottes fournis, jamais redessinés.
 
