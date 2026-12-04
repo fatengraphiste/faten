@@ -300,16 +300,49 @@ const EarlyScene: React.FC<{ t: number; t0: number; t1: number }> = ({ t, t0, t1
 );
 
 // ───────── Béto : pose + état ─────────
+const HOOK_FY = 1010, BODY_FY = 1585;
 const betoPose = (t: number) => {
-  const p = prog(t, 0.0, 0.55); const e = eo(p); const sq = 1 + 0.12 * Math.sin(Math.PI * Math.min(1, prog(t, 0.45, 0.3)));
-  const s = 1.0 - 0.222 * eio(prog(t, 5.45, 0.55));
-  return { x: 540, fy: 1585 + (1 - e) * 520, s, sy: sq > 1 ? 1 / sq : 1, sx: sq };
+  const sq = 1 + 0.1 * Math.sin(Math.PI * Math.min(1, prog(t, 0.5, 0.3)));
+  const s = 1.0 - 0.222 * eio(prog(t, 5.4, 0.6));
+  const rise = (1 - eo(prog(t, 0.05, 0.65))) * 430;                         // Béto surgit derrière l'écriteau
+  const fy = HOOK_FY + (BODY_FY - HOOK_FY) * eio(prog(t, 5.4, 0.6)) + rise;
+  return { x: 540, fy, s, sy: sq > 1 ? 1 / sq : 1, sx: sq };
+};
+
+// ───────── hook : écriteau « Mascot-Based Title Logo » animé (Béto derrière l'écriteau) ─────────
+const HookLockup: React.FC<{ t: number }> = ({ t }) => {
+  if (t > 5.7) return null;
+  const exit = ei(prog(t, 5.2, 0.4)); const e = elastic(prog(t, 0.0, 0.7), 1.25, 0.55);
+  const fl = 7 * Math.sin(t * 3.2), rot = -4 + 1.3 * Math.sin(t * 2.4);
+  const pop = (t0: number, amp = 1.3) => elastic(prog(t, t0, 0.55), amp, 0.5);
+  const W = 880, H = 470, X = 540 - W / 2, Y = 905;
+  const word = (txt: string, t0: number, col: string) => <span style={{ display: "inline-block", color: col, transform: `scale(${pop(t0)}) rotate(${(1 - pop(t0)) * -10}deg)`, opacity: cl(prog(t, t0, 0.08) * 3) }}>{txt}</span>;
+  const rib = pop(1.5, 1.2);
+  return (
+    <>
+      <Burst t={t} t0={0.12} cx={540} cy={Y + 40} n={20} d={380} seed={5} /><Ring t={t} t0={0.15} cx={540} cy={Y + 200} r={400} />
+      <Burst t={t} t0={0.85} cx={540} cy={Y + 290} n={14} d={300} life={0.8} seed={7} /><Burst t={t} t0={1.55} cx={540} cy={Y + H + 10} n={12} d={260} life={0.8} seed={13} />
+      <div style={{ position: "absolute", left: X, top: Y + fl, width: W, height: H, transform: `rotate(${rot}deg) scale(${e * (1 - exit)})`, transformOrigin: "50% 60%", fontFamily: FONT, direction: "rtl" }}>
+        <div style={{ position: "absolute", inset: 0, background: NAVY, border: "16px solid #fff", borderRadius: 78, boxShadow: `0 0 0 7px ${NAVY}, 0 26px 44px rgba(25,34,109,0.30)` }} />
+        <div style={{ position: "absolute", left: 0, right: 0, top: 34, textAlign: "center", fontWeight: 800, fontSize: 138, lineHeight: 1.15, display: "flex", justifyContent: "center", gap: 34 }}>{word("تنجم", 0.14, "#fff")}{word("تعمل", 0.5, "#fff")}</div>
+        <div style={{ position: "absolute", left: 96, right: 96, top: 206, height: 186, borderRadius: 52, background: RED, display: "flex", alignItems: "center", justifyContent: "center", gap: 30, fontWeight: 800, fontSize: 158, color: "#fff", transform: `scale(${pop(0.85)})`, opacity: cl(prog(t, 0.85, 0.08) * 3) }}>
+          <span>ما خير</span><span style={{ display: "inline-block", transform: `translateY(${-14 * Math.abs(Math.sin(t * 5))}px) rotate(${6 * Math.sin(t * 5)}deg)` }}>!</span>
+        </div>
+        <div style={{ position: "absolute", left: W / 2 - 250 - 16, bottom: -62, width: 500, height: 104, borderRadius: 52, background: "#fff", border: `7px solid ${NAVY}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 18, fontWeight: 800, fontSize: 58, color: NAVY, transform: `rotate(3deg) scale(${rib})`, opacity: cl(prog(t, 1.5, 0.08) * 3), boxShadow: "0 10px 22px rgba(25,34,109,0.2)" }}>
+          <span>المعلم</span><span style={{ color: RED, fontFamily: "'Montserrat', sans-serif", direction: "ltr" }}>béto</span>
+        </div>
+      </div>
+      <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }} opacity={1 - exit}>
+        {[[110, 840, 30], [980, 900, 24], [140, 1400, 22], [960, 1370, 32]].map(([x, y, r], i) => <Spark key={i} x={x} y={y + 10 * Math.sin(t * 4 + i)} r={r * pop(0.9 + i * 0.1, 1.2)} c={i % 2 ? RED : NAVY} o={0.9} />)}
+      </svg>
+    </>
+  );
 };
 const betoState = (t: number, f: number, ep: number): BetoState => {
   const E = EPS[ep]; let l = "down", r = "down", wiggle = false, v = "closed", talking = false;
   const cs = closeStart(ep);
   if (t < T0 - 0.05) {
-    if (t < 1.5) { l = "up"; r = "up"; } else if (t < 3.45) { l = "down"; r = "wave"; wiggle = true; } else { l = "open"; r = "open"; }
+    if (t < 1.5) { l = "fist"; r = "fist"; } else if (t < 5.3) { l = "down"; r = "wave"; wiggle = true; } else { l = "open"; r = "open"; }
     v = VIS_MAP[VIS_PART1[Math.min(f, VIS_PART1.length - 1)] ?? "c"] || "closed"; talking = true;
   } else if (t < cs) {
     const lt = t - T0; const fi = f - Math.round(T0 * FPS); v = VIS_MAP[E.vis[Math.max(0, Math.min(fi, E.vis.length - 1))] ?? "c"] || "closed"; talking = true;
@@ -328,8 +361,8 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 }> = ({ ep }) => {
     <FontLoader>
       <AbsoluteFill style={{ background: "linear-gradient(180deg,#ffffff 0%,#f1f3f9 100%)", overflow: "hidden" }}>
         <Particles t={t} />
-        {t >= 1.5 && t < 5.9 && <Stripes t={t} t0={1.5} k={1} />}
-        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={540} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={0.12 * prog(t, 0.2, 0.3)} /></svg>
+        {t >= 0.3 && t < 5.9 && <Stripes t={t} t0={0.3} k={1} />}
+        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={540} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={0.12 * prog(t, 5.6, 0.4)} /></svg>
         {svg && (
           <div style={{ position: "absolute", inset: 0 }}>
             <div style={{ position: "absolute", left: pose.x - W / 2, top: pose.fy - feetOff - bob - (t >= cs ? 10 * Math.sin(t * 5) : 0), transformOrigin: `${W / 2}px ${feetOff}px`, transform: `scale(${pose.sx}, ${pose.sy})` }}>
@@ -339,11 +372,7 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 }> = ({ ep }) => {
         )}
 
         {/* ── hook + part1 : identiques dans les 3 vidéos ── */}
-        <KT t={t} t0={0.05} t1={1.5} y={500} text="تنجم تعمل ما خير !" size={110} mode="pop" color={RED} />
-        <Burst t={t} t0={0.4} cx={540} cy={900} n={18} d={330} seed={5} /><Ring t={t} t0={0.45} cx={540} cy={1250} r={340} />
-        <KT t={t} t0={1.6} t1={3.4} y={470} text="مرحبا بيك في السلسلة متاعنا" size={88} mode="slide" color={NAVY} />
-        <MorphPill t={t} t0={4.3} t1={5.85} y={760} text="by Comptoir GEP" size={70} color={NAVY} w={780} />
-        {t > 4.35 && t < 5.4 && <Burst t={t} t0={4.4} cx={540} cy={760} n={14} d={300} life={0.9} seed={9} />}
+        <HookLockup t={t} />
 
         {/* ── corps de la vidéo ── */}
         {ep === 1 && (<>
