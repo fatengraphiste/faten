@@ -8,7 +8,8 @@ import { DUR_PART1, VIS_PART1, DUR_VID1, VIS_VID1, DUR_VID2, VIS_VID2, DUR_VID3,
 import { FPS, NAVY, RED, BLUE, SKY, T2, T3, cl, eo, eio, ei, elastic, prog, VIS_MAP, POSES, Logo, Spark, Burst, Ring, KT, MorphPill, Check, StatCard, Stripes, Particles } from "./BetoV5";
 
 // Série « Béto » : 3 vidéos. Hook + part1 (voix fixe) identiques, puis la voix propre à chaque vidéo, carton final, outro.
-export const T0 = 6.0;                // début de la voix propre à chaque vidéo
+export const SP = 1.25;               // voix d'intro accélérée ×1,25
+export const T0 = 4.85;                // début de la voix propre à chaque vidéo
 const HOOK_CHUNKS: [number, number][] = [[0.14, 1.32], [1.58, 3.33], [4.33, 5.56]];
 type Ep = { dur: number; vis: string; chunks: [number, number][] };
 const EPS: Record<number, Ep> = {
@@ -302,7 +303,7 @@ const EarlyScene: React.FC<{ t: number; t0: number; t1: number }> = ({ t, t0, t1
 // ───────── Béto : pose + état ─────────
 const BODY_FY = 1585;
 const BODY_S = 0.778;
-const BETO_IN = 5.25;                                                         // Béto n'apparaît qu'après le logo animé
+const BETO_IN = 5.25 / SP;                                                         // Béto n'apparaît qu'après le logo animé
 const betoPose = (t: number) => {
   const p = prog(t, BETO_IN, 0.6); const hop = (1 - eo(p)) * 750;
   const sq = 1 + 0.12 * Math.sin(Math.PI * Math.min(1, prog(t, BETO_IN + 0.5, 0.3)));
@@ -312,7 +313,8 @@ const betoPose = (t: number) => {
 // ───────── hook : logo « Mascot-Based Title Logo » (image fournie) animé par morceaux, visible dès la 1re image ─────────
 const LOGO_W = 890, LOGO_H = 979;
 const pulse = (t: number, t0: number, d = 0.35) => { const p = prog(t, t0, d); return p <= 0 || p >= 1 ? 0 : Math.sin(Math.PI * p) * (1 - 0.35 * p); };
-const LogoHook: React.FC<{ t: number }> = ({ t }) => {
+const LogoHook: React.FC<{ t: number }> = ({ t: tr }) => {
+  const t = tr * SP;
   const [h] = useState(() => delayRender("logo hook"));
   useEffect(() => { const im = new Image(); im.onload = im.onerror = () => continueRender(h); im.src = staticFile("beto/logo_hook.png"); }, [h]);
   if (t > 5.75) return null;
@@ -388,7 +390,7 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 }> = ({ ep }) => {
     <FontLoader>
       <AbsoluteFill style={{ background: "linear-gradient(180deg,#ffffff 0%,#f1f3f9 100%)", overflow: "hidden" }}>
         <Particles t={t} />
-        {t < 5.9 && <Stripes t={t} t0={-0.5} k={1} />}
+        {t < T0 && <Stripes t={t} t0={-0.5} k={1} />}
         <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={540} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={0.12 * prog(t, BETO_IN + 0.5, 0.3)} /></svg>
         {svg && t >= BETO_IN - 0.02 && (
           <div style={{ position: "absolute", inset: 0 }}>
