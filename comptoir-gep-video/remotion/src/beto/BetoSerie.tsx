@@ -252,21 +252,23 @@ const SitesScene: React.FC<{ t: number; t0: number; t1: number }> = ({ t, t0, t1
     </g>
   )}</Sc>
 );
-// camion qui arrive avec une pile de dalles
-const TruckScene: React.FC<{ t: number; t0: number; t1: number }> = ({ t, t0, t1 }) => (
-  <Sc t={t} t0={t0} t1={t1}>{(lt) => {
-    const x = -520 * (1 - eo(prog(lt, 0.0, 0.9))); const bump = Math.sin(lt * 26) * 2 * (1 - prog(lt, 0.8, 0.2));
-    return (
-      <g transform={`translate(${x} ${bump})`}>
-        <path d="M60 1090 H1020" stroke={NAVY} strokeWidth={8} {...ST} />
-        <rect x={150} y={1000} width={600} height={34} rx={8} fill={NAVY} />
-        {[0, 1, 2].map((i) => <g key={i}><rect x={190} y={950 - i * 46} width={480} height={42} rx={10} fill={i % 2 ? PALE : "#fff"} stroke={NAVY} strokeWidth={5} />{Array.from({ length: 7 }, (_, k) => <circle key={k} cx={190 + ((k + 0.5) * 480) / 7} cy={971 - i * 46} r={11} fill="#fff" stroke={NAVY} strokeWidth={3} />)}</g>)}
-        <path d="M750 1034 V920 H850 L930 990 V1034Z" fill={RED} stroke={NAVY} strokeWidth={7} {...ST} /><rect x={782} y={940} width={70} height={44} rx={6} fill={SKY} stroke={NAVY} strokeWidth={5} />
-        {[250, 560, 830].map((cx, i) => <g key={i}><circle cx={cx} cy={1060} r={34} fill={NAVY} /><circle cx={cx} cy={1060} r={14} fill="#fff" transform={`rotate(${lt * 200} ${cx} 1060)`} /></g>)}
-      </g>
-    );
-  }}</Sc>
-);
+// camion (SVG fourni) qui arrive avec les dalles
+const TruckScene: React.FC<{ t: number; t0: number; t1: number }> = ({ t, t0, t1 }) => {
+  const [h] = useState(() => delayRender("camion"));
+  useEffect(() => { const im = new Image(); im.onload = im.onerror = () => continueRender(h); im.src = staticFile("beto/camion_gep.svg"); }, [h]);
+  return (
+    <Sc t={t} t0={t0} t1={t1}>{(lt) => {
+      const d = eo(prog(lt, 0.0, 0.95)); const x = -1000 * (1 - d); const bump = Math.sin(lt * 26) * 3 * (1 - d); const W = 880, Hh = (W * 161.92) / 569;
+      return (
+        <g transform={`translate(${x} ${bump})`}>
+          <path d="M-200 1088 H1300" stroke={NAVY} strokeWidth={8} {...ST} />
+          {[0, 1, 2].map((i) => <path key={i} d={`M${-60 - i * 120} ${1040 + i * 18} h${70 + i * 24}`} stroke={T2} strokeWidth={8} strokeLinecap="round" opacity={1 - d} />)}
+          <image href={staticFile("beto/camion_gep.svg")} x={100} y={1088 - Hh + 4} width={W} height={Hh} />
+        </g>
+      );
+    }}</Sc>
+  );
+};
 // planning : trois barres rangées en escalier
 const GanttScene: React.FC<{ t: number; t0: number; t1: number }> = ({ t, t0, t1 }) => (
   <Sc t={t} t0={t0} t1={t1}>{(lt) => {
