@@ -79,6 +79,34 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 .sblob{width:170px;height:170px;border-radius:50%;display:grid;place-items:center;margin-bottom:10px;animation:pop .6s both}
 .sdots{display:flex;gap:6px;margin:6px 0 10px}.sdots i{width:8px;height:8px;border-radius:50%;background:#d6d2c8}.sdots i.on{width:26px;border-radius:9px;background:var(--ink)}
 .slide h1{font-size:24px;margin:0}.slide .btn{width:100%;max-width:340px}
+
+/* ===== Version ordinateur : vrai site web (menu à gauche, page large) ===== */
+@media(min-width:960px){
+ body{padding:0;background:var(--bg)}
+ .phone{max-width:none;margin:0;min-height:100vh;border-radius:0;box-shadow:none;padding-bottom:40px;overflow:visible}
+ .phone:has(.nav-on){}
+ body.web .phone{padding-inline-start:250px}
+ body.web .demo{margin-inline-start:-250px}
+ .nav{inset-block:42px 0;inset-inline-start:0;left:auto;bottom:0;transform:none;width:250px;border-radius:0;flex-direction:column;justify-content:flex-start;gap:6px;padding:22px 14px;background:#fff;box-shadow:none;border-inline-end:1px solid var(--line)}
+ [dir=ltr] .nav{left:0}[dir=rtl] .nav{right:0}
+ .nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 16px;font-size:14px;color:var(--muted);border-radius:999px;font-weight:500}
+ .nav button:hover{background:var(--bg)}
+ .nav button[aria-current=page]{background:var(--lime);color:var(--ink);font-weight:600}
+ .nav .badge{position:static;margin-inline-start:auto}
+ body.web .top,body.web .guide,body.web .main{max-width:1180px;margin-inline:auto;padding-inline:40px;width:100%}
+ body.web .top{padding-block:18px}
+ body.web .main{padding-top:10px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:24px 20px}
+ .sheet{margin:10px 40px 0;max-width:640px}
+ .splash,.slide{min-height:calc(100vh - 0px)}
+ .screen{max-width:560px;margin:0 auto;width:100%;min-height:calc(100vh - 42px);justify-content:center}
+ h1{font-size:32px}
+ .screen.wide{max-width:1120px;padding-inline:40px;justify-content:flex-start;padding-top:40px}
+ .screen.wide .stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+ .screen.wide .btn.lime{align-self:flex-start;min-width:280px}
+ .main>.card,.main .card{max-width:none}
+}
+@media(min-width:1500px){.main{max-width:1320px}}
 @keyframes pop{from{opacity:0;transform:translateY(22px) scale(.7)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -476,7 +504,7 @@ function slides(){const i=Math.min(U.slide||0,2),n=i+1,tone=['mint','lilac','cre
 function langScreen(){return`<section class="screen"><div style="display:flex;justify-content:center">${mas(4,90)}</div><h1 style="text-align:center">${S.chooselang[0]}<br><span lang="ar" dir="rtl" style="font-family:Alexandria,sans-serif">${S.chooselang[1]}</span></h1><button class="opt" data-a="lang" data-id="tn"><span lang="ar" style="font:500 20px Alexandria,sans-serif">العربية التونسية</span></button><button class="opt" data-a="lang" data-id="fr"><span style="font-weight:500;font-size:20px">Français</span></button></section>`}
 function notifScreen(){const r=D.notif,res=U.notifResult;return`<section class="screen"><div style="display:flex;justify-content:center">${mas(2,90)}</div><h1>${t('notiftitle')}</h1><p class="muted">${t('notifbody')}</p>${res?`<div class="note" role="status">${t('nt_'+r)}</div><button class="btn lime" data-a="notifnext">${t('next')}</button>`:`<button class="btn lime" data-a="allow">${t('allow')}</button><button class="btn ghost" data-a="notiflater">${t('later')}</button>`}</section>`}
 function roleScreen(){return`<section class="screen"><div style="display:flex;justify-content:center;margin-top:8px">${logo().replace('<svg','<svg style="width:150px;height:63px;color:var(--ink)"')}</div><h1>${t('whoareyou')}</h1>${[['client',1],['vendeur',2],['livreur',3]].map(([r,m])=>`<button class="opt" data-a="role" data-id="${r}">${mas(m,60)}<span><strong>${t(r)}</strong><span class="muted">${t('r_'+r)}</span></span></button>`).join('')}<p class="muted">${t('roledemo')}</p></section>`}
-function planScreen(){const a=D.acct.vendeur;return`<section class="screen">${obBack('obback')}<h1>${t('choosplan')}</h1>${planList(a.plan,'pickplan')}<p class="muted">${t('tovalidate')} ${t('nopaydemo')}</p><button class="btn lime" data-a="plancont">${t('next')}</button></section>`}
+function planScreen(){const a=D.acct.vendeur;return`<section class="screen wide">${obBack('obback')}<h1>${t('choosplan')}</h1>${planList(a.plan,'pickplan')}<p class="muted">${t('tovalidate')} ${t('nopaydemo')}</p><button class="btn lime" data-a="plancont">${t('next')}</button></section>`}
 function accountScreen(){const r=D.role,v=r==='vendeur',a=D.acct[r],lab=(i,k)=>`<span class="fi">${ico(i,16)}${t(k)}</span>`,fld=(id,i,k,x='')=>`<div class="field"><label for="f-${id}">${lab(i,k)}</label><input id="f-${id}" name="${id}" ${x}></div>`;
  return`<section class="screen">${obBack('obback')}<div class="mood"><svg id="live" class="live" width="96" height="94" aria-hidden="true"><use href="#mas4"/></svg><div><h1 style="margin:0">${t('createacct')}</h1><p class="muted" style="margin:4px 0 0;font-size:13px">${t('moodhint')}</p></div></div><form class="stack" data-form="acct" novalidate>
  ${fld('name',v?'shop':'user',v?'shopname':'fullname','maxlength="60" autocomplete="off"')}${v?fld('mgr','user','mgrname','maxlength="60" autocomplete="off"'):''}${fld('phone','phone','phone','inputmode="numeric" dir="ltr" autocomplete="off"')}${fld('email','mail','email_l','type="email" dir="ltr" autocomplete="off"')}
@@ -504,7 +532,7 @@ function render(){
  if(!D.acct||!D.acct.vendeur)D=seed();
  const sc=screen(),strip=['plan','account','pending','app'].includes(sc)?`<div class="demo"><div class="row"><span>${t('demo')}</span><div class="seg" role="group">${['client','vendeur','livreur'].map(k=>`<button data-a="role" data-id="${k}" aria-pressed="${D.role===k}">${t(k)}</button>`).join('')}</div><button class="link" data-a="sheet" aria-expanded="${U.sheet}">${t('settings')}</button></div></div>${U.sheet?sheet():''}`:'';
  const body={splash,slides,lang:langScreen,notif:notifScreen,role:roleScreen,plan:planScreen,account:accountScreen,pending:pendingScreen,app:appScreen}[sc]();
- $('app').innerHTML=`<div class="phone">${strip}${body}</div>${sc==='app'?nav():''}`;
+ $('app').innerHTML=`<div class="phone">${strip}${body}</div>${sc==='app'?nav():''}`;document.body.classList.toggle('web',sc==='app');
  save();
 }
 
