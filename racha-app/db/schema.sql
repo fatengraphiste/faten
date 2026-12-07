@@ -37,7 +37,8 @@ create table parametres (
 insert into parametres(cle, valeur, description) values
   ('frais_par_colis_livre_millimes', 1750, 'Frais Racha par colis livré (1,750 DT)'),
   ('refus_avant_blocage',            2,    'Nombre de refus avant blocage du paiement à la livraison'),
-  ('retour_pris_en_charge_millimes', 0,    'Course de retour payée par Racha (à décider)');
+  ('retour_pris_en_charge_millimes', 0,    'Course de retour payée par Racha (à décider)'),
+  ('abonnement_obligatoire',         0,    '0 = profil gratuit autorisé (10 produits) ; 1 = abonnement obligatoire pour publier');
 
 -- ---------- Comptes ----------
 create table profils (
@@ -87,7 +88,7 @@ create table livreur_zones (
 create table packs (
   code                    text primary key,                  -- essence (Démarre), sillage (Développe), signature (Domine)
   nom                     text not null,
-  prix_mensuel_millimes   bigint not null check (prix_mensuel_millimes > 0),
+  prix_mensuel_millimes   bigint not null check (prix_mensuel_millimes >= 0),
   reduction_trimestre_pct int not null default 10 check (reduction_trimestre_pct between 0 and 100),
   quota_produits          int not null,
   quota_colis_mois        int,
@@ -95,6 +96,7 @@ create table packs (
   quota_provisoire        boolean not null default true      -- affiché « provisoire » tant que non validé
 );
 insert into packs(code, nom, prix_mensuel_millimes, quota_produits, quota_colis_mois, quota_livreurs) values
+  ('gratuit',   'Gratuit',        0,  10, null, 1),
   ('essence',   'Démarre',    50000,  15, null, 1),
   ('sillage',   'Développe',    80000,  40, null, 3),
   ('signature', 'Domine', 120000, 100, null, 5);
@@ -327,6 +329,8 @@ create trigger t_journal_audit_ro before update or delete on journal_audit
   for each row execute function interdit_modification();
 
 -- Quota de produits publiés selon le pack ACTIF
+create function abonnement_obligatoire() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select valeur = 1 from parametres where cle = 'abonnement_obligatoire'), false) $$;
 create function verifier_quota_produits() returns trigger language plpgsql as $$
 declare quota int; n int;
 begin
@@ -334,7 +338,10 @@ begin
   select p.quota_produits into quota
     from abonnements a join packs p on p.code = a.pack_code
     where a.vendeur_id = new.vendeur_id and a.statut = 'actif' and a.fin >= current_date;
-  if quota is null then raise exception 'Abonnement actif requis pour publier'; end if;
+  if quota is null then
+    if abonnement_obligatoire() then raise exception 'Abonnement actif requis pour publier'; end if;
+    select quota_produits into quota from packs where code = 'gratuit';
+  end if;
   select count(*) into n from produits
     where vendeur_id = new.vendeur_id and statut = 'publie' and id <> new.id;
   if n >= quota then raise exception 'Quota de produits atteint (%)', quota; end if;
@@ -351,7 +358,10 @@ begin
   select p.quota_livreurs into quota
     from abonnements a join packs p on p.code = a.pack_code
     where a.vendeur_id = new.vendeur_id and a.statut = 'actif' and a.fin >= current_date;
-  if quota is null then raise exception 'Abonnement actif requis'; end if;
+  if quota is null then
+    if abonnement_obligatoire() then raise exception 'Abonnement actif requis'; end if;
+    select quota_livreurs into quota from packs where code = 'gratuit';
+  end if;
   select count(*) into n from partenariats
     where vendeur_id = new.vendeur_id and statut = 'accepte' and livreur_id <> new.livreur_id;
   if n >= quota then raise exception 'Limite de livreurs partenaires du pack atteinte (%)', quota; end if;

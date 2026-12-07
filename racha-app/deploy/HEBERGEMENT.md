@@ -21,15 +21,12 @@ Ce sont des **sites statiques** : aucun serveur à installer. On peut les héber
 
 Mise à jour de l'app : modifier `www/index.html`, lancer `deploy/build.sh`, renvoyer le dossier `app.racha.tn/`.
 
-## Lancement : mois offert, abonnements masqués
+## Abonnements : profil gratuit puis packs
 
-Dans `www/index.html` et `racha.tn/connexion-admin/index.html` (dossier `deploy`), la constante `SUBS` vaut `false` :
-
-- les vendeurs ne voient **aucun prix, pack ni paiement** ; ils voient « Mois offert » avec le nombre de jours restants ;
-- limites du lancement : 60 produits publiés, 5 livreurs partenaires par boutique, commandes non plafonnées ;
-- côté admin, l'onglet « Abonnements » et ses paiements sont masqués.
-
-Pour activer les abonnements plus tard : mettre `const SUBS=true`, renseigner le RIB dans `BANK`, puis relancer `build.sh` et renvoyer les dossiers. L'écran de paiement (choix du pack, mensuel ou trimestriel, virement avec référence, déclaration) est déjà construit.
+- Tout nouveau vendeur démarre en **profil gratuit** : 10 produits publiés au maximum.
+- Pour publier plus, il choisit un pack (Démarre 50 DT, Développe 80 DT, Domine 120 DT par mois, trimestriel −10 %) et paie par virement ; le pack s'active quand Racha confirme.
+- Plus tard, pour **rendre l'abonnement obligatoire** une fois les premiers vendeurs installés : dans `www/index.html` mettre `SUB_REQUIRED=true` (le profil gratuit ne peut plus publier), puis `build.sh` et renvoyer le dossier. Côté base de données, le paramètre `abonnement_obligatoire` passe à 1.
+- Le RIB à afficher se renseigne dans la constante `BANK` de `www/index.html`.
 
 ## Comptes de test
 

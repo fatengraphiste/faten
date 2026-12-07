@@ -53,12 +53,26 @@ bdi{white-space:nowrap}bdi.free{white-space:normal}
 .demo .row{padding:8px 14px;justify-content:space-between;flex-wrap:nowrap}
 .seg{display:flex;background:#2A2A2A;border-radius:999px;padding:3px}
 .seg button{border:0;background:transparent;color:#fff;min-height:34px;padding:2px 12px;border-radius:999px;font-size:12px}
-.splash.still *{animation:none!important}.langpick{display:flex;gap:6px;background:#fff;border:1px solid #D9D6CC;border-radius:999px;padding:4px;animation:fade .6s both}.langpick button{border:0;background:transparent;min-height:38px;padding:4px 16px;border-radius:999px;font:500 14px Poppins,sans-serif;color:var(--ink)}.langpick button[aria-pressed=true]{background:var(--lime)}
+.splash.still *{animation:none!important}.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40}
+.menu{position:fixed;z-index:41;inset-block:0;inset-inline-end:0;width:min(340px,88vw);background:var(--card);padding:18px;display:flex;flex-direction:column;gap:6px;overflow:auto;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+.menu .mi{display:flex;align-items:center;gap:14px;min-height:52px;padding:6px 12px;border-radius:16px;border:0;background:transparent;color:var(--ink);font:500 15px Poppins,Alexandria,sans-serif;text-decoration:none;text-align:start;width:100%}
+.menu button.mi:hover,.menu a.mi:hover{background:var(--bg)}.menu .mi.static{cursor:default;flex-wrap:wrap}.menu .chips{display:flex;gap:6px;margin-inline-start:auto}
+.menu .out2{margin-top:6px;border-top:1px solid var(--line);border-radius:0 0 16px 16px;color:var(--bad)}
+@media(max-width:959px){body.typing .nav,body.typing .fab{display:none}}
+body.dark{--bg:#121212;--card:#1F1F1F;--ink:#F3F2EE;--muted:#AFACA4;--line:#333;color-scheme:dark}
+body.dark .btn.lime,body.dark .chip[aria-pressed=true],body.dark .msg.out,body.dark .fab,body.dark .langpick button[aria-pressed=true],body.dark .seg button[aria-pressed=true]{color:#121212}
+body.dark .btn:not(.lime):not(.ghost){background:#F3F2EE;color:#121212}
+body.dark .nav{background:#2A2A2A}body.dark input,body.dark select,body.dark textarea,body.dark .chatform input{background:#262626;color:var(--ink);border-color:#3a3a3a}
+body.dark .bell,body.dark .stats div,body.dark .opt,body.dark .msg.in,body.dark .langpick{background:var(--card);color:var(--ink)}
+@media(min-width:960px){body.dark .nav button[aria-current=page]{color:#121212}}
+body.dark .card,body.dark .note{border-color:#333}body.dark .tag{filter:none}
+.langpick{display:flex;gap:6px;background:#fff;border:1px solid #D9D6CC;border-radius:999px;padding:4px;animation:fade .6s both}.langpick button{border:0;background:transparent;min-height:38px;padding:4px 16px;border-radius:999px;font:500 14px Poppins,sans-serif;color:var(--ink)}.langpick button[aria-pressed=true]{background:var(--lime)}
 .orl{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}.orl::before,.orl::after{content:"";flex:1;height:1px;background:var(--line)}
 .fab{position:fixed;z-index:25;inset-inline-end:14px;bottom:88px;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:999px;background:var(--lime);color:var(--ink);font:600 13px Poppins,sans-serif;text-decoration:none;box-shadow:0 10px 26px rgba(18,18,18,.22)}
 @media(min-width:960px){.fab{bottom:24px}}
+.fab{width:52px;height:52px;padding:0;justify-content:center;bottom:96px}
 .thread{display:flex;flex-direction:column;gap:8px;margin:12px 0;max-height:52vh;overflow:auto;padding:4px}.msg{max-width:82%;padding:10px 14px;border-radius:20px;background:#fff;display:flex;flex-direction:column;gap:2px;word-break:break-word}.msg small{font-size:10px;color:var(--muted);align-self:flex-end}.msg.out{align-self:flex-end;background:var(--lime)}.msg.in{align-self:flex-start;border-end-start-radius:6px}.msg.out{border-end-end-radius:6px}
-.chatform{display:flex;gap:8px}.chatform input{flex:1;min-height:48px;border-radius:999px;border:1px solid #D9D6CC;padding:0 18px;font:inherit;background:#fff}
+.chatform{display:flex;gap:8px}.chatform .btn{flex:none}.chatform input{min-width:0;flex:1;min-height:48px;border-radius:999px;border:1px solid #D9D6CC;padding:0 18px;font:inherit;background:#fff}
 .opt.on{border-color:var(--ink)}
 .seg.l{background:#fff;border:1px solid #D9D6CC}.seg.l button{color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--lime);color:var(--ink);font-weight:500}
@@ -124,8 +138,6 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
  #app .auth{display:grid;grid-template-columns:minmax(380px,1fr) minmax(420px,520px);min-height:100vh;align-items:stretch;max-width:1180px;margin:0 auto;padding:24px 40px;gap:40px}
  #app .authside{border-radius:34px;min-height:calc(100vh - 48px);border:1px solid var(--line)}
  #app .authmain{align-self:center;padding:0}
- .navout{display:flex!important;margin-top:auto;color:var(--muted)}
- body.web .top .bell[data-a=logout]{display:none}
  .screen.wide{max-width:1120px;padding-inline:40px;justify-content:flex-start;padding-top:40px}
  .screen.wide .stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
  .screen.wide .btn.lime{align-self:flex-start;min-width:280px}
@@ -142,7 +154,6 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 .live.jump{animation:jump .7s}.live.peek{animation:peek .5s both}
 @keyframes jump{30%{transform:translateY(-18px) rotate(-6deg)}60%{transform:translateY(0) rotate(5deg)}100%{transform:none}}
 @keyframes peek{from{transform:translateY(6px) scale(.96)}to{transform:scale(1.07)}}
-.navout{display:none}
 .out{border:1px solid var(--line);background:#fff}
 details.note summary{cursor:pointer;font-weight:500}
 @keyframes pop{from{opacity:0;transform:translateY(22px) scale(.7)}to{opacity:1;transform:none}}
@@ -307,19 +318,24 @@ const FEE=1750,DUE_DAYS=15,SETTLE_LIMIT=3;
 /* ===== RÉGLAGE DE LANCEMENT =====
    SUBS=false : mois offert, aucun abonnement visible (prix, choix de pack, paiement masqués).
    SUBS=true  : abonnements payants complets (packs, mensuel/trimestriel, paiement par virement). */
-const SUBS=false,TRIAL_DAYS=30;
+const SUBS=true,TRIAL_DAYS=30;
+const SUB_REQUIRED=false; /* true = abonnement obligatoire : le profil gratuit ne peut plus publier */
+const FREE_PRODUCTS=10;
 const BANK={rib:'',holder:'Racha',bank:''}; /* à renseigner avant d'activer SUBS */
 const LAUNCH={regions:null,products:60,orders:9999,drivers:5};
-const PLANS={essence:{name:'Démarre',price:50000,regions:[0,1,2,3,4],products:15,orders:50,drivers:1},sillage:{name:'Développe',price:80000,regions:null,products:40,orders:200,drivers:3},signature:{name:'Domine',price:120000,regions:null,products:100,orders:600,drivers:5}};
+const PLANS={gratuit:{name:'Gratuit',price:0,regions:null,products:SUB_REQUIRED?0:FREE_PRODUCTS,orders:9999,drivers:1},essence:{name:'Démarre',price:50000,regions:[0,1,2,3,4],products:15,orders:50,drivers:1},sillage:{name:'Développe',price:80000,regions:null,products:40,orders:200,drivers:3},signature:{name:'Domine',price:120000,regions:null,products:100,orders:600,drivers:5}};
 const pname=k=>t('pk_'+k);
+const nPub=sid=>D.products.filter(p=>p.shop===sid&&p.pub).length;
 const planPrice=(k,per)=>per==='quarter'?Math.round(PLANS[k].price*3*0.9):PLANS[k].price;
-const lim=sid=>SUBS?PLANS[shop(sid).plan]:LAUNCH;
+const lim=sid=>SUBS?(PLANS[shop(sid).plan]||PLANS.gratuit):LAUNCH;
 const trialLeft=sh=>Math.max(0,Math.ceil(((sh.trial||Date.now())+TRIAL_DAYS*864e5-Date.now())/864e5));
 const GOV_FR='Tunis,Ariana,Ben Arous,Manouba,Nabeul,Zaghouan,Bizerte,Béja,Jendouba,Le Kef,Siliana,Sousse,Monastir,Mahdia,Sfax,Kairouan,Kasserine,Sidi Bouzid,Gabès,Médenine,Tataouine,Gafsa,Tozeur,Kébili'.split(',');
 const GOV_TN='تونس,أريانة,بن عروس,منوبة,نابل,زغوان,بنزرت,باجة,جندوبة,الكاف,سليانة,سوسة,المنستير,المهدية,صفاقس,القيروان,القصرين,سيدي بوزيد,قابس,مدنين,تطاوين,قفصة,توزر,قبلي'.split(',');
 const TONES=['mint','lilac','cream','coral','lime'],TONEHEX={mint:'#B2DCC4',lilac:'#CFB4D5',cream:'#F5EDA2',coral:'#F49090',lime:'#D9E021'};
 
 const S={
+menu:['Menu','القايمة'],theme:['Affichage','العرض'],th_light:['Clair','فاتح'],th_dark:['Sobre','داكن'],pk_gratuit:['Gratuit','مجّاني'],pkd_gratuit:['Publiez jusqu’à 10 produits.','انشر حتى 10 منتوجات.'],
+free_txt:['Profil gratuit : jusqu’à 10 produits publiés. Pour en publier plus, choisissez un pack.','بروفيل مجّاني: حتى 10 منتوجات منشورة. باش تنشر أكثر اختار باك.'],upgrade_txt:['Pour publier plus de produits, choisissez un pack. Il est activé quand Racha confirme votre paiement.','باش تنشر منتوجات أكثر اختار باك. يتفعّل كي رشّة تأكّد الخلاص.'],
 pk_essence:['Démarre','إبدا'],pk_sillage:['Développe','احترف'],pk_signature:['Domine','تألّق'],pkd_essence:['Le début de votre projet avec Racha.','بداية مشروعك مع رشّة.'],pkd_sillage:['Développez et étendez votre commerce.','طوّر ووسّع تجارتك.'],pkd_signature:['Imposez votre présence, affirmez votre âme.','افرض حضورك وميّز روحك.'],
 chat_title:['Messages avec Racha','المحادثة مع رشّة'],chat_sub:['Écrivez à l’équipe Racha, elle vous répond dans cette conversation.','اكتب لفريق رشّة، يرد عليك في نفس المحادثة.'],chat_hello:['Bonjour ! Comment pouvons-nous vous aider ?','عسلامة! كيفاش نجمو نعاونوك؟'],chat_ph:['Votre message','اكتب ميساجك'],chat_send:['Envoyer','ابعث'],fab:['Boutique racha.tn','البوتيك racha.tn'],g_google:['Continuer avec Google','كمّل بـ Google'],or_l:['ou','ولا'],
 pay_title:['Paiement de l’abonnement','خلاص الأبونمان'],pay_go:['Payer mon abonnement','نخلّص الأبونمان'],pay_amount:['Montant à payer','المبلغ للخلاص'],pay_mode:['Mode de paiement','طريقة الخلاص'],pay_vir:['Virement bancaire','تحويل بنكي'],pay_vir_d:['Vous faites le virement, puis vous nous le déclarez. Racha confirme à réception.','تعمل التحويل وبعدها تصرّح بيه. رشّة تأكّد كي توصلها الفلوس.'],pay_soon:['Bientôt','قريب'],pay_rib:['RIB de Racha','RIB متاع رشّة'],pay_ribph:['À renseigner avant le lancement','يتعمّر قبل الإطلاق'],pay_ref:['Référence à indiquer dans le virement','المرجع اللي تكتبو في التحويل'],pay_declare:['J’ai fait le virement','عملت التحويل'],pay_declared:['Virement déclaré. Votre abonnement sera activé quand Racha aura confirmé la réception.','التحويل مصرَّح بيه. الأبونمان يتفعّل كي رشّة تأكّد الاستلام.'],pay_declared_t:['Virement déclaré, en attente de confirmation','التحويل مصرَّح بيه، يستنّى التأكيد'],pay_nopaid:['Rien n’est marqué payé tant que Racha n’a pas confirmé.','ما يتسجّل حتى خلاص كان رشّة تأكّد.'],pay_hist:['Mes paiements','الخلاصات متاعي'],pay_st_declared:['Déclaré, à confirmer','مصرَّح بيه، يستنّى التأكيد'],pay_st_confirmed:['Confirmé','متأكّد'],pay_st_rejected:['Refusé','مرفوض'],save10:['−10 %','−10٪'],trial_title:['Mois offert','شهر مجّاني'],trial_txt:['Publiez vos produits et lancez vos livraisons sans abonnement. Aucun frais pendant votre premier mois.','انشر منتوجاتك وابدا توصيلاتك بلا أبونمان. ما فما حتى مصروف في الشهر الأول.'],trial_left:['jours restants','يوم باقي'],
@@ -338,7 +354,7 @@ m_new:['Nouvelle mission','مهمّة جديدة'],m_accepted:['Acceptée','مق
 accept:['Accepter','اقبل'],refuse:['Refuser','ارفض'],ready:['Prêt à collecter','حاضر للتوصيل'],reassign:['Confier à ce livreur','أعطيها لليفرور هذا'],customer:['Client','الحريف'],
 s_pickup:['Partir en collecte','امشي هزّ الكولي'],s_collected:['Colis récupéré','هزّيت الكولي'],s_delivering:['Partir en livraison','امشي وصّل'],s_delivered:['Livré et encaissé','وصّلت وخلّصت'],s_failed:['Signaler un échec','ما نجحتش'],
 newcount:['Nouvelles commandes','طلبيات جديدة'],prep:['À préparer','باش تتحضّر'],delivered:['Colis livrés','كوليات وصلو'],sales:['Ventes livrées','المبيعات اللي وصلت'],fees:['Frais de service à facturer','معاليم الخدمة باش تتفوتر'],lowstock:['Stocks faibles (3 ou moins)','ستوك قليل (3 ولا أقلّ)'],active:['Missions en cours','مهمّات جارية'],toremit:['À reverser aux boutiques','باش ترجّع للحوانت'],earned:['Frais de livraison gagnés','معاليم التوصيل متاعك'],success:['Taux de réussite','نسبة النجاح'],myshop:['Boutique affichée','الحانوت'],mydriver:['Livreur affiché','الليفرور'],
-addprod:['Ajouter un parfum','زيد بارفان'],pname:['Nom','الإسم'],brand:['Marque','الماركة'],cat:['Catégorie','الصنف'],family:['Famille olfactive','العائلة'],conc:['Concentration','التركيز'],ml:['Contenance (ml)','السعة (مل)'],pricel:['Prix (DT)','السوم (د.ت)'],stockl:['Stock','الستوك'],photo:['Photo (facultatif)','تصويرة (اختياري)'],publish:['Publier','انشر'],unpublish:['Masquer du catalogue','خبّي من الكاتالوغ'],hidden:['Masqué','مخبّي'],online:['En ligne','منشور'],save:['Enregistrer','سجّل'],saved:['Enregistré','تسجّل'],badform:['Indiquez un nom, un prix supérieur à zéro et un stock entier.','عمّر الإسم، سوم أكبر من صفر وستوك صحيح.'],prodquota:['Quota de produits de votre formule atteint.','وصلت للحدّ متاع المنتوجات.'],
+addprod:['Ajouter un parfum','زيد بارفان'],pname:['Nom','الإسم'],brand:['Marque','الماركة'],cat:['Catégorie','الصنف'],family:['Famille olfactive','العائلة'],conc:['Concentration','التركيز'],ml:['Contenance (ml)','السعة (مل)'],pricel:['Prix (DT)','السوم (د.ت)'],stockl:['Stock','الستوك'],photo:['Photo (facultatif)','تصويرة (اختياري)'],publish:['Publier','انشر'],unpublish:['Masquer du catalogue','خبّي من الكاتالوغ'],hidden:['Masqué','مخبّي'],online:['En ligne','منشور'],save:['Enregistrer','سجّل'],saved:['Enregistré','تسجّل'],badform:['Indiquez un nom, un prix supérieur à zéro et un stock entier.','عمّر الإسم، سوم أكبر من صفر وستوك صحيح.'],prodquota:['Limite de produits atteinte. Choisissez un pack pour publier plus (menu Plus, puis Caisse).','وصلت للحدّ متاع المنتوجات. اختار باك باش تنشر أكثر (أكثر ثمّ الكايس).'],
 pstat_pending:['En attente','تستنّى'],pstat_accepted:['Accepté','مقبول'],pstat_refused:['Refusé','مرفوض'],pstat_suspended:['Suspendu','موقوف'],pstat_ended:['Terminé','وفى'],request:['Demander un partenariat','اطلب شراكة'],suspend:['Suspendre','وقّف'],resume:['Reprendre','رجّع'],end:['Terminer','سكّر'],waitother:['En attente de la réponse','نستنّاو في الجواب'],driverquota:['Quota de livreurs de la formule atteint.','وصلت للحدّ متاع الليفرورات.'],zones:['Zones couvertes','الولايات'],tarif:['Collecte et livraison','الهزّان والتوصيل'],terms:['Conditions','الشروط'],
 set_pending:['À reverser','باش يترجّع'],set_declared:['Déclaré payé, à confirmer','تصرّح بالخلاص، يستنّى التأكيد'],set_confirmed:['Confirmé','متأكّد'],set_disputed:['Contesté','فيه خلاف'],declare:['Déclarer le paiement fait','صرّح اللي خلّصت'],confirm:['Confirmer la réception','أكّد اللي وصلني'],dispute:['Contester','اعترض'],nomoney:['Aucun montant à régler.','ما فمّا حتّى مبلغ.'],due:['Montant dû à la boutique','المبلغ متاع الحانوت'],blocked:['Nouvelles missions bloquées : réglez les montants en attente (limite à valider).','المهمّات الجديدة موقوفة: خلّص اللي عليك.'],norefund:['La plateforme suit les montants. Elle ne garantit pas le remboursement.','المنصّة تتبّع المبالغ، وما تضمنش الخلاص.'],
 plan:['Votre abonnement','الأبونمان متاعك'],permonth:['par mois','في الشهر'],regions_some:['Grand Tunis et Nabeul','تونس الكبرى ونابل'],regions_all:['Toute la Tunisie','تونس الكلّ'],maxp:['produits','منتوج'],maxo:['commandes par mois','طلبية في الشهر'],maxd:['livreur(s)','ليفرور'],current:['Formule actuelle','الأبونمان الحالي'],choose:['Choisir','اختار'],tovalidate:['Quotas et régions proposés, à valider.','الأرقام والولايات اقتراح، تستنّى الموافقة.'],feeline:['1,750 DT TTC par colis livré, payés par la boutique, jamais ajoutés au prix du client.','1,750 د.ت على كلّ كولي يوصل، يخلّصهم الحانوت وما يتزادوش على الحريف.'],
@@ -382,7 +398,7 @@ acting:['Démo : agir comme','تجربة: نتصرّف كيما'],mine:['mon com
 subperiod:['Période','المدّة'],subscribed:['Abonnement mis à jour','الأبونمان تبدّل'],
 profbad:['Vérifiez le nom, le téléphone (8 chiffres), les montants, le délai (1 jour ou plus), au moins une zone et votre engagement.','ثبّت في الإسم، التليفون (8 أرقام)، المبالغ، المدّة (نهار ولا أكثر)، ولاية على الأقل والالتزام.'],
 dcommit:['Je m’engage à livrer dans le délai annoncé et à reverser les montants encaissés.','ألتزم نوصّل في المدّة المعلنة وأرجّع المبالغ اللي نقبضها.'],dcommitshow:['Engagement','الالتزام'],
-pk_month:['Packs mensuels','الباكات الشهرية'],pk_quarter:['Pack trimestriel','الباك الثلاثي'],qsave2:['Prix et quotas provisoires, à valider. Trimestriel : 3 mois au prix de 2,7 (−10 %).','الأسعار مؤقتة وتستنّى الموافقة. الثلاثي: 162 د.ت لـ3 أشهر، يعني −10٪ على 3 × 60.'],
+pk_month:['Packs mensuels','الباكات الشهرية'],pk_quarter:['Pack trimestriel','الباك الثلاثي'],qsave2:['Prix et quotas provisoires, à valider. Trimestriel : 3 mois au prix de 2,7 (−10 %).','الأسعار والحدود مؤقّتة وتستنّى الموافقة. الثلاثي: 3 أشهر بسعر 2,7 (−10٪).'],
 moodhint:['Votre mascotte ferme les yeux quand vous tapez le mot de passe.','المسكوت يغمّض عينيه كي تكتب كلمة السرّ.'],
 pwl:['Mot de passe','كلمة السرّ'],pwhint:['8 caractères minimum, avec lettres et chiffres. Il n’est jamais affiché.','8 أحرف على الأقل، بحروف وأرقام. ما يتعرضش أبدا.'],pwbad:['Mot de passe trop faible : 8 caractères minimum, avec au moins une lettre et un chiffre.','كلمة السرّ ضعيفة: 8 أحرف على الأقل، بحرف ورقم.'],showpw:['Afficher le mot de passe','اظهر كلمة السرّ'],hidepw:['Masquer le mot de passe','اخفي كلمة السرّ'],
 cinl:['Numéro de CIN (8 chiffres)','رقم بطاقة التعريف (8 أرقام)'],cinnote:['Seuls les 2 derniers chiffres sont gardés. L’équipe Racha vérifie la pièce d’identité.','نحتفظ برقمين آخرين برك. فريق رشّة يثبّت بطاقة التعريف.'],cinbad:['Le numéro de CIN doit contenir exactement 8 chiffres.','رقم بطاقة التعريف لازم 8 أرقام بالضبط.'],cinok:['CIN fourni','بطاقة التعريف مقدّمة'],
@@ -396,7 +412,7 @@ function bottleUri(n,tone){const svg=`<svg xmlns="http://www.w3.org/2000/svg" vi
 function seed(){
  const P=(id,shop,name,brand,cat,fam,price,stock,shape,tone,x)=>Object.assign({id,shop,name,brand,cat,fam,price,stock,shape,tone,ml:50,conc:'Eau de parfum',top:'',heart:'',base:'',desc:'Parfum sélectionné par la boutique.',prep:24,commit:true,pub:true,isNew:false,old:0,imgs:[bottleUri(shape,tone)]},x||{});
  return{v:3,lang:null,intro:false,notif:'unset',role:null,seq:100,
- acct:{vendeur:{status:'none',plan:'essence',period:'month',shop:null},livreur:{status:'none',driver:null}},
+ acct:{vendeur:{status:'none',plan:'gratuit',period:'month',shop:null},livreur:{status:'none',driver:null}},
  shops:[{id:'s1',name:'Maison Yasmine',gov:0,plan:'sillage',period:'month',active:true,about:'Parfums de créateurs tunisiens.'},{id:'s2',name:'Dar Ambre',gov:11,plan:'sillage',period:'month',active:true,about:''},{id:'s3',name:'Atelier Néroli',gov:4,plan:'essence',period:'month',active:true,about:''}],
  products:[
   P('p1','s1','Jasmin de nuit','Yasmine','femme','floral',89000,8,0,'mint',{isNew:true,top:'Bergamote',heart:'Jasmin',base:'Musc'}),
@@ -471,10 +487,10 @@ function transition(s,n){
 const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
 const IC={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',favs:'<path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/>',cart:'<path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',orders:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',board:'<path d="M4 20h16M7 20v-7M12 20V6M17 20v-10"/>',products:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',missions:'<rect x="2" y="6" width="12" height="10"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6" cy="18.5" r="1.8"/><circle cx="17" cy="18.5" r="1.8"/>',money:'<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l3-3h11M16 13.5h.01"/>',pub:'<path d="M4 9l1-5h14l1 5"/><path d="M4 9a3 3 0 0 0 5 1 3 3 0 0 0 6 0 3 3 0 0 0 5-1M5 12v8h14v-8M10 20v-5h4v5"/>',more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',back:'<path d="M15 5l-7 7 7 7"/>'};
 Object.assign(IC,{logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M4 12l5 5L20 6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M15 10h3M15 13h3"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',pin:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'});
-IC.chat='<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/>';IC.send='<path d="M4 12l16-8-6 16-3-6z"/>';
+IC.menu='<path d="M4 7h16M4 12h16M4 17h16"/>';IC.close='<path d="M6 6l12 12M18 6L6 18"/>';IC.chat='<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/>';IC.send='<path d="M4 12l16-8-6 16-3-6z"/>';
 IC.shop=IC.pub;IC.drivers=IC.missions;IC.partners=IC.pub;IC.billing=IC.money;
 const ico=(k,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||''}</svg>`;
-const mas=(i,w=64)=>`<svg class="mas" width="${w}" height="${Math.round(w*.98)}" aria-hidden="true"><use href="#mas${i}"/></svg>`;
+const mas=(i,w=64)=>`<svg class="mas" width="${w}" height="${w}" aria-hidden="true"><use href="#rd${i}"/></svg>`;
 const logo=()=>`<svg viewBox="0 0 740.26 309.76" role="img" aria-label="Racha رشّة"><use href="#logo"/></svg>`;
 const toneStyle=p=>`style="--tone:var(--${TONES[Math.max(0,TONES.indexOf(p.tone))]})"`;
 const pic=p=>`<span class="ph" ${toneStyle(p)}>${p.imgs&&p.imgs[0]?`<img src="${esc(p.imgs[0])}" alt="">`:bottleSvg(p.shape)}</span>`;
@@ -586,11 +602,11 @@ V.vendeur.drivers=()=>{const a=D.partners.filter(x=>x.shop===U.shop),others=D.dr
 V.vendeur.billing=()=>{const sh=shop(U.shop),a=D.subs.filter(s=>s.shop===U.shop&&s.settle),todo=D.subs.filter(s=>s.shop===U.shop&&s.status==='delivered'&&!s.invoiced).length,inv=D.invoices.filter(i=>i.shop===U.shop),per=sh.period||'month';
  return`${backBtn('more')}<h1>${t('money')}</h1><p class="muted">${t('norefund')}</p>${a.length?`<div class="stack">${a.map(s=>settleCard(s,'shop')).join('')}</div>`:empty('nomoney','',1)}
  <h2>${t('invoices')}</h2><p class="muted">${t('feeline')}</p><button class="btn" data-a="invoice" ${todo?'':'disabled'}>${t('geninv')} (${todo})</button>${inv.length?`<div class="stack" style="margin-top:14px">${inv.map(i=>`<div class="card"><div class="row between"><h3><bdi>${i.id}</bdi></h3>${tag(t('unpaid'),'wait')}</div>${[['count',i.qty],['unit',money(FEE)],['ttc',money(i.total)],['issued',date(i.issued)],['duedate',date(i.due)]].map(r=>`<div class="line"><span class="muted">${t(r[0])}</span><span>${r[1]}</span></div>`).join('')}<div><button class="btn ghost small" data-a="dl" data-id="${i.id}">${t('download')}</button></div></div>`).join('')}</div><p class="muted" style="margin-top:10px">${t('nopay')}</p>`:`<p class="muted" style="margin-top:12px">${t('noinv')}</p>`}
- ${SUBS?`<h2>${t('plan')}</h2><p class="muted">${t('tovalidate')}</p>${planList(sh.plan,'plan',sh.period)}<button class="btn lime" data-a="tab" data-id="pay" style="margin-top:12px">${t('pay_go')}</button>`:`<div class="card" style="margin-top:18px"><div class="row"><div class="grow"><h3>${t('trial_title')}</h3><p class="muted">${t('trial_txt')}</p></div>${mas(1,56)}</div>${tag(trialLeft(sh)+' '+t('trial_left'),'ok')}</div>`}`};
+ ${SUBS?`<h2>${t('plan')}</h2><div class="card"><div class="row between"><h3>${pname(sh.plan||'gratuit')}</h3>${tag(t('current'),'ok')}</div><span class="muted">${nPub(sh.id)} / ${lim(sh.id).products} ${t('maxp')}</span></div><p class="muted" style="margin-top:10px">${t('upgrade_txt')}</p>${planList(sh.plan,'pickpk2',sh.period)}`:''}`};
 /* paiement de l'abonnement : virement manuel d'abord, Flouci ensuite. Rien n'est marqué payé ici. */
 const chatKey=()=>D.role==='vendeur'?'s:'+U.shop:'d:'+U.driver,hhmm=ms=>new Date(ms).toLocaleTimeString('fr-TN',{hour:'2-digit',minute:'2-digit'});
 V.vendeur.chat=V.livreur.chat=()=>{const m=D.chat.filter(x=>x.k===chatKey());return`${backBtn('more')}<h1>${t('chat_title')}</h1><p class="muted">${t('chat_sub')}</p><div class="thread" id="thread">${m.length?'':`<div class="msg in"><span>${t('chat_hello')}</span></div>`}${m.map(x=>`<div class="msg ${x.from==='admin'?'in':'out'}"><span>${esc(x.text)}</span><small>${hhmm(x.at)}</small></div>`).join('')}</div><form class="chatform" data-form="chat" novalidate><input name="m" maxlength="500" autocomplete="off" placeholder="${t('chat_ph')}" aria-label="${t('chat_ph')}"><button class="btn lime small" aria-label="${t('chat_send')}">${ico('send',18)}</button></form>`};
-V.vendeur.pay=()=>{if(!SUBS)return V.vendeur.billing();const sh=shop(U.shop),k=U.pk||sh.plan,per=perSel(),amt=planPrice(k,per),hist=D.subpay.filter(x=>x.shop===U.shop),pend=hist.find(x=>x.status==='declared'),ref=U.ref||(U.ref='RACHA-'+String(sh.id).toUpperCase()+'-'+k.slice(0,3).toUpperCase()+'-'+Date.now().toString(36).slice(-4).toUpperCase());
+V.vendeur.pay=()=>{if(!SUBS)return V.vendeur.billing();const sh=shop(U.shop),k=U.pk||(sh.plan&&sh.plan!=='gratuit'?sh.plan:'essence'),per=perSel(),amt=planPrice(k,per),hist=D.subpay.filter(x=>x.shop===U.shop),pend=hist.find(x=>x.status==='declared'),ref=U.ref||(U.ref='RACHA-'+String(sh.id).toUpperCase()+'-'+k.slice(0,3).toUpperCase()+'-'+Date.now().toString(36).slice(-4).toUpperCase());
  return`${backBtn('billing')}<h1>${t('pay_title')}</h1>${perSeg()}<div class="stack">${['essence','sillage','signature'].map(x=>planCard(x,x===k,'pickpk')).join('')}</div>
  <div class="card" style="margin-top:14px"><div class="line"><span class="muted">${t('pay_amount')}</span><strong style="font-size:20px">${money(amt)}</strong></div></div>
  <h2>${t('pay_mode')}</h2><div class="stack"><div class="opt on" aria-current="true">${ico('money',24)}<div><strong>${t('pay_vir')}</strong><p class="muted">${t('pay_vir_d')}</p></div></div><div class="opt" aria-disabled="true" style="opacity:.55">${ico('money',24)}<div><strong>Flouci</strong> ${tag(t('pay_soon'),'wait')}</div></div></div>
@@ -636,7 +652,7 @@ const pending=role=>role==='vendeur'?D.subs.filter(s=>s.shop===U.shop&&(['new','
 function screen(){
  if(!D.intro)return'splash';if(!D.auth&&!U.signup)return'login';if(!D.role)return'role';
  const a=D.acct[D.role];if(!D.auth&&a.status==='approved'){U.signup=false;D.role=null;return'login'}
- if(a.status==='none')return D.role==='vendeur'&&SUBS?'plan':'account';if(a.status==='plan')return'account';if(a.status==='pending')return'pending';return'app';
+ if(a.status==='none')return'account';if(a.status==='plan')return'account';if(a.status==='pending')return'pending';return'app';
 }
 const obBack=a=>`<button class="link" data-a="${a}" style="align-self:flex-start">${ico('back',18).replace('<svg','<svg class="flip"')}${t('back')}</button>`;
 function splash(){return`<section class="splash${U.sp?' still':''}"><div class="langpick" role="group" aria-label="Langue">${[['fr','Français'],['tn','العربية التونسية']].map(([k,n])=>`<button data-a="lang" data-id="${k}" aria-pressed="${(D.lang||'fr')===k}" ${k==='tn'?'lang="ar" style="font-family:Alexandria,sans-serif"':''}>${n}</button>`).join('')}</div><div class="mrow">${[1,2,3,4,5].map(i=>`<span style="--d:${i*130}ms">${mas(i,56)}</span>`).join('')}</div><svg class="biglogo" viewBox="0 0 740.26 309.76" role="img" aria-label="Racha رشّة"><use href="#logo"/></svg><p class="lead">${t('herosub')}</p><button class="btn lime" data-a="intro">${t('start')}</button></section>`}
@@ -662,29 +678,35 @@ function accountScreen(){const r=D.role,v=r==='vendeur',a=D.acct[r],lab=(i,k)=>`
  ${fld('name',v?'shop':'user',v?'shopname':'fullname','maxlength="60" autocomplete="off"')}${v?fld('mgr','user','mgrname','maxlength="60" autocomplete="off"'):''}${fld('phone','phone','phone','inputmode="numeric" dir="ltr" autocomplete="off"')}${fld('email','mail','email_l','type="email" dir="ltr" autocomplete="off"')}
  <div class="field"><label for="f-gov">${lab('pin','shopgov')}</label><select id="f-gov" name="gov">${GOV_FR.map((_,i)=>opt(i,gov(i),0)).join('')}</select></div>
  <div class="field"><label for="f-pw">${lab('lock','pwl')}</label><span class="pwrow"><input id="f-pw" name="pw" type="password" data-pw autocomplete="new-password" dir="ltr" aria-describedby="pwh"><button type="button" class="eye" data-a="pwshow" aria-pressed="false" aria-label="${t('showpw')}">${ico('eye',20)}</button></span><span id="pwh" class="muted" style="font-size:12px">${t('pwhint')}</span></div>
- ${v?`${SUBS?`<p class="muted">${t('plan')} : <strong>${pname(a.plan)}</strong>, ${t(a.period==='quarter'?'quarterly':'monthly')}</p>`:`<p class="muted">${t('trial_txt')}</p>`}<p class="muted">${t('idnote')}</p>`
+ ${v?`<p class="muted">${t('free_txt')}</p><p class="muted">${t('idnote')}</p>`
  :`${fld('cin','id','cinl','inputmode="numeric" maxlength="8" dir="ltr" autocomplete="off"')}<p class="muted" style="font-size:12px;margin-top:-6px">${t('cinnote')}</p><div class="card"><h3 class="fi">${ico('check',18)}${t('rulesl')}</h3>${['rule1','rule2','rule3'].map(k=>`<label class="chk"><input type="checkbox" name="rule"><span>${t(k)}</span></label>`).join('')}</div>`}
  <label class="chk"><input type="checkbox" name="terms"><span>${t('terms_acc')}</span></label>
  <p class="err" role="alert" data-err hidden></p><button class="btn lime">${ico('check',18)} ${t('sendreq')}</button></form></section>`}
 function pendingScreen(){return`<section class="screen" style="align-items:center;text-align:center">${mas(5,110)}<h1>${t('pendtitle')}</h1><p class="muted">${t('pendbody')}</p><ol class="steps" style="text-align:start"><li class="done">${t('stp_sent')}</li><li>${t('stp_check')}</li><li>${t('stp_active')}</li></ol><div class="note">${t('approvenote')}</div><button class="btn lime" data-a="approve">${t('approvedemo')}</button></section>`}
-function sheet(){const my=D.role==='vendeur'?D.acct.vendeur.shop:D.acct.livreur.driver,list=D.role==='vendeur'?activeShops():D.role==='livreur'?D.drivers.filter(d=>d.active):[];
- return`<div class="sheet"><div class="card" role="region" aria-label="${t('settings')}"><div class="row between"><h3 class="fi">${ico('settings',18)}${t('settings')}</h3><button class="link" data-a="sheet">${t('close')}</button></div>
- <div class="row"><span class="fi">${ico('globe',18)}${t('lang')}</span><button class="chip" data-a="lang" data-id="fr" aria-pressed="${D.lang==='fr'}">Français</button><button class="chip" data-a="lang" data-id="tn" aria-pressed="${D.lang==='tn'}" lang="ar">العربية التونسية</button></div>
- <div class="row"><span>${t('notifs_l')} : ${t('nt_'+D.notif)}</span>${D.notif!=='granted'&&(LN()||'Notification' in window)?`<button class="btn small" data-a="allow2">${t('allow')}</button>`:''}</div>
- ${false?`<label class="field">${t('acting')}<select data-actas>${list.map(x=>opt(x.id,esc(x.name)+(x.id===my?' ('+t('mine')+')':''),D.role==='vendeur'?U.shop:U.driver)).join('')}</select></label>`:''}
- <div class="row">${U.askReset?`<span class="err">${t('resetask')}</span><button class="btn small" data-a="reset">${t('resetyes')}</button>`:`<button class="btn ghost small" data-a="askreset">${t('reset')}</button>`}</div><p class="muted">${t('local')}</p></div></div>`}
+function sheet(){const r=D.role,chips=(a,list,cur)=>list.map(([k,n,x])=>`<button class="chip" data-a="${a}" data-id="${k}" aria-pressed="${cur===k}" ${x||''}>${n}</button>`).join('');
+ return`<div class="scrim" data-a="sheet"></div><aside class="menu" role="dialog" aria-label="${t('menu')}"><div class="row between"><strong>${t('menu')}</strong><button class="bell" data-a="sheet" aria-label="${t('close')}">${ico('close',20)}</button></div>
+ <button class="mi" data-a="tab" data-id="chat">${ico('chat',22)}<span>${t('chat_title')}</span></button>
+ <button class="mi" data-a="tab" data-id="notifs">${ico('bell',22)}<span>${t('notifs')}</span>${unread()?`<span class="badge">${unread()}</span>`:''}</button>
+ <a class="mi" href="https://racha.tn" target="_blank" rel="noopener">${ico('shop',22)}<span>${t('fab')}</span></a>
+ <div class="mi static">${ico('globe',22)}<span>${t('lang')}</span><span class="chips">${chips('lang',[['fr','Français'],['tn','العربية','lang="ar"']],D.lang)}</span></div>
+ <div class="mi static">${ico('settings',22)}<span>${t('theme')}</span><span class="chips">${chips('theme',[['light',t('th_light')],['dark',t('th_dark')]],D.theme||'light')}</span></div>
+ ${D.notif!=='granted'&&(LN()||'Notification' in window)?`<button class="mi" data-a="allow2">${ico('bell',22)}<span>${t('allow')}</span></button>`:''}
+ <div class="mi static" style="margin-top:auto">${U.askReset?`<span class="err">${t('resetask')}</span><button class="btn small" data-a="reset">${t('resetyes')}</button>`:`<button class="link" data-a="askreset">${t('reset')}</button>`}</div>
+ <button class="mi out2" data-a="logout">${ico('logout',22)}<span>${t('logout')}</span></button></aside>`}
 function appScreen(){const r=D.role,cur=U.tab[r];
  if(!shop(U.shop)||!shop(U.shop).active)U.shop=D.acct.vendeur.status==='approved'?D.acct.vendeur.shop:'s1';
  if(!drv(U.driver)||!drv(U.driver).active)U.driver=D.acct.livreur.status==='approved'?D.acct.livreur.driver:'d1';
  const body=cur==='notifs'?notifs():(V[r][cur]||V[r][TABS[r][0]])();
- return`${U.sheet?sheet():''}<header class="top"><button class="logo" data-a="tab" data-id="${TABS[r][0]}" aria-label="Racha">${logo()}</button><button class="bell" data-a="tab" data-id="chat" aria-label="${t('chat_title')}" title="${t('chat_title')}">${ico('chat')}</button><button class="bell" data-a="sheet" aria-label="${t('settings')}" title="${t('settings')}">${ico('settings',20)}</button><button class="bell" data-a="tab" data-id="notifs" aria-label="${t('notifs')}">${ico('bell')}${unread()?`<span class="badge">${unread()}</span>`:''}</button><button class="bell" data-a="logout" aria-label="${t('logout')}" title="${t('logout')}">${ico('logout',20)}</button></header>${r==='client'||D.subs.length?`<div class="guide">${guide()}</div>`:''}<main class="main">${body}</main><a class="fab" href="https://racha.tn" target="_blank" rel="noopener">${ico('shop',20)}<span>${t('fab')}</span></a>`}
-function nav(){const r=D.role,cur=navKey(U.tab[r]);return`<nav class="nav" aria-label="Racha">${TABS[r].map(k=>`<button data-a="tab" data-id="${k}" ${k===cur?'aria-current="page"':''}>${ico(k)}<span>${t(k)}</span>${k==='cart'&&D.cart.length?`<span class="badge">${pending('client')}</span>`:''}${(k==='orders'||k==='missions')&&r!=='client'&&pending(r)?`<span class="badge">${pending(r)}</span>`:''}</button>`).join('')}<button class="navout" data-a="logout">${ico('logout')}<span>${t('logout')}</span></button></nav>`}
+ return`${U.sheet?sheet():''}<header class="top"><button class="logo" data-a="tab" data-id="${TABS[r][0]}" aria-label="Racha">${logo()}</button><span class="row" style="gap:10px"><button class="bell" data-a="tab" data-id="notifs" aria-label="${t('notifs')}">${ico('bell')}${unread()?`<span class="badge">${unread()}</span>`:''}</button><button class="bell" data-a="sheet" aria-label="${t('menu')}" aria-expanded="${!!U.sheet}">${ico('menu',22)}</button></span></header>${r==='client'||D.subs.length?`<div class="guide">${guide()}</div>`:''}<main class="main">${body}</main><a class="fab" href="https://racha.tn" target="_blank" rel="noopener" aria-label="${t('fab')}" title="${t('fab')}">${ico('shop',24)}</a>`}
+function nav(){const r=D.role,cur=navKey(U.tab[r]);return`<nav class="nav" aria-label="Racha">${TABS[r].map(k=>`<button data-a="tab" data-id="${k}" ${k===cur?'aria-current="page"':''}>${ico(k)}<span>${t(k)}</span>${k==='cart'&&D.cart.length?`<span class="badge">${pending('client')}</span>`:''}${(k==='orders'||k==='missions')&&r!=='client'&&pending(r)?`<span class="badge">${pending(r)}</span>`:''}</button>`).join('')}</nav>`}
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input,textarea,select'))document.body.classList.add('typing')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('input,textarea,select'))document.body.classList.remove('typing')},50));
 function render(){
  const root=document.documentElement;root.lang=D.lang==='tn'?'ar-TN':'fr';root.dir=D.lang==='tn'?'rtl':'ltr';
  if(!D.acct||!D.acct.vendeur)D=seed();
  const sc=screen(),strip=['plan','account','pending'].includes(sc)&&D.auth?`<div class="demo"><div class="row"><span>Racha</span><span class="row" style="gap:12px"><button class="link" data-a="logout">${t('logout')}</button></span></div></div>`:'';
  const body={login:loginScreen,splash,slides,lang:langScreen,notif:notifScreen,role:roleScreen,plan:planScreen,account:accountScreen,pending:pendingScreen,app:appScreen}[sc]();
- $('app').innerHTML=`<div class="phone">${strip}${body}</div>${sc==='app'?nav():''}`;document.body.classList.toggle('web',sc==='app');
+ $('app').innerHTML=`<div class="phone">${strip}${body}</div>${sc==='app'?nav():''}`;document.body.classList.toggle('web',sc==='app');document.body.classList.toggle('dark',D.theme==='dark');
  save();
 }
 
@@ -721,13 +743,14 @@ document.addEventListener('click',async e=>{
  if(a==='plancont')D.acct.vendeur.status='plan';
   if(a==='per'){U.per=id}
   if(a==='pickpk'){U.pk=id;U.ref=null}
+  if(a==='pickpk2'){U.pk=id;U.ref=null;U.tab[r]='pay'}
   if(a==='paydecl'){D.subpay.unshift({id:nid('sp'),shop:U.shop,pack:id,period:perSel(),amount:planPrice(id,perSel()),ref:U.ref,mode:'virement',status:'declared',at:Date.now()});U.ref=null;toast('pay_declared_t')}
-  if(a==='plan'){const pl=PLANS[id];if(countActive(U.shop)>pl.drivers)toast('driverquota');else if(D.products.filter(p=>p.shop===U.shop&&p.pub).length>pl.products)toast('prodquota');else{shop(U.shop).plan=id;shop(U.shop).period=perSel();toast('subscribed')}}
  if(a==='approve'){const ac=D.acct[r];ac.status='approved';if(r==='vendeur'){shop(ac.shop).active=true;U.shop=ac.shop;U.tab.vendeur='products';U.pf=blankPF();note('shop:'+ac.shop,'n_acct',shop(ac.shop).name)}else{const d=drv(ac.driver);d.active=true;U.driver=ac.driver;U.tab.livreur='profile';note('driver:'+ac.driver,'n_acct',d.name)}}
  if(a==='sheet'){U.sheet=!U.sheet;U.askReset=false}
  if(a==='askreset')U.askReset=true;
  if(a==='reset'){const keep={lang:D.lang,notif:D.notif,intro:true,ob:true};D=Object.assign(seed(),keep);U=U0();U.sheet=false}
- if(a==='tab'){U.tab[r]=id;U.pf=null;U.del=null}
+ if(a==='tab'){U.tab[r]=id;U.pf=null;U.del=null;U.sheet=false}
+ if(a==='theme')D.theme=id;
  if(a==='open'){U.pid=id;U.img=0;U.tab[r]=r==='client'?'product':'pubproduct'}
  if(a==='visit'){U.sid=id;U.tab[r]=r==='client'?'shop':'pubshop'}
  if(a==='imgsel')U.img=Number(n);
@@ -795,7 +818,7 @@ document.addEventListener('submit',e=>{
   f.elements.pw.value='';
   const ac=D.acct[r],em=val('email').toLowerCase(),salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
   hpw(pw,salt).then(h=>{
-  if(r==='vendeur'){const id=nid('s');D.shops.push({id,name:val('name'),gov:Number(val('gov')),plan:ac.plan||'essence',period:ac.period||'month',trial:Date.now(),active:false,about:'',phone:ph,email:val('email'),manager:val('mgr')});ac.shop=id;U.shop=id}
+  if(r==='vendeur'){const id=nid('s');D.shops.push({id,name:val('name'),gov:Number(val('gov')),plan:'gratuit',period:'month',trial:Date.now(),active:false,about:'',phone:ph,email:val('email'),manager:val('mgr')});ac.shop=id;U.shop=id}
   else{const id=nid('d');D.drivers.push({id,name:val('name'),zones:[],pickup:0,delivery:0,available:true,days:2,phone:ph,email:val('email'),active:false,ready:false,commit:false,cin:'••••••'+cin.slice(-2),cinOk:true});ac.driver=id;U.driver=id}
   ac.email=em;ac.phone=ph;ac.salt=salt;ac.h=h;ac.status='pending';D.auth=true;U.signup=false;render();scrollTo(0,0)},()=>formErr(f,'acctbad'));return}
  if(k==='checkout'){const b=D.buyer;if(!b.name.trim()||!/^\d{8}$/.test(b.phone.replace(/\s/g,''))||!b.address.trim()){U.err='fill';render();return}
