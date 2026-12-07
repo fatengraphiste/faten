@@ -567,3 +567,112 @@ do $$ begin
     alter publication supabase_realtime add table messages;
   end if;
 end $$;
+
+-- ---------- Pièce d'identité du livreur : photo de la carte (stockage PRIVÉ) ----------
+-- Le CIN reste chiffré (cin_chiffre) avec seulement 2 chiffres lisibles. La photo est dans un bucket privé :
+-- le livreur peut la déposer, seule l'équipe Racha peut la lire (chaque lecture doit être journalisée côté serveur).
+alter table livreurs add column cin_photo_chemin   text;
+alter table livreurs add column cin_photo_recue_le timestamptz;
+create function exiger_photo_cin() returns trigger
+language plpgsql as $$
+begin
+  if new.statut = 'valide' and new.cin_photo_chemin is null then
+    raise exception 'La photo de la carte d''identité est obligatoire pour valider un livreur';
+  end if;
+  return new;
+end $$;
+create trigger trg_livreur_photo before insert or update of statut, cin_photo_chemin on livreurs
+  for each row execute function exiger_photo_cin();
+do $$ begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    insert into storage.buckets(id, name, public) values ('pieces-identite', 'pieces-identite', false) on conflict (id) do nothing;
+    create policy pieces_depot  on storage.objects for insert to authenticated
+      with check (bucket_id = 'pieces-identite' and (storage.foldername(name))[1] = auth.uid()::text);
+    create policy pieces_equipe on storage.objects for select to authenticated
+      using (bucket_id = 'pieces-identite' and est_equipe());
+  end if;
+end $$;
+
+-- ---------- Livraison par la marque (le vendeur livre lui-même) ----------
+alter table vendeurs add column livraison_propre boolean not null default false;
+alter table colis    add column livraison_propre boolean not null default false;
+create function colis_livraison_propre() returns trigger
+language plpgsql as $$
+begin
+  select livraison_propre into new.livraison_propre from vendeurs where id = new.vendeur_id;
+  return new;
+end $$;
+create trigger trg_colis_livraison_propre before insert on colis
+  for each row execute function colis_livraison_propre();
+-- La marque livre et encaisse elle-même : les frais Racha (1,750 DT) restent dus
+create function marquer_livre_propre(p_colis uuid, p_code text) returns void
+language plpgsql security definer set search_path = public as $$
+declare c colis; frais bigint;
+begin
+  select * into c from colis where id = p_colis for update;
+  if c.vendeur_id is distinct from auth.uid() or not c.livraison_propre then raise exception 'Colis non livré par votre marque'; end if;
+  if c.statut not in ('pret','recupere') then raise exception 'Le colis doit être prêt avant d''être livré'; end if;
+  if c.code_remise <> p_code then raise exception 'Code de remise incorrect'; end if;
+  select valeur into frais from parametres where cle = 'frais_par_colis_livre_millimes';
+  update colis set statut='livre', livre_le=now(), frais_racha_millimes=frais where id = c.id;
+  insert into journal_comptable(type, colis_id, vendeur_id, montant_millimes) values ('frais', c.id, c.vendeur_id, frais);
+  insert into colis_evenements(colis_id, statut, par) values (c.id, 'livre', auth.uid());
+end $$;
+
+-- ---------- Notifications : préférences et file d'envoi (WhatsApp, SMS, appareil) ----------
+-- Les clés WhatsApp/SMS ne sont JAMAIS dans le navigateur : une fonction serveur (supabase/functions/notify)
+-- lit cette file avec la clé service_role et appelle les fournisseurs.
+create table preferences_notif (
+  profil_id  uuid primary key references profils(id) on delete cascade,
+  push       boolean not null default false,        -- autorisation du navigateur / de l'appareil
+  push_jeton text,                                  -- jeton FCM / Web Push
+  whatsapp   boolean not null default false,
+  sms        boolean not null default false,
+  maj_le     timestamptz not null default now(),
+  check (push or whatsapp or sms)                   -- au moins un canal : notifications obligatoires
+);
+create table notifications_sortantes (
+  id         uuid primary key default gen_random_uuid(),
+  profil_id  uuid not null references profils(id) on delete cascade,
+  canal      text not null check (canal in ('push','whatsapp','sms')),
+  modele     text not null,                         -- nouvelle_commande, colis_pret, mission, colis_livre...
+  variables  jsonb not null default '{}'::jsonb,
+  statut     text not null default 'a_envoyer' check (statut in ('a_envoyer','envoye','echec')),
+  essais     int not null default 0,
+  erreur     text,
+  cree_le    timestamptz not null default now(),
+  envoye_le  timestamptz
+);
+create index on notifications_sortantes(statut, cree_le);
+alter table preferences_notif       enable row level security;
+alter table notifications_sortantes enable row level security;   -- aucune policy : réservé au serveur (service_role)
+create policy pref_moi_lecture on preferences_notif for select using (profil_id = auth.uid());
+create policy pref_moi_ecrit   on preferences_notif for insert with check (profil_id = auth.uid());
+create policy pref_moi_maj     on preferences_notif for update using (profil_id = auth.uid()) with check (profil_id = auth.uid());
+create policy pref_equipe      on preferences_notif for select using (est_equipe());
+
+create function notifier(p_profil uuid, p_modele text, p_vars jsonb default '{}') returns void
+language plpgsql security definer set search_path = public as $$
+declare pr preferences_notif;
+begin
+  select * into pr from preferences_notif where profil_id = p_profil;
+  if not found then return; end if;
+  if pr.push     then insert into notifications_sortantes(profil_id, canal, modele, variables) values (p_profil, 'push',     p_modele, p_vars); end if;
+  if pr.whatsapp then insert into notifications_sortantes(profil_id, canal, modele, variables) values (p_profil, 'whatsapp', p_modele, p_vars); end if;
+  if pr.sms      then insert into notifications_sortantes(profil_id, canal, modele, variables) values (p_profil, 'sms',      p_modele, p_vars); end if;
+end $$;
+create function colis_notifs() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    perform notifier(new.vendeur_id, 'nouvelle_commande', jsonb_build_object('colis', new.id));
+  elsif new.statut is distinct from old.statut then
+    if new.statut = 'pret' and new.livreur_id is not null then perform notifier(new.livreur_id, 'mission', jsonb_build_object('colis', new.id)); end if;
+    if new.statut = 'recupere' then perform notifier(new.vendeur_id, 'colis_recupere', jsonb_build_object('colis', new.id)); end if;
+    if new.statut = 'livre'    then perform notifier(new.vendeur_id, 'colis_livre',    jsonb_build_object('colis', new.id)); end if;
+    if new.statut = 'refuse'   then perform notifier(new.vendeur_id, 'colis_refuse',   jsonb_build_object('colis', new.id)); end if;
+  end if;
+  return new;
+end $$;
+create trigger trg_colis_notifs after insert or update of statut on colis
+  for each row execute function colis_notifs();

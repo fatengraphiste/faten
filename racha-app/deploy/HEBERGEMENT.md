@@ -61,3 +61,7 @@ Brancher la base de données (Supabase) et la connexion réelle aux trois interf
 - Mentions légales : raison sociale, matricule fiscal, adresse, téléphone, conditions générales.
 - Accès Flouci : compte marchand et documentation de l'API.
 - Validation des quotas et prix des packs (affichés comme provisoires).
+
+## Aller plus loin
+
+Voir `docs/PLAN-HEBERGEMENT-SECURITE.md` : WordPress ou pas, étapes de mise en ligne, notifications WhatsApp et SMS, sécurité, protection des données.
