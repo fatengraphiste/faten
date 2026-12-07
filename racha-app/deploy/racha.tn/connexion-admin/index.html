@@ -112,7 +112,10 @@ h1{font-size:24px}
 @media(max-width:860px){.lg0{grid-template-columns:1fr;padding:0;gap:0}.lg0 .side0{border-radius:0 0 34px 34px;min-height:0}}
 .side0{background:#fff;border:1px solid var(--line);border-radius:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;text-align:center}
 .side0 .lg{width:130px;height:54px;color:var(--ink)}
-.moodblob{display:grid;place-items:center}
+.moodblob{display:grid;place-items:center}.say{position:relative;background:var(--bc,#CFB4D5);color:#111;font-weight:700;border-radius:20px;padding:10px 16px;line-height:1.35;max-width:260px;margin:0;text-align:start}
+.say::before{content:"";position:absolute;top:50%;margin-top:-7px;inset-inline-start:-6px;width:14px;height:14px;background:inherit;border-radius:3px;transform:rotate(45deg)}
+.gbs{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.gbl{display:flex;align-items:center;gap:14px}
 .live.shake{animation:shake .5s}.live.jump{animation:jump .7s}.live.peek{animation:peek .5s both}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @keyframes peek{from{transform:translateY(6px) scale(.96)}to{transform:scale(1.07)}}
@@ -437,7 +440,7 @@ h1{font-size:24px}
       <path class="m11" d="M832.72,87.21c1.63,1.67,4,2.72,6.64,2.72,1.79,0,3.46-.49,4.86-1.32-3.6-2.36-7.31-3.55-11.5-1.4Z" />
       </g><g transform="translate(840.65 75.35)"><circle cx="-19" cy="-6" r="6.4" fill="#521c34"/><circle cx="-16.76" cy="-8.56" r="1.7920000000000003" fill="#fff"/><circle cx="14.5" cy="-6" r="6.4" fill="#521c34"/><circle cx="16.74" cy="-8.56" r="1.7920000000000003" fill="#fff"/><path d="M-25,-18 Q-19,-22 -13,-18 M8.5,-18 Q14.5,-22 20.5,-18" fill="none" stroke="#521c34" stroke-width="2.4" stroke-linecap="round"/><path d="M-12,7 H8 C8,19 3,23 -2,23 C-7,23 -12,19 -12,7Z" fill="#521c34"/><ellipse cx="-2" cy="19.5" rx="4.2" ry="2.5" fill="#f1768c"/></g></symbol></defs></svg>
 
-<section class="lg0 on" id="lg0"><aside class="side0"><svg class="lg" viewBox="0 0 740.26 309.76"><use href="#logo"/></svg><div class="moodblob" id="mb"><svg id="live" class="live mas" width="190" height="190"><use href="#mx-lilas-ouverts"/></svg></div><p id="moodtxt" style="font-weight:500;min-height:3em;max-width:300px">Bonjour ! Espace réservé à l'équipe Racha.</p></aside>
+<section class="lg0 on" id="lg0"><aside class="side0"><svg class="lg" viewBox="0 0 740.26 309.76"><use href="#logo"/></svg><div class="gbl" id="mb"><svg id="live" class="live mas" width="140" height="140"><use href="#mx-lilas-ouverts"/></svg><p id="moodtxt" class="say" style="--bc:#CFB4D5" aria-live="polite">Allez-y, connectez-vous !</p></div></aside>
 <div class="main0"><div><div class="mt">racha.tn/connexion-admin</div><h1>Connexion équipe</h1><p class="mt" style="font-size:13px">Accès réservé aux super admins de Racha.</p></div>
 <form id="lf" style="display:flex;flex-direction:column;gap:12px" novalidate><div class="f0"><small>E-mail</small><input id="le" type="email" autocomplete="username" dir="ltr"></div><div class="f0"><small>Mot de passe</small><input id="lp" type="password" autocomplete="current-password" dir="ltr"><button type="button" class="eye0" id="ey" aria-label="Afficher le mot de passe"></button></div>
 <div class="f0" style="display:flex;gap:10px;align-items:center"><div style="flex:1"><small>Code de double vérification (6 chiffres)</small><input id="lc" inputmode="numeric" maxlength="6" dir="ltr" placeholder="000000"></div></div>
@@ -530,8 +533,8 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c)
 $('#cform').addEventListener('submit',e=>{e.preventDefault();const v=$('#cin').value.trim();if(!v)return;CH.find(k=>k.id==cc).m.push(['out',v,hh()]);$('#cin').value='';chat()});
 payRows();chat();go('dash');
 
-const MO={idle:'lilas-ouverts',hide:'lilas-fermes',peek:'lilas-ouverts',ok:'citron-rire',err:'corail-triste'},TN={2:'#CFB4D5',3:'#F5EDA2',5:'#D9E021',4:'#F49090'},TX={idle:'Bonjour ! Espace réservé à l\'équipe Racha.',hide:'Je ferme les yeux, promis !',peek:'Je vois, mais je ne dirai rien !',ok:'Bienvenue dans l\'équipe !',err:'Oups, ça ne correspond pas.',bye:'À bientôt ! Vous êtes déconnecté.'};
-function mood(m,txt){const s=$('#live');s.firstElementChild.setAttribute('href','#mx-'+MO[m==='bye'?'ok':m]);s.classList.remove('shake','jump','peek');void s.getBoundingClientRect();if(m==='err')s.classList.add('shake');if(m==='ok'||m==='bye')s.classList.add('jump');if(m==='peek')s.classList.add('peek');$('#moodtxt').textContent=txt||TX[m]}
+const MO={idle:'lilas-ouverts',hide:'lilas-fermes',peek:'lilas-ouverts',ok:'citron-rire',err:'corail-triste'},TN={2:'#CFB4D5',3:'#F5EDA2',5:'#D9E021',4:'#F49090'},TX={idle:'Allez-y, connectez-vous !',hide:'Je ferme les yeux, promis !',peek:'Je vois, mais je ne dirai rien !',ok:'Bravo, bienvenue dans l\'équipe !',err:'Oups ! Ça ne correspond pas.',bye:'À bientôt ! Vous êtes déconnecté.'};
+function mood(m,txt){const s=$('#live');s.firstElementChild.setAttribute('href','#mx-'+MO[m==='bye'?'ok':m]);s.classList.remove('shake','jump','peek');void s.getBoundingClientRect();if(m==='err')s.classList.add('shake');if(m==='ok'||m==='bye')s.classList.add('jump');if(m==='peek')s.classList.add('peek');const mt=$('#moodtxt');mt.textContent=txt||TX[m];mt.style.setProperty('--bc',{lilas:'#CFB4D5',citron:'#D9E021',corail:'#F49090'}[MO[m==='bye'?'ok':m].split('-')[0]])}
 $('#le').addEventListener('focus',()=>mood('idle'));$('#lc').addEventListener('focus',()=>mood('idle'));
 $('#lp').addEventListener('focus',()=>mood($('#lp').type==='password'?'hide':'peek'));
 $('#ey').innerHTML=I('eye',20);
