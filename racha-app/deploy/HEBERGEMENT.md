@@ -31,6 +31,20 @@ Dans `www/index.html` et `racha.tn/connexion-admin/index.html` (dossier `deploy`
 
 Pour activer les abonnements plus tard : mettre `const SUBS=true`, renseigner le RIB dans `BANK`, puis relancer `build.sh` et renvoyer les dossiers. L'écran de paiement (choix du pack, mensuel ou trimestriel, virement avec référence, déclaration) est déjà construit.
 
+## Comptes de test
+
+| Espace | Identifiant | Mot de passe | Code |
+|---|---|---|---|
+| Super admin (racha.tn/connexion-admin) | admin@racha.tn | Racha2026 | 123456 |
+| Vendeur (app.racha.tn) | vendeur@racha.tn | Racha2026 | |
+| Livreur (app.racha.tn) | livreur@racha.tn | Racha2026 | |
+
+À supprimer avant l'ouverture au public (recherche de `Racha2026` dans les fichiers).
+
+## Messagerie instantanée
+
+L'interface est en place des deux côtés (vendeur et livreur : bouton message en haut ; admin : page Messages). Pour que les messages arrivent en temps réel entre appareils, il faut la base de données : la table `messages` (avec sécurité et temps réel Supabase) est prête dans `db/schema.sql`.
+
 ## À savoir avant d'annoncer le lancement
 
 Ce qui est mis en ligne est la **version complète côté interface**. Elle fonctionne avec des données de démonstration enregistrées dans le navigateur de chaque personne :

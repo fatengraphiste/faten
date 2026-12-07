@@ -85,7 +85,7 @@ create table livreur_zones (
 
 -- ---------- Abonnements ----------
 create table packs (
-  code                    text primary key,                  -- essence, sillage, signature
+  code                    text primary key,                  -- essence (Démarre), sillage (Développe), signature (Domine)
   nom                     text not null,
   prix_mensuel_millimes   bigint not null check (prix_mensuel_millimes > 0),
   reduction_trimestre_pct int not null default 10 check (reduction_trimestre_pct between 0 and 100),
@@ -95,9 +95,9 @@ create table packs (
   quota_provisoire        boolean not null default true      -- affiché « provisoire » tant que non validé
 );
 insert into packs(code, nom, prix_mensuel_millimes, quota_produits, quota_colis_mois, quota_livreurs) values
-  ('essence',   'Essence',    50000,  15, null, 1),
-  ('sillage',   'Sillage',    80000,  40, null, 3),
-  ('signature', 'Signature', 120000, 100, null, 5);
+  ('essence',   'Démarre',    50000,  15, null, 1),
+  ('sillage',   'Développe',    80000,  40, null, 3),
+  ('signature', 'Domine', 120000, 100, null, 5);
 
 -- Prix trimestriel = 3 mois - réduction (calculé, jamais saisi)
 create function prix_pack(p_code text, p_duree duree_abo) returns bigint
@@ -532,3 +532,28 @@ create policy c_commandes        on commandes for select using (client_id = auth
 -- Les écritures sensibles (créer une commande invité, confirmer un paiement,
 -- encaisser) passent par le SERVEUR (rôle service_role) ou par les fonctions
 -- ci-dessus : le navigateur n'a ni clé secrète ni droit d'écriture direct.
+
+-- ---------- Messagerie instantanée : équipe Racha <-> chaque vendeur / livreur ----------
+-- Une conversation par profil (vendeur ou livreur). Tout le monde écrit à l'équipe, l'équipe répond à chacun.
+create table messages (
+  id          uuid primary key default gen_random_uuid(),
+  profil_id   uuid not null references profils(id) on delete cascade,   -- propriétaire de la conversation
+  auteur      uuid not null references profils(id),
+  de_equipe   boolean not null default false,
+  texte       text not null check (char_length(texte) between 1 and 500),
+  lu          boolean not null default false,
+  cree_le     timestamptz not null default now()
+);
+create index messages_conv on messages(profil_id, cree_le);
+alter table messages enable row level security;
+create policy msg_lecture_moi    on messages for select using (profil_id = auth.uid());
+create policy msg_ecriture_moi   on messages for insert with check (profil_id = auth.uid() and auteur = auth.uid() and de_equipe = false);
+create policy msg_equipe_lecture on messages for select using (est_equipe());
+create policy msg_equipe_ecrit   on messages for insert with check (est_equipe() and auteur = auth.uid() and de_equipe = true);
+create policy msg_equipe_lu      on messages for update using (est_equipe()) with check (est_equipe());
+-- Temps réel (Supabase) : les messages arrivent sans recharger la page
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    alter publication supabase_realtime add table messages;
+  end if;
+end $$;
