@@ -382,3 +382,16 @@ export const AnimV1: React.FC = () => {
   );
 };
 void PINK; void CHAR;
+
+// Couverture Reel (9:16) — zone centrale
+export const CoverAnim: React.FC = () => (
+  <AbsoluteFill style={{ backgroundColor: BEIGE, overflow: "hidden" }}>
+    <Dotgrid />
+    <Logo dark={false} />
+    <div style={{ position: "absolute", left: 0, right: 0, top: 420, display: "flex", justifyContent: "center", fontFamily: FONT, fontWeight: 900, fontSize: 620, lineHeight: 1, color: RED, letterSpacing: -20, transform: "rotate(-4deg)" }}>5</div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 1130, display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
+      <Pill><div dir="ltr" style={{ fontFamily: FONT, fontWeight: 800, fontSize: 88, color: WHITE, whiteSpace: "nowrap" }}>animations de texte</div></Pill>
+      <Pill bg={WHITE} rot={1.5}><Ar text="تفرّق فيديو ماركتكم" size={84} /></Pill>
+    </div>
+  </AbsoluteFill>
+);
