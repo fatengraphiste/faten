@@ -44,6 +44,61 @@ const Cover: React.FC<{ src: string; zoom?: number }> = ({ src, zoom = 1 }) => (
   <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}><Img src={staticFile(src)} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, objectFit: "cover", transform: `scale(${zoom})`, transformOrigin: `${CX}px ${CY}px` }} /></div>
 );
 
+
+// ─────── 0 → 6 s : galerie 3D — la caméra traverse un nuage d'images de styles différents (réf. Pinterest) ───────
+const G_END = 6.09;
+const GCARDS: { src: string; ar: number; x: number; y: number; z: number; ry: number; rz: number; w: number }[] = [
+  { src: "styles/ref-flat.jpg", ar: 0.75, x: -420, y: -520, z: -600, ry: 14, rz: -5, w: 460 },
+  { src: "styles/ref-tunisie.jpg", ar: 0.657, x: 430, y: -380, z: -900, ry: -16, rz: 4, w: 430 },
+  { src: "styles/ref-paper1.jpg", ar: 0.56, x: -380, y: 430, z: -1300, ry: 12, rz: 5, w: 400 },
+  { src: "styles/ref-paper2.jpg", ar: 0.563, x: 410, y: 520, z: -1700, ry: -12, rz: -4, w: 400 },
+  { src: "styles/ref-kilim.jpg", ar: 0.667, x: -430, y: -300, z: -2100, ry: 16, rz: 3, w: 430 },
+  { src: "styles/ref-aquarelle.jpg", ar: 0.667, x: 360, y: -520, z: -2500, ry: -14, rz: -6, w: 430 },
+  { src: "styles/ref-3d.jpg", ar: 1, x: -340, y: 260, z: -2900, ry: 10, rz: 6, w: 420 },
+  { src: "styles/ref-anime1.jpg", ar: 0.667, x: 440, y: 160, z: -3200, ry: -10, rz: -3, w: 430 },
+  { src: "styles/ref-anime2.jpg", ar: 0.563, x: -400, y: -560, z: -3500, ry: 12, rz: 4, w: 400 },
+  // plan lointain (reprises) pour garder le champ vivant
+  { src: "styles/ref-anime2.jpg", ar: 0.563, x: 330, y: 380, z: -1000, ry: -18, rz: 7, w: 380 },
+  { src: "styles/ref-paper2.jpg", ar: 0.563, x: -300, y: -120, z: -1900, ry: 18, rz: -7, w: 380 },
+  { src: "styles/ref-flat.jpg", ar: 0.75, x: 300, y: -60, z: -2700, ry: -14, rz: 5, w: 420 },
+  { src: "styles/ref-tunisie.jpg", ar: 0.657, x: 0, y: 560, z: -3300, ry: 8, rz: -4, w: 420 },
+  { src: "styles/ref-kilim.jpg", ar: 0.667, x: 90, y: -480, z: -3700, ry: -8, rz: 5, w: 420 },
+];
+const ZP = 3800;
+const Gallery: React.FC<{ t: number }> = ({ t }) => {
+  const T = S(G_END);
+  const p = interpolate(t, [0, T], [0, 1], { ...clamp, easing: Easing.bezier(0.45, 0.05, 0.25, 1) });
+  const camZ = ZP * p;
+  const sway = 1 - ease(t, T - 30, 30);
+  const camX = Math.sin(t / 22) * 70 * sway, camY = Math.cos(t / 31) * 45 * sway, camR = Math.sin(t / 40) * 2.2 * sway;
+  const photoR = 34 * (1 - ease(t, T - 24, 24));
+  return (
+    <div style={{ position: "absolute", inset: 0, backgroundColor: BEIGE, overflow: "hidden" }}>
+      <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(#ecd2d0 2.5px, transparent 2.5px)", backgroundSize: "54px 54px", opacity: 0.8 }} />
+      <div style={{ position: "absolute", inset: 0, perspective: 1000, perspectiveOrigin: "50% 50%" }}>
+        <div style={{ position: "absolute", inset: 0, transformStyle: "preserve-3d", transform: `translate(${-camX}px, ${-camY}px) rotateZ(${camR}deg)` }}>
+          {GCARDS.map((c, i) => {
+            const d = c.z + camZ;
+            if (d > 760) return null;
+            const fadeNear = 1 - ease(d, 520, 240, Easing.linear);
+            const fadeFar = Math.min(1, (d + 4200) / 700);
+            const drift = Math.sin(t / 30 + i) * 4;
+            return (
+              <div key={i} style={{ position: "absolute", left: 540 - c.w / 2 + c.x, top: 960 - c.w / c.ar / 2 + c.y, width: c.w, height: c.w / c.ar, transform: `translateZ(${d}px) rotateY(${c.ry + drift}deg) rotateZ(${c.rz}deg)`, opacity: fadeNear * fadeFar, borderRadius: 30, overflow: "hidden", boxShadow: "0 30px 70px rgba(26,26,26,0.28)", border: "8px solid #fff" }}>
+                <Img src={staticFile(c.src)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              </div>
+            );
+          })}
+          {/* la photo réelle : la cible de la caméra */}
+          <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transform: `translateZ(${-ZP + camZ}px)`, borderRadius: photoR, overflow: "hidden", boxShadow: "0 30px 90px rgba(26,26,26,0.35)" }}>
+            <Img src={staticFile(PHOTO)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // image courante : photo, puis chaque style la remplace par une ouverture circulaire depuis le tabouret
 const Stage: React.FC<{ t: number }> = ({ t }) => {
   const cur = STYLES.filter((s) => t >= S(s.at) - 2);
@@ -254,13 +309,15 @@ const Question: React.FC<{ t: number }> = ({ t }) => {
 export const StylesV1: React.FC = () => {
   const t = useCurrentFrame();
   const inOutro = t >= OUT;
-  const stageOn = t < S(11.66);
+  const galOn = t < S(G_END);
+  const stageOn = t >= S(G_END) && t < S(11.66);
   const studioOn = t >= S(11.66) && t < S(22.47);
   return (
     <AbsoluteFill style={{ backgroundColor: RED, overflow: "hidden" }}>
       {!inOutro ? (<>
+        {galOn ? <Gallery t={t} /> : null}
         {stageOn ? <Stage t={t} /> : null}
-        {stageOn ? <><Thumbs t={t} /><Caption t={t} /></> : null}
+        {galOn || stageOn ? <><Thumbs t={t} /><Caption t={t} /></> : null}
         {studioOn ? <Studio t={t} /> : null}
         <Collage t={t} />
         <PromptScene t={t} />
