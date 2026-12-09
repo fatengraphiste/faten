@@ -79,7 +79,6 @@ const Caption: React.FC<{ t: number }> = ({ t }) => {
       {item(5.64, 6.09, null)}
       {item(6.09, 8.7, <Pill><Ar text="برشة أنماط" size={108} /></Pill>)}
       {item(8.88, 11.2, <Pill><Ar text="الأسامي التقنية" size={96} /></Pill>)}
-      {item(11.66, 14.7, <Pill><div style={{ fontFamily: FONT, fontWeight: 800, fontSize: 84, color: RED, whiteSpace: "nowrap" }}>styles d'images</div></Pill>)}
       {W(t, 8.88, 11.2) ? <div style={{ position: "absolute", left: 0, right: 0, top: 540, display: "flex", justifyContent: "center", gap: 90 }}>{["?", "?", "?"].map((c, i) => <div key={i} style={{ fontFamily: FONT, fontWeight: 900, fontSize: 150, color: WHITE, opacity: sp(t, S(9.1) + i * 4), transform: `scale(${sp(t, S(9.1) + i * 4)}) rotate(${(i - 1) * 12}deg)` }}>{c}</div>)}</div> : null}
     </>
   );
@@ -110,6 +109,71 @@ const StyleLabel: React.FC<{ t: number }> = ({ t }) => {
       <div style={{ display: "flex", alignItems: "center", gap: 22, backgroundColor: light ? RED : WHITE, borderRadius: 999, padding: "10px 52px 10px 14px", boxShadow: SH }}>
         <div style={{ width: 80, height: 80, borderRadius: 99, backgroundColor: light ? WHITE : RED, color: light ? RED : WHITE, fontFamily: FONT, fontWeight: 900, fontSize: 46, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</div>
         <div style={{ fontFamily: FONT, fontWeight: 800, fontSize: 64, color: light ? WHITE : RED, whiteSpace: "nowrap" }}>{s.name}</div>
+      </div>
+    </div>
+  );
+};
+
+
+// ─────── « préparation » : à partir de 11,66 s la photo réelle rentre dans le studio Creofan ───────
+const WIN = { x: 90, y: 330, w: 900, h: 1090 };
+const CAN = { x: 120, y: 426, w: 480, h: 852 };
+const Studio: React.FC<{ t: number }> = ({ t }) => {
+  const a = S(11.66);
+  if (t < a) return null;
+  const q = ease(t, a, 24, Easing.inOut(Easing.cubic));
+  const ui = ease(t, a + 14, 14);
+  const L = CAN.x * q, T = CAN.y * q, Wd = 1080 + (CAN.w - 1080) * q, Ht = 1920 + (CAN.h - 1920) * q;
+  const rad = 30 * q;
+  const layers = [{ src: PHOTO, at: -1 }, ...STYLES.filter((x) => t >= S(x.at) - 2).map((x) => ({ src: x.img, at: S(x.at) }))];
+  const idx = STYLES.findIndex((x) => t >= S(x.at) && t < S(x.end));
+  const cur = idx >= 0 ? STYLES[idx] : null;
+  const names = ["vectoriel", "crayon", "3D", "aquarelle", "paper cut"];
+  const typed = "Un tabouret rouge";
+  const nTyped = Math.floor(interpolate(t, [S(12.3), S(13.4)], [0, typed.length], clamp));
+  const styleTxt = idx >= 0 ? names[idx] : t >= S(14.0) ? "…" : "";
+  const gen = idx >= 0 ? 1 : 0;
+  return (
+    <div style={{ position: "absolute", inset: 0 }}>
+      <div style={{ position: "absolute", inset: 0, backgroundColor: BEIGE, opacity: q }}><div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(#ecd2d0 2.5px, transparent 2.5px)", backgroundSize: "54px 54px", opacity: 0.8 }} /></div>
+      {/* fenêtre */}
+      <div style={{ position: "absolute", left: WIN.x, top: WIN.y, width: WIN.w, height: WIN.h, borderRadius: 44, backgroundColor: WHITE, boxShadow: "0 24px 70px rgba(26,26,26,0.22)", opacity: q, transform: `scale(${0.9 + 0.1 * q})` }}>
+        <div style={{ height: 70, display: "flex", alignItems: "center", gap: 12, paddingLeft: 28, opacity: ui }}>
+          {["#e0463b", "#e6b93a", "#58a845"].map((c) => <div key={c} style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: c }} />)}
+          <div style={{ marginLeft: 22, fontFamily: FONT, fontWeight: 700, fontSize: 28, color: "#8a8a8a", letterSpacing: 1 }}>Creofan Studio{cur ? <span style={{ color: RED }}> · {cur.name}</span> : null}</div>
+        </div>
+        {/* colonne des styles */}
+        <div style={{ position: "absolute", left: 540 + 20, top: 96, width: 300 + 30, display: "flex", flexDirection: "column", gap: 20 }}>
+          {STYLES.map((x, i) => {
+            const k = sp(t, S(12.5) + i * 7, 11);
+            const on = idx === i, done = idx > i;
+            return (
+              <div key={x.key} style={{ height: 112, borderRadius: 30, backgroundColor: on ? RED : done ? "#ffe9e8" : WHITE, border: `4px solid ${on || done ? RED : "#e4e0e0"}`, display: "flex", alignItems: "center", gap: 16, paddingLeft: 18, transform: `translateX(${(1 - k) * 220}px) scale(${on ? 1.05 : 1})`, opacity: k * ui, boxShadow: on ? "0 12px 30px rgba(247,50,42,0.35)" : "none" }}>
+                <div style={{ width: 62, height: 62, borderRadius: 99, backgroundColor: on ? WHITE : RED, color: on ? RED : WHITE, fontFamily: FONT, fontWeight: 900, fontSize: 36, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</div>
+                <div style={{ fontFamily: FONT, fontWeight: 800, fontSize: x.name.length > 15 ? 25 : 32, lineHeight: 1.05, color: on ? WHITE : CHAR }}>{x.name}</div>
+              </div>
+            );
+          })}
+          <div style={{ marginTop: 14, height: 100, borderRadius: 50, backgroundColor: gen ? RED : CHAR, color: WHITE, fontFamily: FONT, fontWeight: 800, fontSize: 38, display: "flex", alignItems: "center", justifyContent: "center", opacity: sp(t, S(13.6), 12) * ui }}>{gen ? "Génération…" : "Générer"}</div>
+        </div>
+        {/* barre de prompt */}
+        <div style={{ position: "absolute", left: 30, right: 30, top: 1090 - 130, height: 100, borderRadius: 50, backgroundColor: "#f6efef", display: "flex", alignItems: "center", paddingLeft: 36, fontFamily: FONT, fontWeight: 700, fontSize: 31, color: CHAR, opacity: ui, whiteSpace: "nowrap" }}>
+          <span style={{ color: "#9a9494", marginRight: 14, fontWeight: 800 }}>PROMPT</span>{typed.slice(0, nTyped)}{nTyped >= typed.length && styleTxt ? <span>, style <span style={{ color: RED }}>{styleTxt}</span></span> : null}
+          <span style={{ display: "inline-block", width: 6, height: 44, marginLeft: 6, backgroundColor: Math.floor(t / 8) % 2 ? "transparent" : RED }} />
+        </div>
+      </div>
+      {/* canevas : la photo réelle se réduit dans la fenêtre, puis change de style */}
+      <div style={{ position: "absolute", left: L, top: T, width: Wd, height: Ht, borderRadius: rad, overflow: "hidden", boxShadow: q > 0.9 ? "0 10px 30px rgba(26,26,26,0.25)" : "none" }}>
+        {layers.map((l, i) => {
+          const qq = i === 0 ? 1 : ease(t, l.at - 2, 16, Easing.inOut(Easing.cubic));
+          const r = qq * 1.3 * Math.max(Wd, Ht);
+          return (
+            <React.Fragment key={i}>
+              <div style={{ position: "absolute", inset: 0, clipPath: i === 0 ? undefined : `circle(${r}px at ${Wd * 0.5}px ${Ht * 0.6}px)` }}><Img src={staticFile(l.src)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>
+              {i > 0 && qq > 0 && qq < 1 ? <div style={{ position: "absolute", left: Wd * 0.5 - r, top: Ht * 0.6 - r, width: 2 * r, height: 2 * r, borderRadius: "50%", border: `8px solid ${WHITE}`, boxSizing: "border-box" }} /> : null}
+            </React.Fragment>
+          );
+        })}
       </div>
     </div>
   );
@@ -190,12 +254,14 @@ const Question: React.FC<{ t: number }> = ({ t }) => {
 export const StylesV1: React.FC = () => {
   const t = useCurrentFrame();
   const inOutro = t >= OUT;
-  const stageOn = t < S(22.47);
+  const stageOn = t < S(11.66);
+  const studioOn = t >= S(11.66) && t < S(22.47);
   return (
     <AbsoluteFill style={{ backgroundColor: RED, overflow: "hidden" }}>
       {!inOutro ? (<>
         {stageOn ? <Stage t={t} /> : null}
-        {stageOn ? <><Thumbs t={t} /><Caption t={t} /><StyleLabel t={t} /></> : null}
+        {stageOn ? <><Thumbs t={t} /><Caption t={t} /></> : null}
+        {studioOn ? <Studio t={t} /> : null}
         <Collage t={t} />
         <PromptScene t={t} />
         <Compare t={t} />
@@ -212,4 +278,4 @@ export const StylesV1: React.FC = () => {
     </AbsoluteFill>
   );
 };
-void PINK; void WHITE;
+void PINK; void WHITE; void StyleLabel;
