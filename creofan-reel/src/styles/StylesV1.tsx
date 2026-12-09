@@ -66,7 +66,7 @@ const GCARDS: { src: string; ar: number; x: number; y: number; z: number; ry: nu
 ];
 const ZP = 3800;
 const Gallery: React.FC<{ t: number }> = ({ t }) => {
-  const T = S(G_END);
+  const T = S(4.9);   // la caméra s'arrête sur la photo ; les cartes restantes sortent de l'écran ensuite
   const p = interpolate(t, [0, T], [0, 1], { ...clamp, easing: Easing.bezier(0.45, 0.05, 0.25, 1) });
   const camZ = ZP * p;
   const sway = 1 - ease(t, T - 30, 30);
@@ -80,11 +80,14 @@ const Gallery: React.FC<{ t: number }> = ({ t }) => {
           {GCARDS.map((c, i) => {
             const d = c.z + camZ;
             if (d > 760) return null;
+            const ex = ease(t, T - 8 + (i % 5) * 3, 16, Easing.in(Easing.cubic));
+            const L2 = Math.hypot(c.x, c.y) || 1;
+            const outX = (c.x / L2) * 2600 * ex, outY = (c.y / L2) * 2600 * ex;
             const fadeNear = 1 - ease(d, 520, 240, Easing.linear);
             const fadeFar = Math.min(1, (d + 4200) / 700);
             const drift = Math.sin(t / 30 + i) * 4;
             return (
-              <div key={i} style={{ position: "absolute", left: 540 - c.w / 2 + c.x, top: 960 - c.w / c.ar / 2 + c.y, width: c.w, height: c.w / c.ar, transform: `translateZ(${d}px) rotateY(${c.ry + drift}deg) rotateZ(${c.rz}deg)`, opacity: fadeNear * fadeFar, borderRadius: 30, overflow: "hidden", boxShadow: "0 30px 70px rgba(26,26,26,0.28)", border: "8px solid #fff" }}>
+              <div key={i} style={{ position: "absolute", left: 540 - c.w / 2 + c.x, top: 960 - c.w / c.ar / 2 + c.y, width: c.w, height: c.w / c.ar, transform: `translate3d(${outX}px, ${outY}px, ${d}px) rotateY(${c.ry + drift}deg) rotateZ(${c.rz + ex * (c.rz > 0 ? 25 : -25)}deg)`, opacity: fadeNear * fadeFar, borderRadius: 30, overflow: "hidden", boxShadow: "0 30px 70px rgba(26,26,26,0.28)", border: "8px solid #fff" }}>
                 <Img src={staticFile(c.src)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               </div>
             );
