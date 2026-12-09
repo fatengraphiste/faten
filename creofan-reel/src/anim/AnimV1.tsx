@@ -22,10 +22,10 @@ export const ANIM1_TOTAL = OUT + 100;
 const SC = {
   hook: [0, 3.24], i1: [3.24, 5.95], i2: [5.95, 8.1], i3: [8.1, 9.55], i4: [9.55, 11.95], i5: [11.95, 18.2], i6: [18.2, 20.2], i7: [20.2, 22.5], i8: [22.5, 23.45],
   a1: [23.45, 25.65], a2: [25.65, 27.3], a3: [27.3, 28.95], a4: [28.95, 30.55], a5: [30.55, 32.18],
-  p1: [32.18, 33.1], p2: [33.1, 35.1], p3: [35.1, 37.6], p4: [37.6, 40.1],
+  p2: [32.18, 35.1], p3: [35.1, 37.6], p4: [37.6, 40.1],
 } as const;
 type K = keyof typeof SC;
-const bgOf: Record<K, string> = { hook: RED, i1: BEIGE, i2: BEIGE, i3: BEIGE, i4: BEIGE, i5: BEIGE, i6: BEIGE, i7: BEIGE, i8: BEIGE, a1: BEIGE, a2: RED, a3: PINK, a4: CHAR, a5: BEIGE, p1: BEIGE, p2: BEIGE, p3: BEIGE, p4: BEIGE };
+const bgOf: Record<K, string> = { hook: RED, i1: BEIGE, i2: BEIGE, i3: BEIGE, i4: BEIGE, i5: BEIGE, i6: BEIGE, i7: BEIGE, i8: BEIGE, a1: BEIGE, a2: RED, a3: PINK, a4: CHAR, a5: BEIGE, p2: BEIGE, p3: BEIGE, p4: BEIGE };
 const darkBg = (k: K) => bgOf[k] === RED || bgOf[k] === CHAR;
 
 const Ar: React.FC<{ text: string; size: number; color?: string }> = ({ text, size, color = RED }) => <div dir="rtl"><MixedText text={text} size={size} color={color} style={{ whiteSpace: "nowrap" }} /></div>;
@@ -301,20 +301,11 @@ const AnimSlot: React.FC<{ t: number; k: "a1" | "a2" | "a3" | "a4" | "a5"; n: nu
 };
 
 // ─────────────── CONCLUSION ───────────────
-const P1: React.FC<{ t: number }> = ({ t }) => {
-  const a = S(32.18);
-  return (
-    <div style={{ position: "absolute", inset: 0 }}>
-      <div style={{ position: "absolute", left: 90, right: 90, top: 400, display: "flex", flexDirection: "column", gap: 20, alignItems: "center" }}>
-        {NAMES.map((n, i) => { const q = sp(t, a + i * 3, 11); return <div key={n} style={{ width: "100%", transform: `translateX(${(1 - q) * (i % 2 ? 300 : -300)}px)`, opacity: q }}><div style={{ backgroundColor: i % 2 ? RED : WHITE, color: i % 2 ? WHITE : RED, border: `5px solid ${RED}`, borderRadius: 999, padding: "6px 44px 14px", fontFamily: FONT, fontWeight: 800, fontSize: 58 }}>{i + 1} · {n}</div></div>; })}
-      </div>
-    </div>
-  );
-};
 const P2: React.FC<{ t: number }> = ({ t }) => {
-  const a = S(33.1);
-  const draw = ease(t, a + 6, S(1.2), Easing.inOut(Easing.cubic));
-  const head = ease(t, a + 6, S(1.5), Easing.linear);
+  const a = S(32.18);
+  const d0 = a + S(0.9);
+  const draw = ease(t, d0, S(1.4), Easing.inOut(Easing.cubic));
+  const head = ease(t, d0, S(1.8), Easing.linear);
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <div style={{ position: "absolute", left: 90, top: 400, width: 900, height: 560, borderRadius: 50, backgroundColor: CHAR, boxShadow: SH, overflow: "hidden", transform: `scale(${0.92 + 0.08 * sp(t, a)})` }}>
@@ -325,9 +316,9 @@ const P2: React.FC<{ t: number }> = ({ t }) => {
           <line x1={70 + head * 760} x2={70 + head * 760} y1={30} y2={530} stroke={WHITE} strokeWidth={4} />
         </svg>
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1040, display: "flex", justifyContent: "center", gap: 24, transform: `scale(${sp(t, a + 6)})` }}>
-        <Pill bg={WHITE}><div style={{ fontFamily: FONT, fontWeight: 800, fontSize: 86, color: RED }}>timing</div></Pill>
-        <Pill><div style={{ fontFamily: FONT, fontWeight: 800, fontSize: 86, color: WHITE }}>motion</div></Pill>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1040, display: "flex", justifyContent: "center", gap: 24 }}>
+        <div style={{ transform: `scale(${sp(t, a + S(1.0))})` }}><Pill bg={WHITE}><div style={{ fontFamily: FONT, fontWeight: 800, fontSize: 86, color: RED }}>timing</div></Pill></div>
+        <div style={{ transform: `scale(${sp(t, a + S(1.9))})` }}><Pill><div style={{ fontFamily: FONT, fontWeight: 800, fontSize: 86, color: WHITE }}>motion</div></Pill></div>
       </div>
     </div>
   );
@@ -361,7 +352,7 @@ const P4: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-const COMPS: Partial<Record<K, React.FC<{ t: number }>>> = { hook: Hook, i1: I1, i2: I2, i3: I3, i4: I4, i5: I5, i6: I6, i7: I7, i8: I8, p1: P1, p2: P2, p3: P3, p4: P4 };
+const COMPS: Partial<Record<K, React.FC<{ t: number }>>> = { hook: Hook, i1: I1, i2: I2, i3: I3, i4: I4, i5: I5, i6: I6, i7: I7, i8: I8, p2: P2, p3: P3, p4: P4 };
 const ORDER = Object.keys(SC) as K[];
 const BOUNDS = ORDER.slice(1).map((k) => SC[k][0]);
 
