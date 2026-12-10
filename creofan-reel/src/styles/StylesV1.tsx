@@ -339,3 +339,22 @@ export const StylesV1: React.FC = () => {
   );
 };
 void PINK; void WHITE; void StyleLabel;
+
+// Couverture Reel (9:16) — 5 styles côte à côte, texte dans la zone centrale
+export const CoverStyles: React.FC = () => (
+  <AbsoluteFill style={{ backgroundColor: BEIGE, overflow: "hidden" }}>
+    {STYLES.map((s, i) => (
+      <div key={s.key} style={{ position: "absolute", left: i * 216, top: 0, width: 216, height: 1920, overflow: "hidden", borderRight: i < 4 ? `6px solid ${WHITE}` : "none" }}>
+        <Img src={staticFile(s.img)} style={{ position: "absolute", left: -i * 216, top: 0, width: 1080, height: 1920, objectFit: "cover" }} />
+      </div>
+    ))}
+    <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(26,26,26,0.35) 0%, rgba(26,26,26,0) 30%, rgba(26,26,26,0) 70%, rgba(26,26,26,0.35) 100%)" }} />
+    <Logo />
+    <div style={{ position: "absolute", left: 0, right: 0, top: 780, display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
+      <div style={{ backgroundColor: RED, borderRadius: 70, padding: "6px 60px 22px", transform: "rotate(-2.5deg)", boxShadow: SH }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 22, fontFamily: FONT, fontWeight: 900, color: WHITE, whiteSpace: "nowrap" }}><span style={{ fontSize: 190, lineHeight: 1 }}>5</span><span style={{ fontSize: 84 }}>styles d'images</span></div>
+      </div>
+      <Pill rot={1.5}><Ar text="نفس الصورة، عالم مختلف" size={76} /></Pill>
+    </div>
+  </AbsoluteFill>
+);
