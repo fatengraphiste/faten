@@ -38,7 +38,8 @@ insert into parametres(cle, valeur, description) values
   ('frais_par_colis_livre_millimes', 1750, 'Frais Racha par colis livré (1,750 DT)'),
   ('refus_avant_blocage',            2,    'Nombre de refus avant blocage du paiement à la livraison'),
   ('retour_pris_en_charge_millimes', 0,    'Course de retour payée par Racha (à décider)'),
-  ('abonnement_obligatoire',         0,    '0 = profil gratuit autorisé (10 produits) ; 1 = abonnement obligatoire pour publier');
+  ('abonnement_obligatoire',         0,    '0 = profil gratuit autorisé (10 produits, 10 livraisons/mois) ; 1 = abonnement obligatoire pour publier'),
+  ('essai_gratuit_jours',            60,   'Deux mois offerts à l’inscription');
 
 -- ---------- Comptes ----------
 create table profils (
@@ -96,10 +97,10 @@ create table packs (
   quota_provisoire        boolean not null default true      -- affiché « provisoire » tant que non validé
 );
 insert into packs(code, nom, prix_mensuel_millimes, quota_produits, quota_colis_mois, quota_livreurs) values
-  ('gratuit',   'Gratuit',        0,  10, null, 1),
-  ('essence',   'Démarre',    50000,  15, null, 1),
-  ('sillage',   'Développe',    80000,  40, null, 3),
-  ('signature', 'Domine', 120000, 100, null, 5);
+  ('gratuit',   'Gratuit',        0,  10,  10, 1),
+  ('essence',   'Démarre',    50000,  15,  50, 1),
+  ('sillage',   'Développe',    80000,  40, 200, 3),
+  ('signature', 'Domine', 120000, 100, 600, 5);
 
 -- Prix trimestriel = 3 mois - réduction (calculé, jamais saisi)
 create function prix_pack(p_code text, p_duree duree_abo) returns bigint
@@ -467,7 +468,7 @@ alter table notifications         enable row level security;
 alter table parametres            enable row level security;
 alter table refus_numeros         enable row level security;
 
--- Lecture publique du catalogue (boutique racha.tn, sans connexion)
+-- Lecture publique du catalogue (boutique rasha-store.com, sans connexion)
 create policy packs_lecture      on packs     for select using (true);
 create policy params_lecture     on parametres for select using (est_equipe());
 create policy vendeurs_public    on vendeurs  for select using (statut = 'valide');
@@ -676,3 +677,20 @@ begin
 end $$;
 create trigger trg_colis_notifs after insert or update of statut on colis
   for each row execute function colis_notifs();
+
+
+-- =====================================================================
+-- Contenu du site (CMS léger, façon WordPress) : textes modifiables par le super admin
+-- =====================================================================
+create table contenu_site (
+  cle        text not null,                         -- ex. 'e_t', 'w_x', 'banner'
+  langue     text not null check (langue in ('fr','ar')),
+  valeur     text not null default '',
+  actif      boolean not null default true,
+  maj_le     timestamptz not null default now(),
+  maj_par    uuid references profils(id),
+  primary key (cle, langue)
+);
+alter table contenu_site enable row level security;
+create policy contenu_lecture_publique on contenu_site for select using (true);
+create policy contenu_ecriture_admin   on contenu_site for all using (est_admin()) with check (est_admin());

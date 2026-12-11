@@ -2,12 +2,12 @@
 
 ## 1. La recommandation en une phrase
 
-**Ne pas faire de WordPress le cœur de Racha.** Garder les trois façades (racha.tn, app.racha.tn, super admin) comme sites légers, et brancher les trois sur **une seule base de données** (Supabase) avec des règles d'accès strictes. WordPress peut servir plus tard, à côté, pour un blog ou des pages éditoriales.
+**Ne pas faire de WordPress le cœur de Racha.** Garder les trois façades (rasha-store.com, rasha-store.com/app, super admin) comme sites légers, et brancher les trois sur **une seule base de données** (Supabase) avec des règles d'accès strictes. WordPress peut servir plus tard, à côté, pour un blog ou des pages éditoriales.
 
 ```
- Clients ─────► racha.tn ──────────┐
- Vendeurs/livreurs ─► app.racha.tn ─┤ (PWA, même code que l'APK / Google Play)
- Équipe ──► racha.tn/connexion-admin ┤
+ Clients ─────► rasha-store.com ──────────┐
+ Vendeurs/livreurs ─► rasha-store.com/app ─┤ (PWA, même code que l'APK / Google Play)
+ Équipe ──► rasha-store.com/connexion-admin ┤
                                     ▼
                         Supabase (UE) : Postgres + règles RLS
                         Auth · Storage privé · Realtime · Fonctions serveur
@@ -17,27 +17,27 @@
 
 ## 2. WordPress : comparaison honnête
 
-| Question | Site + app + Supabase (recommandé) | WordPress / WooCommerce multi-vendeurs, ou thème « racha.tn » |
+| Question | Site + app + Supabase (recommandé) | WordPress / WooCommerce multi-vendeurs, ou thème « rasha-store.com » |
 |---|---|---|
 | App APK / web reliée à 100 % au site | Même base, mêmes règles, temps réel | Il faut une couche d'API par-dessus WordPress, plus des extensions sur mesure |
 | Règles Racha (paiement à la livraison, livreur qui encaisse, 1,750 DT par colis livré, quotas de pack, refus par numéro) | Déjà écrites et testées dans la base (32 tests) | À recoder en extension : long, fragile |
 | Mises à jour des marques | Chaque marque modifie son catalogue dans l'app, le site le voit tout de suite | Même chose possible, mais chaque mise à jour de WordPress ou d'extension peut casser le site |
 | Sécurité | Peu de pièces en mouvement, droits vérifiés dans la base | WordPress et ses extensions sont la cible n°1 des attaques : mises à jour permanentes, risque de faille |
 | Vitesse | Pages statiques sur un CDN | Plus lent sans cache et hébergement soigné |
-| Un thème « racha.tn » à installer | Sans objet | Le thème ne fait que l'apparence : les commandes, livreurs et abonnements resteraient à développer dans WordPress |
+| Un thème « rasha-store.com » à installer | Sans objet | Le thème ne fait que l'apparence : les commandes, livreurs et abonnements resteraient à développer dans WordPress |
 
-Pour modifier la page d'accueil (bannières, textes, slides) **sans toucher au code**, on ajoute dans la base une table `contenu_site` que l'équipe édite depuis le super admin. C'est le rôle d'un CMS, sans WordPress. Si un jour il faut un vrai blog, on installe WordPress sur `blog.racha.tn`, séparé de la base des commandes.
+Pour modifier la page d'accueil (bannières, textes, slides) **sans toucher au code**, on ajoute dans la base une table `contenu_site` que l'équipe édite depuis le super admin. C'est le rôle d'un CMS, sans WordPress. Si un jour il faut un vrai blog, on installe WordPress sur `blog.rasha-store.com`, séparé de la base des commandes.
 
 ## 3. Où publier l'application
 
-1. **Tout de suite : app.racha.tn (PWA).** Aucune validation, mise à jour instantanée, installable depuis le navigateur. C'est la version de référence.
+1. **Tout de suite : rasha-store.com/app (PWA).** Aucune validation, mise à jour instantanée, installable depuis le navigateur. C'est la version de référence.
 2. **APK direct** pour les premiers vendeurs et livreurs (envoi par WhatsApp). Pratique pour tester, mais Android avertit et il n'y a pas de mise à jour automatique.
 3. **Google Play** quand les premiers vendeurs tournent : même code (Capacitor), un compte développeur payant, une fiche, une politique de confidentialité. Les règles de test avant publication changent ; les vérifier sur la console Google Play le moment venu.
 4. Dans l'APK, garder l'interface dans l'app et afficher « mise à jour disponible » quand une version plus récente existe. L'app web, elle, se met à jour toute seule.
 
 ## 4. Étapes pour tout mettre en ligne
 
-1. **Nom de domaine** racha.tn chez un bureau d'enregistrement agréé en Tunisie, puis déléguer le DNS à Cloudflare.
+1. **Nom de domaine** rasha-store.com chez un bureau d'enregistrement agréé en Tunisie, puis déléguer le DNS à Cloudflare.
 2. **Cloudflare Pages** : trois projets (voir `deploy/HEBERGEMENT.md`). HTTPS automatique.
 3. **Supabase** (région UE) : créer le projet, exécuter `db/schema.sql`, vérifier que les règles RLS sont actives sur toutes les tables.
 4. **Authentification** : remplacer les comptes locaux par Supabase Auth (e-mail + téléphone). Les mots de passe sont alors gérés par Supabase, plus par l'app.

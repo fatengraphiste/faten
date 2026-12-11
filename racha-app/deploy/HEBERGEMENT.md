@@ -4,22 +4,22 @@
 
 | Dossier | Adresse finale | Contenu |
 |---|---|---|
-| `racha.tn/` | https://racha.tn | Boutique des clients (la page d'accueil) |
-| `racha.tn/connexion-admin/` | https://racha.tn/connexion-admin | Super admin (non référencé, jamais mis en cache) |
-| `app.racha.tn/` | https://app.racha.tn | Application des vendeurs et livreurs (web mobile, installable comme une app) |
+| `rasha-store.com/` | https://rasha-store.com | Boutique des clients (la page d'accueil) |
+| `rasha-store.com/connexion-admin/` | https://rasha-store.com/connexion-admin | Super admin (non référencé, jamais mis en cache) |
+| `rasha-store.com/app/` | https://rasha-store.com/app | Application des vendeurs et livreurs (web mobile, installable comme une app) |
 
 Ce sont des **sites statiques** : aucun serveur à installer. On peut les héberger gratuitement sur Cloudflare Pages ou Netlify.
 
 ## Étapes (Cloudflare Pages, environ 20 minutes)
 
 1. Créer un compte Cloudflare, puis *Workers & Pages → Create → Pages → Upload assets*.
-2. Premier projet `racha-boutique` : envoyer le dossier `deploy/racha.tn/`. Ajouter le domaine personnalisé `racha.tn` (et `www.racha.tn`).
-3. Deuxième projet `racha-app` : envoyer le dossier `deploy/app.racha.tn/`. Ajouter le domaine personnalisé `app.racha.tn`.
+2. Premier projet `racha-boutique` : envoyer le dossier `deploy/rasha-store.com/`. Ajouter le domaine personnalisé `rasha-store.com` (et `www.rasha-store.com`).
+3. Deuxième projet `racha-app` : envoyer le dossier `deploy/rasha-store.com/app/`. Ajouter le domaine personnalisé `rasha-store.com/app`.
 4. Si le domaine est chez un autre registrar, pointer ses serveurs de noms vers Cloudflare (ou ajouter les enregistrements CNAME indiqués par Cloudflare).
 5. Le HTTPS est automatique. Les fichiers `_headers` et `robots.txt` sont déjà prêts.
-6. Vérifier : racha.tn s'ouvre, le pied de page contient « Vous vendez des parfums ? », app.racha.tn s'ouvre sur l'introduction puis la connexion, et `racha.tn/connexion-admin` s'ouvre.
+6. Vérifier : rasha-store.com s'ouvre, le pied de page contient « Vous vendez des parfums ? », rasha-store.com/app s'ouvre sur l'introduction puis la connexion, et `rasha-store.com/connexion-admin` s'ouvre.
 
-Mise à jour de l'app : modifier `www/index.html`, lancer `deploy/build.sh`, renvoyer le dossier `app.racha.tn/`.
+Mise à jour de l'app : modifier `www/index.html`, lancer `deploy/build.sh`, renvoyer le dossier `rasha-store.com/app/`.
 
 ## Abonnements : profil gratuit puis packs
 
@@ -32,9 +32,9 @@ Mise à jour de l'app : modifier `www/index.html`, lancer `deploy/build.sh`, ren
 
 | Espace | Identifiant | Mot de passe | Code |
 |---|---|---|---|
-| Super admin (racha.tn/connexion-admin) | admin@racha.tn | Racha2026 | 123456 |
-| Vendeur (app.racha.tn) | vendeur@racha.tn | Racha2026 | |
-| Livreur (app.racha.tn) | livreur@racha.tn | Racha2026 | |
+| Super admin (rasha-store.com/connexion-admin) | admin@rasha-store.com | Racha2026 | 123456 |
+| Vendeur (rasha-store.com/app) | vendeur@rasha-store.com | Racha2026 | |
+| Livreur (rasha-store.com/app) | livreur@rasha-store.com | Racha2026 | |
 
 À supprimer avant l'ouverture au public (recherche de `Racha2026` dans les fichiers).
 
@@ -47,7 +47,7 @@ L'interface est en place des deux côtés (vendeur et livreur : bouton message e
 Ce qui est mis en ligne est la **version complète côté interface**. Elle fonctionne avec des données de démonstration enregistrées dans le navigateur de chaque personne :
 
 - **Pas encore de serveur.** Les comptes, produits, commandes et paiements ne sont pas partagés entre utilisateurs. Un vendeur et un client ne se voient pas encore.
-- **Pas d'authentification réelle.** `racha.tn/connexion-admin` est un écran de démonstration : il ne protège rien. Il ne doit contenir aucune vraie donnée tant que la connexion sécurisée n'est pas branchée.
+- **Pas d'authentification réelle.** `rasha-store.com/connexion-admin` est un écran de démonstration : il ne protège rien. Il ne doit contenir aucune vraie donnée tant que la connexion sécurisée n'est pas branchée.
 - **Paiements.** Aucun paiement n'est simulé : le virement n'est « déclaré » qu'après un acte du vendeur et reste « à confirmer ». Flouci est affiché « Bientôt » jusqu'à obtention de l'accès à leur API.
 - Le schéma de base de données prêt à brancher est dans `db/schema.sql` (testé).
 

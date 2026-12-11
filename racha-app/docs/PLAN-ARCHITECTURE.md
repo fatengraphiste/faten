@@ -7,13 +7,13 @@ Tout ce qui est marqué **[À VALIDER]** est une décision à prendre.
 
 | # | Produit | Qui l'utilise | Où | Rôle |
 |---|---------|---------------|----|------|
-| 1 | **Super admin** | Équipe Racha (gérante) | Site web, ordinateur d'abord | Gère vendeurs, livreurs, abonnements, la boutique racha.tn, les règlements |
-| 2 | **Boutique racha.tn** | Clients (public) | Site web, mobile d'abord | Voir les boutiques et produits, commander, suivre sa commande |
+| 1 | **Super admin** | Équipe Racha (gérante) | Site web, ordinateur d'abord | Gère vendeurs, livreurs, abonnements, la boutique rasha-store.com, les règlements |
+| 2 | **Boutique rasha-store.com** | Clients (public) | Site web, mobile d'abord | Voir les boutiques et produits, commander, suivre sa commande |
 | 3 | **Application Racha** (APK / iOS plus tard) | Vendeurs et livreurs | Mobile | Compte vendeur (produits, commandes, boutique en lecture) et compte livreur (livraisons, encaissements) |
 
 Un seul serveur, une seule base. Les trois produits parlent à la même API. Les droits sont appliqués **côté serveur**, jamais seulement dans l'écran.
 
-Conséquence du choix « l'application = vendeur + livreur seulement » : le **client n'a pas d'application**. Il commande sur le site racha.tn. Ses alertes passent par SMS ou WhatsApp **[À VALIDER : lequel, et qui paie les SMS]**.
+Conséquence du choix « l'application = vendeur + livreur seulement » : le **client n'a pas d'application**. Il commande sur le site rasha-store.com. Ses alertes passent par SMS ou WhatsApp **[À VALIDER : lequel, et qui paie les SMS]**.
 
 ## 2. Rôles et droits
 
@@ -87,7 +87,7 @@ Cas à prévoir : refus du client, client injoignable, retour au vendeur (aucun 
 ## 6. Technique proposée **[À VALIDER]**
 
 - **Base** : PostgreSQL gérée (Supabase ou équivalent), avec règles d'accès par ligne (RLS) pour appliquer les rôles.
-- **Super admin + boutique racha.tn** : un site web (Next.js), avec une partie `/admin` protégée.
+- **Super admin + boutique rasha-store.com** : un site web (Next.js), avec une partie `/admin` protégée.
 - **Application** : on garde Capacitor et on branche la démo existante sur l'API (pas de réécriture).
 - **Fichiers** (photos) : stockage séparé, images réduites avant envoi.
 - **Notifications** : push pour vendeur/livreur ; SMS/WhatsApp pour le client.
@@ -96,9 +96,9 @@ Cas à prévoir : refus du client, client injoignable, retour au vendeur (aucun 
 
 ## 7. Wireframes à dessiner (ordre proposé)
 
-**A. Super admin (web)** : connexion · tableau de bord · liste vendeurs (filtre par statut) · fiche vendeur + validation · liste livreurs · fiche livreur + validation · abonnements et packs · commandes et colis · règlements · gestion de la boutique racha.tn (bannières, catégories, mise en avant) · journal d'audit.
+**A. Super admin (web)** : connexion · tableau de bord · liste vendeurs (filtre par statut) · fiche vendeur + validation · liste livreurs · fiche livreur + validation · abonnements et packs · commandes et colis · règlements · gestion de la boutique rasha-store.com (bannières, catégories, mise en avant) · journal d'audit.
 
-**B. Boutique racha.tn (web mobile)** : accueil · liste des boutiques · page boutique (lien partageable) · fiche produit · panier multi-boutiques (un colis par boutique) · validation de commande · suivi de commande.
+**B. Boutique rasha-store.com (web mobile)** : accueil · liste des boutiques · page boutique (lien partageable) · fiche produit · panier multi-boutiques (un colis par boutique) · validation de commande · suivi de commande.
 
 **C. Application vendeur** : inscription · choix du pack · attente de validation · tableau de bord · produits (liste, ajout, modification) · commandes / colis · ma boutique (lecture) · règlements et factures · profil.
 
@@ -134,7 +134,7 @@ Chaque écran sera en **français et en arabe (droite à gauche)**, avec le styl
 
 Quotas (produits, commandes, **livreurs partenaires**) : à fixer par la gérante, affichés « provisoires » tant qu'ils ne sont pas validés. Proposition de départ pour les livreurs partenaires : 1 / 3 / 5.
 
-### 8.4 Commande directe sur racha.tn (décision du 04/12/2026)
+### 8.4 Commande directe sur rasha-store.com (décision du 04/12/2026)
 - Depuis la fiche produit (« Commander maintenant ») ou depuis chaque carte produit (« Commander directement »), le client commande **sans panier ni compte** avec : **prénom, nom, téléphone, adresse complète, ville/zone** (+ quantité).
 - Le téléphone est confirmé par un **code SMS ou WhatsApp** (au choix du client) avant que la boutique prépare le colis.
 - Case facultative « Créer mon compte avec ces informations ».
@@ -151,12 +151,12 @@ Quotas (produits, commandes, **livreurs partenaires**) : à fixer par la gérant
 ### 8.5 Architecture des adresses (validée le 04/12/2026)
 | Adresse | Qui | Contenu |
 |---|---|---|
-| **racha.tn** | Clients (public) | La boutique : parfums, boutiques, panier, commande directe, suivi. **Le client n'a pas d'application** : c'est notre cible finale, il commande ici |
-| **app.racha.tn** | Vendeurs et livreurs | L'application (web mobile installable + APK Android). Un compte = un seul rôle (vendeur ou livreur). Plus aucun écran client dans l'application |
-| **racha.tn/connexion-admin** | Super admin (équipe Racha) | Connexion réservée (mot de passe + code de double vérification), puis le tableau de bord |
+| **rasha-store.com** | Clients (public) | La boutique : parfums, boutiques, panier, commande directe, suivi. **Le client n'a pas d'application** : c'est notre cible finale, il commande ici |
+| **rasha-store.com/app** | Vendeurs et livreurs | L'application (web mobile installable + APK Android). Un compte = un seul rôle (vendeur ou livreur). Plus aucun écran client dans l'application |
+| **rasha-store.com/connexion-admin** | Super admin (équipe Racha) | Connexion réservée (mot de passe + code de double vérification), puis le tableau de bord |
 
 Règles communes : un bouton **Se déconnecter** est toujours visible (menu latéral, en-tête, barre de démonstration). Les mascottes réagissent à chaque étape du parcours : elles ferment les yeux quand on tape le mot de passe, regardent quand on l'affiche, font un saut de joie quand la connexion réussit et secouent la tête quand elle échoue. Seules les 5 poses fournies sont utilisées ; il n'existe pas de pose « triste » (à demander à la gérante si souhaitée).
 
 ## 9. Après validation
 
-Wireframes (ordre A → D) → validation par la gérante → base de données et API → super admin → boutique racha.tn → application branchée sur l'API → recette → publication.
+Wireframes (ordre A → D) → validation par la gérante → base de données et API → super admin → boutique rasha-store.com → application branchée sur l'API → recette → publication.
