@@ -1,26 +1,38 @@
-# Racha رشّة — Mise en ligne sur rasha-store.com
+# Racha رشّة — Mise en ligne sur rasha-store.com (Node + SQLite)
 
-## Ce que contient le dossier `site/`
-| Chemin | Rôle |
-|---|---|
-| `/` (`index.html`) | Site public : accueil, parfums, marques, panier, achat direct, suivi, compte client |
-| `/app/` | Espace des marques et des livreurs (inscription en 4 étapes, même design que l'application) |
-| `/connexion-admin/` | Super administrateur : comptes, livraisons, **Pages et contenu** (modifier les textes comme avec WordPress) |
-| `_headers`, `robots.txt`, `sitemap.xml` | Sécurité et référencement (l'admin et `/app/` sont exclus de Google) |
+Un seul programme (`server/server.js`) sert **tout** : le site, l'espace des marques et livreurs (`/app/`), l'administration (`/connexion-admin/`) et l'API. La base est **SQLite** : un seul fichier, `server/data/racha.db`, créé automatiquement. Aucune installation de base de données, aucune dépendance à télécharger.
 
-Le dossier `database/schema.sql` contient la base de données (Supabase / PostgreSQL).
+## Prérequis
+* Un hébergement qui exécute **Node.js 22.13 ou plus récent** (VPS, ou hébergeur « Node.js app » : Hostinger, o2switch, Render, Railway, Fly.io…).
+  Un hébergement uniquement PHP/WordPress ne convient pas.
+* Votre domaine `rasha-store.com` pointé vers cet hébergement (HTTPS obligatoire).
 
-## Étapes (environ 30 minutes)
-1. **Hébergement du site** — créez un compte gratuit sur Cloudflare Pages (ou Netlify). Envoyez le dossier `site/` (glisser-déposer). Aucune commande à lancer.
-2. **Domaine** — dans Pages : *Custom domains* → `rasha-store.com` puis `www.rasha-store.com`. Si le domaine est chez un autre registrar, remplacez ses serveurs DNS par ceux indiqués par Cloudflare. Le HTTPS est automatique.
-3. **Base de données** — créez un projet sur supabase.com (région Europe). Ouvrez *SQL Editor*, collez tout `database/schema.sql`, cliquez *Run*.
-4. **Premier administrateur** — dans Supabase *Authentication → Users*, créez votre compte, puis exécutez :
-   `update profils set role='admin' where id = '<votre-uuid>';`
-5. **Branchement du site à la base** — étape de développement non incluse dans ce ZIP : le site passe déjà par un seul objet `Store` pour lire/écrire, il reste à le relier à Supabase (URL du projet + clé **anon**, jamais la clé `service_role` dans le navigateur) et à faire de même pour `/app/` et `/connexion-admin/`.
-6. **Compte administrateur** — à la première visite de `/connexion-admin/` vous choisissez votre mot de passe (12 caractères minimum). Avant l'ouverture au public, passez cette connexion sur Supabase Auth avec double authentification.
-7. **Test final** — ouvrez le site sur un téléphone : barre noire arrondie en bas, bouton « Rejoindre Racha », inscription vendeur puis validation depuis l'admin.
+## Étapes (≈ 20 minutes)
+1. Envoyez le dossier `server/` sur l'hébergement (FTP, Git ou ZIP).
+2. Dans le dossier : `node server.js` (ou, sur un panneau « Node.js app » : fichier de démarrage `server.js`, version Node 22+).
+   Le serveur écoute sur le port de la variable `PORT` (3000 par défaut).
+3. Gardez-le allumé : `pm2 start server.js --name racha` puis `pm2 save && pm2 startup` (sur un VPS), ou laissez le panneau le gérer.
+4. HTTPS : placez Nginx/Caddy (ou le proxy de l'hébergeur) devant le port et transmettez l'en-tête `X-Forwarded-Proto: https`. Exemple Caddy :
+   ```
+   rasha-store.com, www.rasha-store.com {
+     reverse_proxy localhost:3000
+   }
+   ```
+5. Ouvrez `https://rasha-store.com/connexion-admin/` : à la **première visite** vous créez le compte super administrateur (e-mail + mot de passe de 12 caractères minimum). Faites-le tout de suite, avant de communiquer l'adresse.
+6. Testez : inscrivez une marque via « Rejoindre Racha », validez-la dans l'admin (« Comptes à valider »), publiez un parfum depuis `/app/`, puis commandez depuis le site avec un autre téléphone.
 
-## Important (honnêteté)
-* Tant que l'étape 5 n'est pas faite, les données restent **dans le navigateur** : un visiteur sur un autre appareil ne verrait pas les boutiques. C'est la dernière étape avant l'ouverture publique.
-* Pas de paiement en ligne : paiement en espèces au livreur. Flouci, RIB, mentions légales, WhatsApp/SMS : à brancher plus tard.
-* Offre : compte gratuit = 10 produits et 10 livraisons par mois, deux mois offerts au démarrage. Packs : Démarre 50 DT, Développe 80 DT, Domine 120 DT par mois.
+## Sauvegarde et mise à jour
+* **Sauvegarde** : copiez `data/racha.db` (et `racha.db-wal` s'il existe) chaque jour. Pour une copie propre : `sqlite3 data/racha.db ".backup sauvegarde.db"`.
+* **Mise à jour** : remplacez `server.js` et `public/`, gardez `data/`, relancez le programme.
+* Variables possibles : `PORT`, `DATA_DIR` (dossier de la base), `PUBLIC_DIR`.
+
+## Ce que fait la base SQLite
+Comptes vendeurs/livreurs (mots de passe chiffrés scrypt avec sel), comptes clients, administrateur, sessions (cookie HttpOnly), boutiques, produits (images comprimées), livreurs, partenariats, colis, notifications, déclarations de paiement d'abonnement, textes du site (CMS), journal d'actions.
+Règles appliquées **côté serveur** : un vendeur ne modifie que sa boutique ; prix, frais de livraison et contenu d'un colis ne se modifient plus après la commande ; le stock est décompté à la commande ; 10 produits et 10 livraisons par mois maximum en formule gratuite ; seuls les comptes validés par l'admin sont visibles ; une formule payante ne s'active qu'après confirmation du paiement par l'admin.
+
+## Reste à faire plus tard (honnêteté)
+* Pas de paiement en ligne : espèces au livreur. Flouci, RIB, mentions légales : à brancher.
+* WhatsApp / SMS : non envoyés (les notifications restent dans l'application).
+* Photo de la carte d'identité du livreur : non téléversée (seuls les 2 derniers chiffres sont gardés).
+* Double authentification de l'admin : à ajouter avant un fort trafic.
+* SQLite convient très bien pour démarrer (des milliers de commandes). Si le trafic explose, la migration vers PostgreSQL (`db/schema.sql`) est prévue.

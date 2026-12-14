@@ -1,17 +1,38 @@
-# Racha, APK de test
+# Racha رشّة — Mise en ligne sur rasha-store.com (Node + SQLite)
 
-Ce dossier contient l'application Racha (la même que sur le lien de démo) empaquetée pour Android avec Capacitor.
-L'APK se construit gratuitement sur GitHub, sans rien installer sur votre PC.
+Un seul programme (`server/server.js`) sert **tout** : le site, l'espace des marques et livreurs (`/app/`), l'administration (`/connexion-admin/`) et l'API. La base est **SQLite** : un seul fichier, `server/data/racha.db`, créé automatiquement. Aucune installation de base de données, aucune dépendance à télécharger.
 
-## Étapes
-1. Créez un compte sur github.com si vous n'en avez pas, puis un dépôt **privé** nommé `racha-app`.
-2. Envoyez tout le contenu de ce dossier dans le dépôt (bouton « Add file », « Upload files »). Le dossier caché `.github` doit être envoyé aussi.
-3. Ouvrez l'onglet **Actions** du dépôt. Le travail « Construire l'APK de test » démarre seul (environ 5 à 10 minutes).
-4. Quand il est vert, ouvrez-le et téléchargez **racha-apk-test** en bas de page. Décompressez le ZIP : vous obtenez `app-debug.apk`.
-5. Copiez l'APK sur le téléphone et ouvrez-le. Android demande d'autoriser l'installation depuis cette source : c'est normal pour un APK de test.
+## Prérequis
+* Un hébergement qui exécute **Node.js 22.13 ou plus récent** (VPS, ou hébergeur « Node.js app » : Hostinger, o2switch, Render, Railway, Fly.io…).
+  Un hébergement uniquement PHP/WordPress ne convient pas.
+* Votre domaine `rasha-store.com` pointé vers cet hébergement (HTTPS obligatoire).
 
-## À savoir
-- C'est un APK de **test** (mode debug), pas une version pour le Play Store. Il faudra une clé de signature pour publier.
-- Les données restent dans le téléphone (démo). Les notifications sont locales à l'appareil.
-- Il faut une connexion internet pour les polices.
-- Ce flux de construction n'a pas pu être exécuté depuis l'espace de travail de Claude (accès aux serveurs Android bloqué) : au premier essai, une erreur est possible. Envoyez-moi le message d'erreur de l'onglet Actions et je corrige.
+## Étapes (≈ 20 minutes)
+1. Envoyez le dossier `server/` sur l'hébergement (FTP, Git ou ZIP).
+2. Dans le dossier : `node server.js` (ou, sur un panneau « Node.js app » : fichier de démarrage `server.js`, version Node 22+).
+   Le serveur écoute sur le port de la variable `PORT` (3000 par défaut).
+3. Gardez-le allumé : `pm2 start server.js --name racha` puis `pm2 save && pm2 startup` (sur un VPS), ou laissez le panneau le gérer.
+4. HTTPS : placez Nginx/Caddy (ou le proxy de l'hébergeur) devant le port et transmettez l'en-tête `X-Forwarded-Proto: https`. Exemple Caddy :
+   ```
+   rasha-store.com, www.rasha-store.com {
+     reverse_proxy localhost:3000
+   }
+   ```
+5. Ouvrez `https://rasha-store.com/connexion-admin/` : à la **première visite** vous créez le compte super administrateur (e-mail + mot de passe de 12 caractères minimum). Faites-le tout de suite, avant de communiquer l'adresse.
+6. Testez : inscrivez une marque via « Rejoindre Racha », validez-la dans l'admin (« Comptes à valider »), publiez un parfum depuis `/app/`, puis commandez depuis le site avec un autre téléphone.
+
+## Sauvegarde et mise à jour
+* **Sauvegarde** : copiez `data/racha.db` (et `racha.db-wal` s'il existe) chaque jour. Pour une copie propre : `sqlite3 data/racha.db ".backup sauvegarde.db"`.
+* **Mise à jour** : remplacez `server.js` et `public/`, gardez `data/`, relancez le programme.
+* Variables possibles : `PORT`, `DATA_DIR` (dossier de la base), `PUBLIC_DIR`.
+
+## Ce que fait la base SQLite
+Comptes vendeurs/livreurs (mots de passe chiffrés scrypt avec sel), comptes clients, administrateur, sessions (cookie HttpOnly), boutiques, produits (images comprimées), livreurs, partenariats, colis, notifications, déclarations de paiement d'abonnement, textes du site (CMS), journal d'actions.
+Règles appliquées **côté serveur** : un vendeur ne modifie que sa boutique ; prix, frais de livraison et contenu d'un colis ne se modifient plus après la commande ; le stock est décompté à la commande ; 10 produits et 10 livraisons par mois maximum en formule gratuite ; seuls les comptes validés par l'admin sont visibles ; une formule payante ne s'active qu'après confirmation du paiement par l'admin.
+
+## Reste à faire plus tard (honnêteté)
+* Pas de paiement en ligne : espèces au livreur. Flouci, RIB, mentions légales : à brancher.
+* WhatsApp / SMS : non envoyés (les notifications restent dans l'application).
+* Photo de la carte d'identité du livreur : non téléversée (seuls les 2 derniers chiffres sont gardés).
+* Double authentification de l'admin : à ajouter avant un fort trafic.
+* SQLite convient très bien pour démarrer (des milliers de commandes). Si le trafic explose, la migration vers PostgreSQL (`db/schema.sql`) est prévue.

@@ -276,62 +276,59 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
 <div id="app"></div><div id="toast" role="status" style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#D9E021;font-weight:600;border-radius:99px;padding:10px 22px;display:none"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const AK='racha-app-v3',CK='racha-cms-v1',ADK='racha-admin-v1';
 const MX=(c,e,w)=>`<svg width="${w}" height="${w}" aria-hidden="true"><use href="#mx-${c}-${e}"/></svg>`;
 const TONE={menthe:'#B2DCC4',lilas:'#CFB4D5',creme:'#F5EDA2',corail:'#F49090',citron:'#D9E021'};
 const GB=(c,e,x,w=70)=>`<div class="gb">${MX(c,e,w)}<p class="say" style="--bc:${TONE[c]}">${x}</p></div>`;
-const rd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},wr=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const D=()=>{const d=rd(AK);return d&&d.v===3?d:null};
-const hpw=async(pw,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:210000,hash:'SHA-256'},k,256);return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')};
+const J=async(m,u,b)=>{try{const r=await fetch(u,{method:m,credentials:'same-origin',headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined});let j={};try{j=await r.json()}catch(e){}return{ok:r.ok,status:r.status,j}}catch(e){return{ok:false,status:0,j:{}}}};
 const money=m=>(m/1000).toFixed(3).replace('.',',')+' DT';
-let U={tab:'dash',auth:!!sessionStorage.getItem('racha-adm-s'),err:''};
+let U={tab:'dash',auth:false,setup:false,err:''},O=null,CM={};
 const toast=x=>{const e=$('#toast');e.textContent=x;e.style.display='block';setTimeout(()=>e.style.display='none',2500)};
-function loginView(){const A=rd(ADK);const first=!A;
+async function refresh(){const r=await J('GET','/api/admin/overview');if(r.status===401){U.auth=false;return}if(r.ok)O=r.j}
+function loginView(){const first=U.setup;
  return`<div class="login"><svg class="lg" viewBox="0 0 740.26 309.76" aria-label="Racha"><use href="#logo"/></svg>
  <h1 style="margin-top:20px">${first?'Créer le compte super administrateur':'Administration'}</h1>
  ${GB(U.err?'corail':'lilas',U.err?'triste':'ouverts',U.err?'Oups ! '+esc(U.err):(first?'Premier lancement : choisissez votre mot de passe.':'Bonjour ! Connectez-vous.'))}
  <form id="lf" style="margin-top:16px" novalidate><div class="fld"><label>E-mail</label><input name="em" type="email" autocomplete="username" dir="ltr"></div>
- <div class="fld"><label>Mot de passe</label><input name="pw" type="password" autocomplete="${first?'new-password':'current-password'}" dir="ltr"><span class="sm mt">${first?'12 caractères minimum, avec lettres et chiffres. Il est enregistré uniquement sous forme chiffrée (PBKDF2 salé).':''}</span></div>
+ <div class="fld"><label>Mot de passe</label><input name="pw" type="password" autocomplete="${first?'new-password':'current-password'}" dir="ltr"><span class="sm mt">${first?'12 caractères minimum, avec lettres et chiffres. Il est stocké uniquement sous forme chiffrée (scrypt) sur le serveur.':''}</span></div>
  ${first?'<div class="fld"><label>Confirmer</label><input name="pw2" type="password" autocomplete="new-password" dir="ltr"></div>':''}
- <button class="btn lime" style="width:100%">${first?'Créer et entrer':'Se connecter'}</button></form>
- <p class="sm mt" style="margin-top:14px">Contrôle côté navigateur : avant l’ouverture au public, le compte administrateur doit être migré vers Supabase Auth avec double authentification (voir CONFIG.md).</p></div>`}
-const tabs=[['dash','Tableau de bord'],['acc','Comptes à valider'],['shops','Vendeurs'],['drv','Livreurs'],['col','Livraisons'],['cms','Pages et contenu']];
-function view(){if(!U.auth)return loginView();const d=D();
- const body=({dash,acc,shops,drv,col,cms})[U.tab](d);
- return`<div class="top"><svg class="lg" viewBox="0 0 740.26 309.76" aria-label="Racha"><use href="#logo"/></svg><b>Administration</b><span class="sp"></span><a class="btn ghost sm" href="../">Voir le site</a><button class="btn sm" data-a="out">Se déconnecter</button></div>
- <div class="wrap"><div class="tabs">${tabs.map(([k,n])=>`<button class="chip" data-a="tab" data-id="${k}" aria-pressed="${U.tab===k}">${n}${k==='acc'&&d?` (${pend(d).length})`:''}</button>`).join('')}</div>${body}</div>`}
-function pend(d){const o=[];['vendeur','livreur'].forEach(r=>{const a=d.acct&&d.acct[r];if(a&&a.status==='pending')o.push(r)});return o}
-const NODATA=`<div class="card">${GB('citron','excite','Aucune donnée pour le moment : les inscriptions apparaissent ici.',80)}<p class="sm mt" style="margin-top:10px">Les comptes sont lus depuis le même domaine que le site et l’application. Une fois Supabase branché, la liste viendra de la base de données.</p></div>`;
-function dash(d){if(!d)return NODATA;const s=d.subs||[],dl=s.filter(x=>x.status==='delivered');
+ <button class="btn lime" style="width:100%">${first?'Créer et entrer':'Se connecter'}</button></form></div>`}
+const tabs=[['dash','Tableau de bord'],['acc','Comptes à valider'],['shops','Vendeurs'],['drv','Livreurs'],['col','Livraisons'],['pay','Abonnements'],['cms','Pages et contenu']];
+const pend=()=>O?O.accounts.filter(a=>a.status==='pending'):[];
+function view(){if(!U.auth)return loginView();
+ const body=({dash,acc,shops,drv,col,pay,cms})[U.tab]();
+ return`<div class="top"><svg class="lg" viewBox="0 0 740.26 309.76" aria-label="Racha"><use href="#logo"/></svg><b>Administration</b><span class="sp"></span><a class="btn ghost sm" href="/">Voir le site</a><button class="btn sm" data-a="out">Se déconnecter</button></div>
+ <div class="wrap"><div class="tabs">${tabs.map(([k,n])=>`<button class="chip" data-a="tab" data-id="${k}" aria-pressed="${U.tab===k}">${n}${k==='acc'?` (${pend().length})`:''}${k==='pay'&&O?` (${O.subpay.filter(x=>x.status==='declared').length})`:''}</button>`).join('')}</div>${body}</div>`}
+const NODATA=`<div class="card">${GB('citron','excite','Aucune donnée pour le moment : les inscriptions apparaissent ici.',80)}</div>`;
+function dash(){if(!O)return NODATA;const dl=O.subs.filter(x=>x.status==='delivered');
  const K=(n,v)=>`<div class="card"><span class="mt sm">${n}</span><b>${v}</b></div>`;
- return`<div class="kpi">${K('Vendeurs actifs',d.shops.filter(x=>x.active).length)}${K('Livreurs actifs',d.drivers.filter(x=>x.active).length)}${K('Produits publiés',d.products.filter(x=>x.pub).length)}${K('Colis',s.length)}${K('Colis livrés',dl.length)}${K('Frais Racha dus (1,750 DT/colis)',money(dl.length*1750))}</div>`}
-function acc(d){if(!d)return NODATA;const p=pend(d);if(!p.length)return`<div class="card">${GB('menthe','rire','Tout est à jour : aucune demande en attente.',80)}</div>`;
- return p.map(r=>{const a=d.acct[r],e=r==='vendeur'?d.shops.find(x=>x.id===a.shop):d.drivers.find(x=>x.id===a.driver);
- return`<div class="card"><div class="row between"><div><h3>${r==='vendeur'?'Vendeur':'Livreur'} : ${esc(e?e.name:'—')}</h3><div class="sm mt">${esc(a.name||'')} · ${esc(a.email||'')} · ${esc(a.phone||'')}${r==='vendeur'?' · formule '+esc(a.plan):''}</div></div><div class="row"><button class="btn lime sm" data-a="appr" data-id="${r}">Valider</button><button class="btn bad sm" data-a="refu" data-id="${r}">Refuser</button></div></div></div>`}).join('')}
-function shops(d){if(!d||!d.shops.length)return NODATA;return`<div class="card"><table><tr><th>Boutique</th><th>Formule</th><th>Produits</th><th>État</th><th></th></tr>${d.shops.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.plan)}</td><td>${d.products.filter(p=>p.shop===s.id).length}</td><td><span class="pill ${s.active?'ok':'no'}">${s.active?'Active':'Suspendue / en attente'}</span></td><td><button class="btn ghost sm" data-a="tg" data-k="shops" data-id="${esc(s.id)}">${s.active?'Suspendre':'Réactiver'}</button></td></tr>`).join('')}</table></div>`}
-function drv(d){if(!d||!d.drivers.length)return NODATA;return`<div class="card"><table><tr><th>Livreur</th><th>Tarif</th><th>État</th><th></th></tr>${d.drivers.map(s=>`<tr><td>${esc(s.name)}</td><td>${money((s.pickup||0)+(s.delivery||0))}</td><td><span class="pill ${s.active?'ok':'no'}">${s.active?'Actif':'Suspendu / en attente'}</span></td><td><button class="btn ghost sm" data-a="tg" data-k="drivers" data-id="${esc(s.id)}">${s.active?'Suspendre':'Réactiver'}</button></td></tr>`).join('')}</table></div>`}
-function col(d){if(!d||!(d.subs||[]).length)return NODATA;return`<div class="card"><table><tr><th>Colis</th><th>Date</th><th>Boutique</th><th>Statut</th><th>Total</th></tr>${d.subs.slice().reverse().map(s=>`<tr><td>${esc(s.id)}<br><span class="sm mt">${esc(s.order)}</span></td><td>${new Date(s.at).toLocaleDateString('fr-FR')}</td><td>${esc((d.shops.find(x=>x.id===s.shop)||{}).name||'')}</td><td>${esc(s.status)}</td><td>${money(s.items.reduce((a,x)=>a+x.price*x.qty,0)+s.fee)}</td></tr>`).join('')}</table></div>`}
+ return`<div class="kpi">${K('Vendeurs actifs',O.shops.filter(x=>x.active).length)}${K('Livreurs actifs',O.drivers.filter(x=>x.active&&!x.own).length)}${K('Produits publiés',O.products.filter(x=>x.pub).length)}${K('Clients inscrits',O.clients)}${K('Colis',O.subs.length)}${K('Colis livrés',dl.length)}${K('Frais Racha dus (1,750 DT/colis)',money(dl.length*1750))}</div>
+ <div class="card" style="margin-top:12px"><h3>Journal récent</h3><table>${O.journal.slice(0,10).map(j=>`<tr><td>${new Date(j.at).toLocaleString('fr-FR')}</td><td>${esc(j.action)}</td><td>${esc(j.detail)}</td></tr>`).join('')}</table></div>`}
+function acc(){const p=pend();if(!p.length)return`<div class="card">${GB('menthe','rire','Tout est à jour : aucune demande en attente.',80)}</div>`;
+ return p.map(a=>`<div class="card"><div class="row between"><div><h3>${a.role==='vendeur'?'Vendeur':'Livreur'} : ${esc(a.name)}</h3><div class="sm mt">${esc(a.email)} · ${esc(a.phone)} · ${new Date(a.created).toLocaleDateString('fr-FR')}</div></div><div class="row"><button class="btn lime sm" data-a="ac" data-act="approve" data-id="${a.id}">Valider</button><button class="btn bad sm" data-a="ac" data-act="refuse" data-id="${a.id}">Refuser</button></div></div></div>`).join('')}
+function list(role){if(!O)return NODATA;const rows=O.accounts.filter(a=>a.role===role);if(!rows.length)return NODATA;
+ return`<div class="card"><table><tr><th>Nom</th><th>Contact</th><th>État</th><th></th></tr>${rows.map(a=>`<tr><td>${esc(a.name)}${role==='vendeur'?`<br><span class="sm mt">formule ${esc(a.plan)} · ${O.products.filter(p=>p.shop===a.ref).length} produits</span>`:''}</td><td>${esc(a.email)}<br>${esc(a.phone)}</td><td><span class="pill ${a.status==='approved'?'ok':a.status==='pending'?'':'no'}">${({approved:'Actif',pending:'En attente',refused:'Refusé',suspended:'Suspendu'})[a.status]||a.status}</span></td><td>${a.status==='approved'?`<button class="btn ghost sm" data-a="ac" data-act="suspend" data-id="${a.id}">Suspendre</button>`:a.status==='pending'?`<button class="btn lime sm" data-a="ac" data-act="approve" data-id="${a.id}">Valider</button>`:`<button class="btn ghost sm" data-a="ac" data-act="reactivate" data-id="${a.id}">Réactiver</button>`}</td></tr>`).join('')}</table></div>`}
+const shops=()=>list('vendeur'),drv=()=>list('livreur');
+function col(){if(!O||!O.subs.length)return NODATA;return`<div class="card"><table><tr><th>Colis</th><th>Date</th><th>Boutique</th><th>Statut</th><th>Total</th></tr>${O.subs.slice().reverse().map(s=>`<tr><td>${esc(s.id)}<br><span class="sm mt">${esc(s.order)}</span></td><td>${new Date(s.at).toLocaleDateString('fr-FR')}</td><td>${esc((O.shops.find(x=>x.id===s.shop)||{}).name||'')}</td><td>${esc(s.status)}</td><td>${money(s.items.reduce((a,x)=>a+x.price*x.qty,0)+s.fee)}</td></tr>`).join('')}</table></div>`}
+function pay(){if(!O||!O.subpay.length)return`<div class="card">${GB('creme','ouverts','Aucun paiement d’abonnement déclaré pour le moment.',80)}<p class="sm mt" style="margin-top:8px">Un vendeur déclare son virement avec une référence. Vérifiez-le sur votre relevé, puis confirmez : la formule ne change qu’après votre confirmation.</p></div>`;
+ return`<div class="card"><table><tr><th>Boutique</th><th>Formule</th><th>Montant</th><th>Référence</th><th>État</th><th></th></tr>${O.subpay.map(p=>`<tr><td>${esc((O.shops.find(x=>x.id===p.shop)||{}).name||p.shop)}</td><td>${esc(p.pack)} (${p.period==='quarter'?'trimestre':'mois'})</td><td>${money(p.amount)}</td><td>${esc(p.ref)}</td><td>${esc(p.status)}</td><td>${p.status==='declared'?`<button class="btn lime sm" data-a="sp" data-act="confirm" data-id="${esc(p.id)}">Paiement reçu</button> <button class="btn bad sm" data-a="sp" data-act="reject" data-id="${esc(p.id)}">Rejeter</button>`:''}</td></tr>`).join('')}</table></div>`}
 const CMSF=[['e_t','Accueil : titre (boutique vide)','i'],['e_x','Accueil : texte d’introduction','t'],['w_t','Message d’accueil : titre','i'],['w_x','Message d’accueil : texte','t'],['jv_t','Carte vendeur : titre','i'],['jv_x','Carte vendeur : texte','t'],['jl_t','Carte livreur : titre','i'],['jl_x','Carte livreur : texte','t']];
-function cms(){const c=rd(CK)||{};const f=c.fr||{},a=c.ar||{},b=c.banner||{};
- return`<div class="card"><h2>Pages et contenu</h2><p class="mt sm">Modifiez les textes du site comme dans un CMS. Laissez vide pour garder le texte d’origine. Les changements s’affichent tout de suite sur le site.</p>
+function cms(){const f=CM.fr||{},a=CM.ar||{},b=CM.banner||{};
+ return`<div class="card"><h2>Pages et contenu</h2><p class="mt sm">Modifiez les textes du site comme dans un CMS. Laissez vide pour garder le texte d’origine.</p>
  <form id="cf"><div class="card" style="background:var(--cream)"><h3>Bandeau d’annonce</h3><label class="row"><input type="checkbox" name="bon" style="width:22px;min-height:22px" ${b.on?'checked':''}> Afficher le bandeau en haut de l’accueil</label><div class="fld"><label>Texte (français)</label><input name="bfr" value="${esc(b.fr||'')}" maxlength="140"></div><div class="fld"><label>Texte (arabe / derja)</label><input name="bar" dir="rtl" value="${esc(b.ar||'')}" maxlength="140"></div></div>
  ${CMSF.map(([k,n,ty])=>`<div class="card"><h3>${n}</h3><div class="fld"><label>Français</label>${ty==='t'?`<textarea name="f_${k}" maxlength="400">${esc(f[k]||'')}</textarea>`:`<input name="f_${k}" maxlength="120" value="${esc(f[k]||'')}">`}</div><div class="fld"><label>عربي / derja</label>${ty==='t'?`<textarea dir="rtl" name="a_${k}" maxlength="400">${esc(a[k]||'')}</textarea>`:`<input dir="rtl" name="a_${k}" maxlength="120" value="${esc(a[k]||'')}">`}</div></div>`).join('')}
  <button class="btn lime">Enregistrer et publier</button></form></div>`}
-function render(){$('#app').innerHTML=view()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
- if(a==='tab'){U.tab=id;render();return}
- if(a==='out'){sessionStorage.removeItem('racha-adm-s');U.auth=false;render();return}
- const d=D();if(!d)return;
- if(a==='appr'){const ac=d.acct[id];ac.status='approved';if(id==='vendeur'){const s=d.shops.find(x=>x.id===ac.shop);if(s)s.active=true;d.notes.unshift({id:'n'+(++d.seq),to:'shop:'+ac.shop,key:'n_acct',ref:s?s.name:'',at:Date.now(),read:false})}else{const x=d.drivers.find(y=>y.id===ac.driver);if(x)x.active=true;d.notes.unshift({id:'n'+(++d.seq),to:'driver:'+ac.driver,key:'n_acct',ref:x?x.name:'',at:Date.now(),read:false})}wr(AK,d);toast('Compte validé');render()}
- if(a==='refu'){if(!confirm('Refuser cette demande ?'))return;d.acct[id].status='none';wr(AK,d);toast('Demande refusée');render()}
- if(a==='tg'){const x=d[b.dataset.k].find(y=>y.id===id);if(x){x.active=!x.active;wr(AK,d);render()}}
+const render=()=>{if(document.activeElement&&['INPUT','TEXTAREA'].includes(document.activeElement.tagName)&&U.auth)return;$('#app').innerHTML=view()};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+ if(a==='tab'){U.tab=id;if(U.auth&&id!=='cms')await refresh();$('#app').innerHTML=view();return}
+ if(a==='out'){await J('POST','/api/admin/logout',{});U.auth=false;O=null;U.setup=false;$('#app').innerHTML=view();return}
+ if(a==='ac'){if(b.dataset.act==='refuse'&&!confirm('Refuser cette demande ?'))return;const r=await J('POST','/api/admin/account',{id:+id,action:b.dataset.act});toast(r.ok?'Fait':'Erreur');await refresh();$('#app').innerHTML=view()}
+ if(a==='sp'){const r=await J('POST','/api/admin/subpay',{id,action:b.dataset.act});toast(r.ok?'Fait':'Erreur');await refresh();$('#app').innerHTML=view()}
 });
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
- if(f.id==='lf'){const em=f.em.value.trim().toLowerCase(),pw=f.pw.value;let A=rd(ADK);
-  if(!A){if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){U.err='E-mail invalide.';render();return}if(pw.length<12||!/[a-zA-Z]/.test(pw)||!/\d/.test(pw)){U.err='Mot de passe trop court (12 caractères, lettres et chiffres).';render();return}if(pw!==f.pw2.value){U.err='Les deux mots de passe sont différents.';render();return}
-   const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');A={em,salt,h:await hpw(pw,salt)};wr(ADK,A);}
-  else if(em!==A.em||await hpw(pw,A.salt)!==A.h){U.err='Identifiants incorrects.';render();return}
-  U.err='';sessionStorage.setItem('racha-adm-s','1');U.auth=true;render();return}
- if(f.id==='cf'){const c={fr:{},ar:{},banner:{on:f.bon.checked,fr:f.bfr.value.trim(),ar:f.bar.value.trim()}};CMSF.forEach(([k])=>{c.fr[k]=f['f_'+k].value.trim();c.ar[k]=f['a_'+k].value.trim()});wr(CK,c);toast('Publié sur le site')}});
-render();
+ if(f.id==='lf'){const em=f.em.value.trim().toLowerCase(),pw=f.pw.value;
+  if(U.setup){if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){U.err='E-mail invalide.';render();return}if(pw.length<12||!/[a-zA-Z]/.test(pw)||!/\d/.test(pw)){U.err='Mot de passe trop court (12 caractères, lettres et chiffres).';render();return}if(pw!==f.pw2.value){U.err='Les deux mots de passe sont différents.';render();return}}
+  const r=await J('POST','/api/admin/login',{em,pw});if(!r.ok){U.err=r.j.error==='rate'?'Trop d’essais : réessayez dans quelques minutes.':'Identifiants incorrects.';render();return}
+  U.err='';U.auth=true;U.setup=false;await refresh();const c=await J('GET','/api/cms');CM=c.j||{};$('#app').innerHTML=view();return}
+ if(f.id==='cf'){const c={fr:{},ar:{},banner:{on:f.bon.checked,fr:f.bfr.value.trim(),ar:f.bar.value.trim()}};CMSF.forEach(([k])=>{c.fr[k]=f['f_'+k].value.trim();c.ar[k]=f['a_'+k].value.trim()});const r=await J('PUT','/api/admin/cms',c);if(r.ok){CM=c;toast('Publié sur le site')}else toast('Erreur')}});
+(async()=>{const s=await J('GET','/api/admin/status');U.setup=!!s.j.setup;U.auth=!!s.j.auth;if(U.auth){await refresh();const c=await J('GET','/api/cms');CM=c.j||{}}$('#app').innerHTML=view()})();
 </script></body></html>

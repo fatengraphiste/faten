@@ -646,7 +646,7 @@ g0:['Pour essayer : en Client, commandez un parfum.','للتجربة: كحريف
 };
 Object.assign(S,{
 login:['Connexion','الدخول'],loginsub:['Heureux de vous revoir. Entrez vos identifiants.','فرحانين نشوفوك. أدخل معطياتك.'],idl:['E-mail ou téléphone','الإيميل ولا التليفون'],signin:['Se connecter','ادخل'],
-noacct:['Pas encore de compte ?','ما عندكش حساب؟'],newacct:['Créer un compte','اعمل حساب'],loginbad:['Identifiants incorrects. Vérifiez et réessayez.','المعطيات غالطة. ثبّت وعاود.'],
+takenacct:['Cet e-mail ou ce numéro est déjà utilisé. Connectez-vous ou utilisez une autre adresse.','الإيميل ولا النمرة مستعملين قبل. ادخل ولا استعمل عنوان آخر.'],noacct:['Pas encore de compte ?','ما عندكش حساب؟'],newacct:['Créer un compte','اعمل حساب'],loginbad:['Identifiants incorrects. Vérifiez et réessayez.','المعطيات غالطة. ثبّت وعاود.'],
 demoinfo:['Vendeur : vendeur@racha.tn · Livreur : livreur@racha.tn · mot de passe : Racha2026. Dans la vraie application, le serveur vérifiera les vrais comptes.','البائع: vendeur@racha.tn · الليفرور: livreur@racha.tn · كلمة السرّ: Racha2026. في التطبيق الحقيقي السيرفر يثبّت الحسابات.'],
 logout:['Se déconnecter','اخرج'],byemsg:['À bientôt ! Vous êtes déconnecté.','للقاء قريب! خرجت.'],
 wz1:['Allez-y, dites-moi qui vous êtes !','يلّا، قلّي شكون إنت!'],wz2:['Bravo ! Comment on vous joint ?','برافو! كيفاش نكلموك؟'],wz3:['Je ferme les yeux, choisissez votre mot de passe.','نغمّض عينيّ، اختار كلمة السرّ.'],wz4:['Dernière étape, courage !','آخر مرحلة، يعطيك الصحّة!'],wzok:['Bravo, demande envoyée !','برافو، الطلب مشى!'],
@@ -696,14 +696,19 @@ function seed(){
 }
 /* mot de passe : jamais stocké en clair, seulement une empreinte salée (le serveur la remplacera) */
 const hpw=async(pw,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:120000,hash:'SHA-256'},k,256);return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')};
-const load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.v===3)return x}catch(e){}return null};
-let D=load()||seed();let ARR=null;try{const q=new URLSearchParams(location.search),j=q.get('join');if(q.get('lang')==='tn'||q.get('lang')==='fr')D.lang=q.get('lang');if(j==='vendeur'||j==='livreur'||q.has('login')){D.intro=true;D.ob=true;D.lang=D.lang||'fr';ARR=j||'login';history.replaceState(null,'',location.pathname)}}catch(e){}
+const load=()=>null;
+/* Données sur le serveur (SQLite) : la session est un cookie HttpOnly, le mot de passe n'est jamais gardé ici */
+const API=async(m,u,b)=>{try{const r=await fetch(u,{method:m,credentials:'same-origin',headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined});let j={};try{j=await r.json()}catch(e){}return{ok:r.ok,status:r.status,j}}catch(e){return{ok:false,status:0,j:{}}}};
+let LASTJ='',PUSHING=false,PT=null;
+async function pull(){const r=await API('GET','/api/state');if(r.status===401){if(D.auth){const nt=D.notif,al=D.altChan;D=seed();D.notif=nt;D.altChan=al;U=U0()}return false}if(!r.ok||!r.j.D)return false;const lg=D.lang,nt=D.notif,al=D.altChan;D=r.j.D;D.lang=D.lang||lg;D.notif=nt;D.altChan=al;LASTJ=JSON.stringify(D);return true}
+function schedulePush(){if(!D.auth)return;const j=JSON.stringify(D);if(j===LASTJ)return;clearTimeout(PT);PT=setTimeout(async()=>{PUSHING=true;const j2=JSON.stringify(D);const r=await API('PUT','/api/state',{D});PUSHING=false;if(r.ok&&r.j.D){LASTJ=j2;const keep=JSON.stringify(D);if(keep===j2){D=r.j.D;LASTJ=JSON.stringify(D)}}else if(r.status===401){D=seed();U=U0();render()}},500)}
+let D=seed();try{const l=localStorage.getItem('racha-lang');if(l)D.lang=l;D.notif=localStorage.getItem('racha-notif')||'unset';D.altChan=localStorage.getItem('racha-alt')==='1'}catch(e){}let ARR=null;try{const q=new URLSearchParams(location.search),j=q.get('join');if(q.get('lang')==='tn'||q.get('lang')==='fr')D.lang=q.get('lang');if(j==='vendeur'||j==='livreur'||q.has('login')){D.intro=true;D.ob=true;D.lang=D.lang||'fr';ARR=j||'login';history.replaceState(null,'',location.pathname)}}catch(e){}
 D.subpay=D.subpay||[];D.chat=D.chat||[];if(D.role==='client')D.role=null;
 const U0=()=>({tab:{client:'home',vendeur:'board',livreur:'board'},shop:null,driver:null,pid:null,sid:null,filter:{q:'',cat:'all',fam:'',shop:'',brand:'',conc:'',zone:'',max:'',sort:'new',stock:false},pick:{},sheet:false,askReset:false,err:'',pf:null,del:null,img:0,notifResult:false,open:false});
 let U=U0(),RO=false;
 try{const x=JSON.parse(sessionStorage.getItem(UIKEY));if(x)U=Object.assign(U,x,{sheet:false,err:'',pf:null,del:null})}catch(e){}
 if(ARR&&!D.auth){if(ARR==='login'){U.signup=false;D.role=null}else{U.signup=true;D.role=ARR}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('quota')}try{const{pf,...u}=U;sessionStorage.setItem(UIKEY,JSON.stringify(u))}catch(e){}};
+const save=()=>{try{localStorage.setItem('racha-lang',D.lang||'fr');localStorage.setItem('racha-notif',D.notif||'unset');localStorage.setItem('racha-alt',D.altChan?'1':'0')}catch(e){}schedulePush();try{const{pf,...u}=U;sessionStorage.setItem(UIKEY,JSON.stringify(u))}catch(e){}};
 
 const $=id=>document.getElementById(id);
 const L=()=>D.lang==='tn'?1:0;
@@ -1025,7 +1030,7 @@ document.addEventListener('click',async e=>{
  if(a==='intro'){D.intro=true;D.ob=true;D.lang=D.lang||'fr';U.signup=true;D.role=null}
  if(a==='signup'){U.signup=true;D.role=null}
  if(a==='tologin'){U.signup=false;D.role=null}
- if(a==='logout'){D.auth=false;D.role=null;U.signup=false;U.bye=true;U.sheet=false}
+ if(a==='logout'){API('POST','/api/logout');const lg=D.lang,nt=D.notif,al=D.altChan;D=seed();D.lang=lg;D.notif=nt;D.altChan=al;LASTJ='';U=U0();U.bye=true}
  if(a==='slide'){U.slide=(U.slide||0)+1;if(U.slide>2){D.ob=true;U.slide=0}}
  if(a==='slideback')U.slide=Math.max(0,(U.slide||0)-1);
  if(a==='lang'){D.lang=id;if(!D.intro)U.sp=true}
@@ -1043,7 +1048,7 @@ document.addEventListener('click',async e=>{
   if(a==='paydecl'){D.subpay.unshift({id:nid('sp'),shop:U.shop,pack:id,period:perSel(),amount:planPrice(id,perSel()),ref:U.ref,mode:'virement',status:'declared',at:Date.now()});U.ref=null;toast('pay_declared_t')}
  if(a==='approve'){const ac=D.acct[r];ac.status='approved';if(r==='vendeur'){shop(ac.shop).active=true;U.shop=ac.shop;U.tab.vendeur='products';U.pf=blankPF();note('shop:'+ac.shop,'n_acct',shop(ac.shop).name)}else{const d=drv(ac.driver);d.active=true;U.driver=ac.driver;U.tab.livreur='profile';note('driver:'+ac.driver,'n_acct',d.name)}}
  if(a==='sheet'){U.sheet=!U.sheet;U.askReset=false}
- if(a==='refresh'){const x=load();if(x)D=x}
+ if(a==='refresh'){pull().then(()=>render());return}
  if(a==='askreset')U.askReset=true;
  if(a==='reset'){const keep={lang:D.lang,notif:D.notif,intro:true,ob:true};D=Object.assign(seed(),keep);U=U0();U.sheet=false}
  if(a==='noop')return;
@@ -1115,22 +1120,17 @@ document.addEventListener('submit',e=>{
   const fail=()=>formErr(f,'loginbad'),go=role=>{setMood('ok');f.querySelector('button.btn').disabled=true;
    setTimeout(()=>{D.auth=true;D.role=role;U.signup=false;render();scrollTo(0,0);toast('welcomeback')},1000)};
   if(!id||!pw)return fail();
-  const role=['vendeur','livreur'].find(r=>{const a=D.acct[r];return a.status!=='none'&&a.h&&(a.email===id||a.phone===id)});
-  if(!role)return fail();
-  hpw(pw,D.acct[role].salt).then(h=>h===D.acct[role].h?go(role):fail(),fail);return}
+  API('POST','/api/login',{id,pw}).then(async r=>{if(!r.ok)return fail();if(await pull())go(D.role);else fail()},fail);return}
  if(k==='chat'){const x=f.elements.m.value.trim();if(!x)return;D.chat.push({id:nid('m'),k:chatKey(),from:'user',text:x.slice(0,500),at:Date.now()});render();const th=$('thread');if(th)th.scrollTop=th.scrollHeight;const inp=document.querySelector('.chatform input');if(inp)inp.focus();return}
  if(k==='acct'){if(+f.dataset.step<4){wzGo(f,+f.dataset.step+1);return}const r=D.role,ph=val('phone').replace(/\s/g,'');
   if(!val('name')||(r==='vendeur'&&!val('mgr'))||!/^\d{8}$/.test(ph)||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val('email'))||!f.elements.terms.checked){formErr(f,'acctbad');return}
   const pw=f.elements.pw.value;if(pw.length<8||!/[a-zA-Z]/.test(pw)||!/\d/.test(pw)){formErr(f,'pwbad');return}
   let cin='',idf=null;if(r==='livreur'){cin=val('cin').replace(/\s/g,'');if(!/^\d{8}$/.test(cin)){formErr(f,'cinbad');return}idf=f.elements.idphoto.files[0];if(!idf||!/^image\//.test(idf.type)||idf.size>8*1024*1024){formErr(f,'idphotobad');return}if(![...f.querySelectorAll('[name=rule]')].every(x=>x.checked)){formErr(f,'rulesbad');return}}
   f.elements.pw.value='';
-  const ac=D.acct[r],em=val('email').toLowerCase(),salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-  hpw(pw,salt).then(h=>{
-  if(r==='vendeur'){const id=nid('s');D.shops.push({id,name:val('name'),gov:Number(val('gov')),plan:'gratuit',period:'month',trial:Date.now(),active:false,about:'',phone:ph,email:val('email'),manager:val('mgr')});ac.shop=id;U.shop=id;
-   const dm=(f.querySelector('[name=deliv]:checked')||{}).value,pk=(f.querySelector('[name=pickdrv]:checked')||{}).value;if(dm==='self')setSelf(id,true);else if(pk){D.partners.push({id:nid('a'),shop:id,driver:pk,status:'pending',from:'shop'});note('driver:'+pk,'n_partner',val('name'))}}
-  else{const id=nid('d');D.drivers.push({id,name:val('name'),zones:[Number(val('gov'))],pickup:0,delivery:0,available:true,days:2,phone:ph,email:val('email'),active:false,ready:false,commit:false,cin:'••••••'+cin.slice(-2),cinOk:true,idPhoto:{size:idf.size,at:Date.now()}});ac.driver=id;U.driver=id;
-   [...f.querySelectorAll('[name=pickshop]:checked')].forEach(x=>{D.partners.push({id:nid('a'),shop:x.value,driver:id,status:'pending',from:'driver'});note('shop:'+x.value,'n_partner',val('name'))})}
-  ac.email=em;ac.phone=ph;ac.salt=salt;ac.h=h;ac.status='pending';D.auth=true;U.signup=false;render();scrollTo(0,0)},()=>formErr(f,'acctbad'));return}
+  const em=val('email').toLowerCase(),ent={name:val('name'),gov:Number(val('gov')),manager:r==='vendeur'?val('mgr'):'',cin:cin,self:r==='vendeur'&&((f.querySelector('[name=deliv]:checked')||{}).value==='self')},
+   reqs=r==='vendeur'?[(f.querySelector('[name=pickdrv]:checked')||{}).value].filter(Boolean):[...f.querySelectorAll('[name=pickshop]:checked')].map(x=>x.value);
+  API('POST','/api/signup',{role:r,email:em,phone:ph,pw,entity:ent,requests:reqs}).then(async x=>{if(!x.ok){formErr(f,x.j.error==='pwbad'?'pwbad':x.j.error==='taken'?'takenacct':'acctbad');return}
+   if(await pull()){U.signup=false;render();scrollTo(0,0)}else formErr(f,'acctbad')});return}
  if(k==='checkout'){const b=D.buyer;if(!b.name.trim()||!/^\d{8}$/.test(b.phone.replace(/\s/g,''))||!b.address.trim()){U.err='fill';render();return}
   if(!D.cart.length||D.cart.some(c=>{const p=prod(c.pid);return!p||!p.pub||c.qty>p.stock})){U.err='stockchanged';render();return}
   const groups=[...new Set(D.cart.map(c=>prod(c.pid).shop))].map(id=>{const ops=options(id,b.gov);return{id,d:ops.find(x=>x.id===U.pick[id])||ops[0]}});
@@ -1154,8 +1154,8 @@ document.addEventListener('submit',e=>{
   if(!val('dname')||(ph&&!/^\d{8}$/.test(ph))||val('pickup')===''||val('delivery')===''||!(a>=0)||!(b>=0)||!Number.isInteger(days)||days<1||!zones.length||!f.elements.commit.checked){formErr(f,'profbad');return}
   d.name=val('dname');d.phone=ph;d.days=days;d.pickup=a;d.delivery=b;d.available=f.elements.available.checked;d.zones=zones;d.commit=true;d.ready=true;toast('saved');render()}
 });
-addEventListener('storage',e=>{if(e.key!==KEY)return;const x=load();if(!x)return;D=x;if(!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render()});
-render();
+setInterval(async()=>{if(!D.auth||PUSHING||document.hidden||['INPUT','SELECT','TEXTAREA'].includes((document.activeElement||{}).tagName)||JSON.stringify(D)!==LASTJ)return;const ok=await pull();if(ok)render()},15000);
+pull().then(()=>{if(D.auth){ARR=null}else if(ARR){if(ARR==='login'){U.signup=false;D.role=null}else{U.signup=true;D.role=ARR}}}).finally(()=>render());
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>

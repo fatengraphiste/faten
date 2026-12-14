@@ -399,34 +399,15 @@ const TONE={menthe:'#B2DCC4',lilas:'#CFB4D5',creme:'#F5EDA2',corail:'#F49090',ci
 const SAY=(txt,c='citron')=>`<p class="say" style="--bc:${TONE[c]}">${txt}</p>`;
 const GB=(c,e,txt,w=84,cls='')=>`<div class="gb ${cls}">${MX(c,e,w)}${SAY(txt,c)}</div>`;
 
-/* ============ COUCHE DONNÉES : une seule porte d'entrée ============
-   Aujourd'hui : données du navigateur (même domaine que /app). Quand Supabase sera branché
-   (voir database/CONFIG.md), seules ces fonctions changent : le reste du site ne bouge pas. */
-const AK='racha-app-v3',SK='racha-site-v1',CK='racha-cms-v1';
-const PLANS={gratuit:{regions:null,orders:10},essence:{regions:[0,1,2,3,4],orders:50},sillage:{regions:null,orders:200},signature:{regions:null,orders:600}};
-const Store={
- read(){try{const x=JSON.parse(localStorage.getItem(AK));return x&&x.v===3?x:null}catch(e){return null}},
- write(D){try{localStorage.setItem(AK,JSON.stringify(D));return true}catch(e){return false}},
- shops(){const D=this.read();return D?D.shops.filter(s=>s.active):[]},
- products(){const D=this.read();if(!D)return[];const ok=new Set(D.shops.filter(s=>s.active).map(s=>s.id));return D.products.filter(p=>p.pub&&ok.has(p.shop))},
- prod(id){return this.products().find(p=>p.id===id)},shop(id){return this.shops().find(s=>s.id===id)},
- month(D,id){const m=new Date().toISOString().slice(0,7);return D.subs.filter(s=>s.shop===id&&!['cancelled','refused'].includes(s.status)&&new Date(s.at).toISOString().slice(0,7)===m).length},
- options(sid,g){const D=this.read();if(!D)return[];const sh=D.shops.find(s=>s.id===sid);if(!sh||!sh.active)return[];const pl=PLANS[sh.plan]||PLANS.gratuit;if(pl.regions&&!pl.regions.includes(+g))return[];if(this.month(D,sid)>=pl.orders)return[];
-  return D.partners.filter(a=>a.shop===sid&&a.status==='accepted').map(a=>D.drivers.find(d=>d.id===a.driver)).filter(d=>d&&d.active&&d.ready&&d.available&&d.zones.includes(+g))},
- order(buyer,groups){const D=this.read();if(!D)return null;const nid=p=>p+(++D.seq),oid=nid('CMD-'),made=[];
-  for(const g of groups){const lines=[];for(const c of g.lines){const p=D.products.find(x=>x.id===c.pid);if(!p||!p.pub||c.qty>p.stock)return{err:'stock'};}
-   for(const c of g.lines){const p=D.products.find(x=>x.id===c.pid);p.stock-=c.qty;lines.push({pid:p.id,name:p.name,qty:c.qty,price:p.price})}
-   const d=D.drivers.find(x=>x.id===g.driver);if(!d)return{err:'drv'};
-   const s={id:nid('COL-'),order:oid,at:Date.now(),shop:g.shop,items:lines,driver:d.id,fee:d.pickup+d.delivery,status:'new',mission:null,settle:null,invoiced:null,buyer:{name:buyer.name,phone:buyer.phone,gov:+buyer.gov,address:buyer.address,cid:buyer.cid||null}};
-   D.subs.push(s);made.push(s);D.notes.unshift({id:nid('n'),to:'shop:'+g.shop,key:'n_order',ref:s.id,at:Date.now(),read:false})}
-  return this.write(D)?{oid,made}:{err:'save'}},
- myOrders(f){const D=this.read();if(!D)return[];return D.subs.filter(f).sort((a,b)=>b.at-a.at)},
- clientTaken(email,phone){const D=this.read();if(!D)return false;return['vendeur','livreur'].some(r=>{const a=D.acct[r];return a&&a.status!=='none'&&((email&&a.email===email)||(phone&&a.phone===phone))})}
-};
-/* état du site (panier, comptes clients) */
-let S0=(()=>{try{return Object.assign({cart:[],clients:[],sess:null,seen:false,buyer:{name:'',phone:'',gov:0,address:''}},JSON.parse(localStorage.getItem(SK))||{})}catch(e){return{cart:[],clients:[],sess:null,seen:false,buyer:{name:'',phone:'',gov:0,address:''}}}})();
+/* ============ DONNÉES : tout passe par le serveur (SQLite) ============ */
+const SK='racha-site-v2';
+const J=async(m,u,b)=>{try{const r=await fetch(u,{method:m,credentials:'same-origin',headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined});let j={};try{j=await r.json()}catch(e){}return{ok:r.ok,j}}catch(e){return{ok:false,j:{}}}};
+let CAT={shops:[],products:[]},ME={me:null,orders:[]},CMS0={};
+const Store={shops:()=>CAT.shops,products:()=>CAT.products,prod:id=>CAT.products.find(p=>p.id===id),shop:id=>CAT.shops.find(s=>s.id===id),
+ options(sid,g){const s=this.shop(sid);if(!s||s.full)return[];if(s.regions&&!s.regions.includes(+g))return[];return s.drivers.filter(d=>d.zones.includes(+g))}};
+async function loadAll(){const [c,m,k]=await Promise.all([J('GET','/api/catalog'),J('GET','/api/client/me'),J('GET','/api/cms')]);if(c.ok&&c.j.shops)CAT=c.j;if(m.ok)ME=m.j.me?m.j:{me:null,orders:[]};if(k.ok)CMS0=k.j||{};return c.ok}
+let S0=(()=>{try{return Object.assign({cart:[],firstDismiss:false,buyer:{name:'',phone:'',gov:0,address:''}},JSON.parse(localStorage.getItem(SK))||{})}catch(e){return{cart:[],buyer:{name:'',phone:'',gov:0,address:''}}}})();
 const saveS=()=>{try{localStorage.setItem(SK,JSON.stringify(S0))}catch(e){}};
-const hpw=async(pw,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:120000,hash:'SHA-256'},k,256);return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')};
 
 /* ============ TEXTES ============ */
 let LANG=localStorage.getItem('racha-shop-lang')||'fr';const L=()=>LANG==='tn'?1:0;
@@ -484,7 +465,6 @@ const S={
 };
 const t=k=>{const v=S[k];return v?v[L()]:k};
 /* contenu modifiable depuis le super admin (Pages et contenu) */
-const CMS0=(()=>{try{return JSON.parse(localStorage.getItem(CK))||{}}catch(e){return{}}})();
 const X=k=>{const o=(CMS0[LANG==='tn'?'ar':'fr']||{})[k];return o&&String(o).trim()?esc(o):esc(t(k))};
 const money=m=>(m/1000).toLocaleString('fr-FR',{minimumFractionDigits:3,maximumFractionDigits:3}).replace(/ | /g,' ').replace('.',',')+' DT';
 const FAMN={floral:['Floral','زهري'],ambre:['Ambré','عنبري'],boise:['Boisé','خشبي'],frais:['Frais','منعش'],gourmand:['Gourmand','حلو'],oud:['Oud','عود']};
@@ -559,11 +539,11 @@ function panier(){const G=cartGroups();if(!G.length)return`<div class="w"><div c
  const tot=G.reduce((a,g)=>a+g.sub,0);
  return`<div class="w"><h1 style="margin-top:22px">${t('cart_t')}</h1><div class="cart"><div>${G.map(g=>`<div class="parcel"><h3>${t('parcel')} ${esc(g.sh?g.sh.name:'')}</h3>${g.lines.map(({p,qty})=>`<div class="line"><div class="th" style="background:${bg(p)}">${img(p)}</div><div><b>${esc(p.name)}</b><div class="sm mt">${money(p.price)} × ${qty}</div><span class="qty" style="margin-top:4px"><button data-a="cq" data-id="${esc(p.id)}" data-d="-1" aria-label="−">−</button><span>${qty}</span><button data-a="cq" data-id="${esc(p.id)}" data-d="1" aria-label="+">+</button></span></div><div style="text-align:end"><b>${money(p.price*qty)}</b><br><button class="sm" style="border:0;background:none;color:var(--bad);text-decoration:underline" data-a="crm" data-id="${esc(p.id)}">${t('rm')}</button></div></div>`).join('')}</div>`).join('')}</div>
  <aside class="sum"><h3>${t('co_t')}</h3><div class="r"><span>${t('sub')}</span><b>${money(tot)}</b></div><div class="r mt"><span>${t('dfee')}</span><span>—</span></div><p class="sm mt">${t('co_x')}</p><a class="btn lime wide" href="#/commande">${t('order')}</a></aside></div></div>`}
-function commande(){const G=cartGroups();if(!G.length)return panier();const b=S0.buyer,cl=S0.clients.find(c=>c.id===S0.sess);
+function commande(){const G=cartGroups();if(!G.length)return panier();const b=S0.buyer,cl=ME.me;
  if(cl&&!b.name){b.name=cl.name;b.phone=cl.phone}
  const gi=+b.gov||0;let total=0;
- const blocks=G.map(g=>{const ops=Store.options(g.sid,gi),pick=ops.find(d=>d.id===(U.pick||{})[g.sid])||ops[0];const fee=pick?pick.pickup+pick.delivery:0;total+=g.sub+fee;
-  return`<div class="parcel"><h3>${t('parcel')} ${esc(g.sh?g.sh.name:'')}</h3>${g.lines.map(({p,qty})=>`<div class="row between sm"><span>${qty} × ${esc(p.name)}</span><b>${money(p.price*qty)}</b></div>`).join('')}${ops.length?`<div class="fld" style="margin-top:10px"><label>${t('dfee')}</label><select data-a2="pick" data-sid="${esc(g.sid)}">${ops.map(d=>`<option value="${esc(d.id)}" ${pick&&pick.id===d.id?'selected':''}>${esc(d.name)} · ${money(d.pickup+d.delivery)}</option>`).join('')}</select></div>`:`<p class="err" style="margin-top:8px">${GB('corail','triste',esc(t('oups')),44)}<span>${t('nodeliv')}</span></p>`}</div>`}).join('');
+ const blocks=G.map(g=>{const ops=Store.options(g.sid,gi),pick=ops.find(d=>d.id===(U.pick||{})[g.sid])||ops[0];const fee=pick?pick.fee:0;total+=g.sub+fee;
+  return`<div class="parcel"><h3>${t('parcel')} ${esc(g.sh?g.sh.name:'')}</h3>${g.lines.map(({p,qty})=>`<div class="row between sm"><span>${qty} × ${esc(p.name)}</span><b>${money(p.price*qty)}</b></div>`).join('')}${ops.length?`<div class="fld" style="margin-top:10px"><label>${t('dfee')}</label><select data-a2="pick" data-sid="${esc(g.sid)}">${ops.map(d=>`<option value="${esc(d.id)}" ${pick&&pick.id===d.id?'selected':''}>${esc(d.name)} · ${money(d.fee)}</option>`).join('')}</select></div>`:`<p class="err" style="margin-top:8px">${GB('corail','triste',esc(t('oups')),44)}<span>${t('nodeliv')}</span></p>`}</div>`}).join('');
  const blocked=G.some(g=>!Store.options(g.sid,gi).length);
  return`<div class="w"><a class="chip" href="#/panier" style="margin-top:18px">${I('back',16)} ${t('cart')}</a><h1 style="margin-top:14px">${t('co_t')}</h1><div class="cart"><form data-form="order" class="stack" novalidate><p class="mt" style="margin:0">${t('co_x')}</p>
  <div class="f2"><div class="fld"><label for="o-n">${t('name')}</label><input id="o-n" name="name" value="${esc(b.name)}" maxlength="60" autocomplete="name"></div><div class="fld"><label for="o-p">${t('phone')}</label><input id="o-p" name="phone" value="${esc(b.phone)}" inputmode="numeric" dir="ltr" maxlength="12" autocomplete="tel"></div></div>
@@ -571,17 +551,17 @@ function commande(){const G=cartGroups();if(!G.length)return panier();const b=S0
  <div class="fld"><label for="o-a">${t('addr')}</label><textarea id="o-a" name="address" rows="3" maxlength="200">${esc(b.address)}</textarea></div>
  ${blocks}<p class="err" role="alert" data-err hidden></p><button class="btn lime wide" ${blocked?'disabled':''}>${I('check',18)} ${t('order')} · ${money(total)}</button></form>
  <aside class="sum"><div class="gb">${MX('citron','rire',70)}${SAY(t('s1'),'citron')}</div><p class="sm mt" style="margin-top:10px">${t('s1x')}</p><div class="r tot"><span>${t('tot')}</span><b>${money(total)}</b></div></aside></div></div>`}
-function recu(oid){const o=Store.myOrders(s=>s.order===oid);if(!o.length)return suivi();const cl=S0.sess;
- return`<div class="w"><div class="empty">${GB('citron','rire',t('ok_t'),130,'c')}<h1>${t('ok_t')}</h1><p>${t('ok_x')} <b dir="ltr">${esc(oid)}</b></p><p class="mt" style="max-width:520px">${t('ok_y')}</p>${o.map(s=>`<div class="tile" style="min-width:min(420px,100%);text-align:start"><b>${esc(Store.shop(s.shop)?Store.shop(s.shop).name:'')}</b><span class="sm mt">${t('st_'+s.status)}</span><span>${money(s.items.reduce((a,x)=>a+x.price*x.qty,0)+s.fee)}</span></div>`).join('')}${cl?'':`<div class="note">${t('ok_acc')} <a href="#/compte">${t('ac_up')}</a></div>`}<div class="ctas c"><a class="btn lime" href="#/suivi">${t('tr_t')}</a><a class="btn ghost" href="#/parfums">${t('cart_go')}</a></div></div></div>`}
+function recu(oid){const o=U.last&&U.last.oid===oid?U.last:null;if(!o)return suivi();
+ return`<div class="w"><div class="empty">${GB('citron','rire',t('ok_t'),130,'c')}<h1>${t('ok_t')}</h1><p>${t('ok_x')} <b dir="ltr">${esc(oid)}</b></p><p class="mt" style="max-width:520px">${t('ok_y')}</p>${ME.me?'':`<div class="note">${t('ok_acc')} <a href="#/compte">${t('ac_up')}</a></div>`}<div class="ctas c"><a class="btn lime" href="#/suivi">${t('tr_t')}</a><a class="btn ghost" href="#/parfums">${t('cart_go')}</a></div></div></div>`}
 const ST=['new','accepted','ready','delivered'];
-function orderCard(s){const sh=Store.shop(s.shop);const idx=Math.max(0,ST.indexOf(s.status));const bad=['refused','cancelled','failed'].includes(s.status);
- return`<div class="tile"><div class="row between"><b dir="ltr">${esc(s.id)}</b><span class="sm mt">${new Date(s.at).toLocaleDateString(L()?'ar-TN':'fr-TN')}</span></div><div>${esc(sh?sh.name:'')} · ${money(s.items.reduce((a,x)=>a+x.price*x.qty,0)+s.fee)}</div>${bad?`<div class="gb">${MX('corail','triste',40)}${SAY(t('st_'+s.status),'corail')}</div>`:ST.map((k,i)=>`<div class="tl ${i<=idx?'on':''}"><i></i><span>${t('st_'+k)}</span></div>`).join('')}</div>`}
-function suivi(){const cl=S0.clients.find(c=>c.id===S0.sess);let list=[];if(cl)list=Store.myOrders(s=>s.buyer&&(s.buyer.cid===cl.id||s.buyer.phone===cl.phone));
- if(U.track)list=Store.myOrders(s=>(s.order===U.track.n||s.id===U.track.n)&&s.buyer.phone===U.track.p);
+function orderCard(s){const idx=Math.max(0,ST.indexOf(s.status));const bad=['refused','cancelled','failed'].includes(s.status);
+ return`<div class="tile"><div class="row between"><b dir="ltr">${esc(s.id)}</b><span class="sm mt">${new Date(s.at).toLocaleDateString(L()?'ar-TN':'fr-TN')}</span></div><div>${esc(s.shop)} · ${money(s.total)}</div>${bad?`<div class="gb">${MX('corail','triste',40)}${SAY(t('st_'+s.status),'corail')}</div>`:ST.map((k,i)=>`<div class="tl ${i<=idx?'on':''}"><i></i><span>${t('st_'+k)}</span></div>`).join('')}</div>`}
+function suivi(){let list=ME.me?ME.orders:[];
+ if(U.track)list=U.track.res||[];
  return`<div class="w"><h1 style="margin-top:22px">${t('tr_t')}</h1><form data-form="track" class="f2" style="align-items:end;margin:12px 0"><div class="fld"><label>${t('tr_n')}</label><input name="n" dir="ltr" placeholder="CMD-101" value="${esc(U.track?U.track.n:'')}"></div><div class="fld"><label>${t('phone')}</label><input name="p" dir="ltr" inputmode="numeric" value="${esc(U.track?U.track.p:'')}"></div><button class="btn lime">${t('tr_go')}</button></form>
  ${list.length?`<div class="cards3">${list.map(orderCard).join('')}</div>`:`<div class="empty">${GB('creme','ouverts',U.track?t('oups'):t('go'),90,'c')}<p class="mt">${U.track?t('tr_no'):t('tr_x')}</p></div>`}</div>`}
-function compte(){const cl=S0.clients.find(c=>c.id===S0.sess);
- if(cl){const os=Store.myOrders(s=>s.buyer&&(s.buyer.cid===cl.id||s.buyer.phone===cl.phone));return`<div class="w"><div class="gb" style="margin-top:22px">${MX('lilas','rire',84)}${SAY(t('hello')+' '+esc(cl.name)+' !','lilas')}</div><div class="ctas"><button class="btn ghost" data-a="logout">${t('logout')}</button></div><h2 style="margin-top:22px">${t('myord')}</h2>${os.length?`<div class="cards3">${os.map(orderCard).join('')}</div>`:`<p class="mt">${t('noord')}</p>`}</div>`}
+function compte(){const cl=ME.me;
+ if(cl){const os=ME.orders;return`<div class="w"><div class="gb" style="margin-top:22px">${MX('lilas','rire',84)}${SAY(t('hello')+' '+esc(cl.name)+' !','lilas')}</div><div class="ctas"><button class="btn ghost" data-a="logout">${t('logout')}</button></div><h2 style="margin-top:22px">${t('myord')}</h2>${os.length?`<div class="cards3">${os.map(orderCard).join('')}</div>`:`<p class="mt">${t('noord')}</p>`}</div>`}
  const up=U.mode==='up';return`<div class="w" style="max-width:520px"><h1 style="margin-top:22px">${t('acct')}</h1><p class="mt">${t('ac_x')}</p><div class="tabs"><button class="chip" data-a="mode" data-id="in" aria-pressed="${!up}">${t('ac_in')}</button><button class="chip" data-a="mode" data-id="up" aria-pressed="${up}">${t('ac_up')}</button></div>
  <div class="gb" style="margin-bottom:12px">${MX('lilas','ouverts',70,'live')}${SAY(up?t('go'):t('go'),'lilas')}</div>
  <form data-form="${up?'cup':'cin'}" class="stack" novalidate>${up?`<div class="fld"><label>${t('name')}</label><input name="name" maxlength="60" autocomplete="name"></div><div class="fld"><label>${t('phone')}</label><input name="phone" inputmode="numeric" dir="ltr" maxlength="12" autocomplete="tel"></div><div class="fld"><label>${t('email')}</label><input name="email" type="email" dir="ltr" autocomplete="email"></div>`:`<div class="fld"><label>${t('idl')}</label><input name="id" dir="ltr" autocomplete="username"></div>`}
@@ -596,7 +576,7 @@ function render(){clearInterval(H3.t);const h=location.hash.replace(/^#\/?/,''),
  const fn=ROUTES[r]||home;$('#v').innerHTML=fn(a?decodeURIComponent(a):undefined);
  document.title='Racha رشّة – '+(r?t(({parfums:'perf',marques:'brands',marque:'brands',produit:'perf',panier:'cart',commande:'cart',ok:'cart',suivi:'track',compte:'acct',rejoindre:'join',comment:'how'})[r]||'home'):'Parfums des marques tunisiennes');
  chrome(r);if(r==='')hero();}
-function chrome(r){const cl=S0.clients.find(c=>c.id===S0.sess);
+function chrome(r){const cl=ME.me;
  $('#mnav').innerHTML=[['','home'],['parfums','perf'],['marques','brands'],['comment','how']].map(([k,n])=>`<a href="#/${k}" class="${r===k||(k==='parfums'&&r==='produit')||(k==='marques'&&r==='marque')?'on':''}">${t(n)}</a>`).join('')+`<a class="join ${r==='rejoindre'?'on':''}" href="#/rejoindre">${t('join')}</a>`;
  $('#cartb').innerHTML=I('bag',20)+(cartN()?`<b>${cartN()}</b>`:'');$('#acc').innerHTML=I('user',20);$('#acc').setAttribute('aria-label',cl?cl.name:t('acct'));
  $$('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
@@ -630,7 +610,7 @@ document.addEventListener('click',async e=>{const m=e.target.closest('svg.mas');
  if(a==='cq'){const c=S0.cart.find(x=>x.pid===id),p=Store.prod(id);if(c&&p){c.qty=Math.max(1,Math.min(p.stock,c.qty+ +b.dataset.d));saveS();render()}return}
  if(a==='crm'){S0.cart=S0.cart.filter(x=>x.pid!==id);saveS();render();return}
  if(a==='mode'){U.mode=id;render();return}
- if(a==='logout'){S0.sess=null;saveS();render();return}
+ if(a==='logout'){J('POST','/api/client/logout',{}).then(()=>{ME={me:null,orders:[]};render()});return}
 });
 document.addEventListener('input',e=>{if(e.target.dataset.a2==='fq'){U.f=Object.assign({},U.f,{q:e.target.value});clearTimeout(U.qt);U.qt=setTimeout(()=>{const pos=e.target.selectionStart;render();const i=$('#fq');if(i){i.focus();i.setSelectionRange(pos,pos)}},250)}});
 document.addEventListener('change',e=>{const a=e.target.dataset.a2;if(a==='ff'){U.f=Object.assign({},U.f,{fam:e.target.value});render()}
@@ -641,25 +621,24 @@ document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,sele
 document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('input,textarea,select'))document.body.classList.remove('typing')},60));
 const ferr=(f,k)=>{const p=f.querySelector('[data-err]');p.innerHTML=MX('corail','triste',40)+`<span class="say" style="--bc:#F49090">${t('oups')} ${t(k)}</span>`;p.hidden=false;p.scrollIntoView({block:'center'})};
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,k=f.dataset.form,v=n=>(f.elements[n]?f.elements[n].value:'').trim();
+ const E={bad:'bad',stock:'stockbad',nodeliv:'nodeliv',rate:'bad',pwbad:'pwbad',taken:'taken',takenpro:'takenpro',loginbad:'loginbad'};
  if(k==='order'){keepForm();const b=S0.buyer,ph=v('phone').replace(/\s/g,'');if(!v('name')||!/^\d{8}$/.test(ph)||!v('address')){ferr(f,'bad');return}b.phone=ph;
   const G=cartGroups(),groups=[];for(const g of G){const ops=Store.options(g.sid,b.gov),d=ops.find(x=>x.id===U.pick[g.sid])||ops[0];if(!d){ferr(f,'nodeliv');return}groups.push({shop:g.sid,driver:d.id,lines:g.lines.map(x=>({pid:x.p.id,qty:x.qty}))})}
-  const r=Store.order({name:v('name'),phone:ph,gov:b.gov,address:v('address'),cid:S0.sess},groups);if(!r||r.err){ferr(f,'stockbad');return}
-  S0.cart=[];saveS();location.hash='#/ok/'+encodeURIComponent(r.oid);return}
- if(k==='track'){U.track={n:v('n'),p:v('p').replace(/\s/g,'')};render();return}
+  const r=await J('POST','/api/orders',{buyer:{name:v('name'),phone:ph,gov:b.gov,address:v('address')},groups});if(!r.ok){ferr(f,E[r.j.error]||'stockbad');if(r.j.error==='stock')loadAll();return}
+  U.last={oid:r.j.oid};S0.cart=[];saveS();loadAll();location.hash='#/ok/'+encodeURIComponent(r.j.oid);return}
+ if(k==='track'){const n=v('n'),p=v('p').replace(/\s/g,'');const r=await J('POST','/api/track',{n,p});U.track={n,p,res:r.ok?r.j.orders:[]};render();return}
  if(k==='cup'){const ph=v('phone').replace(/\s/g,''),em=v('email').toLowerCase(),pw=f.elements.pw.value;
   if(!v('name')||!/^\d{8}$/.test(ph)||(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))){ferr(f,'bad');return}
   if(pw.length<8||!/[a-zA-Z]/.test(pw)||!/\d/.test(pw)){ferr(f,'pwbad');return}
-  if(Store.clientTaken(em,ph)){ferr(f,'takenpro');return}
-  if(S0.clients.some(c=>c.phone===ph||(em&&c.email===em))){ferr(f,'taken');return}
-  const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''),h=await hpw(pw,salt),c={id:'c'+Date.now().toString(36),name:v('name'),phone:ph,email:em,salt,h,at:Date.now()};
-  S0.clients.push(c);S0.sess=c.id;saveS();render();return}
- if(k==='cin'){const id=v('id').toLowerCase().replace(/\s/g,''),pw=f.elements.pw.value,c=S0.clients.find(x=>x.phone===id||(x.email&&x.email===id));
-  if(!c||!pw){ferr(f,'loginbad');return}const h=await hpw(pw,c.salt);if(h!==c.h){ferr(f,'loginbad');return}S0.sess=c.id;saveS();render();return}
+  const r=await J('POST','/api/client/signup',{name:v('name'),phone:ph,email:em,pw});if(!r.ok){ferr(f,E[r.j.error]||'bad');return}
+  await loadAll();render();return}
+ if(k==='cin'){const id=v('id'),pw=f.elements.pw.value;if(!id||!pw){ferr(f,'loginbad');return}
+  const r=await J('POST','/api/client/login',{id,pw});if(!r.ok){ferr(f,E[r.j.error]||'loginbad');return}await loadAll();render();return}
 });
 addEventListener('hashchange',()=>{scrollTo(0,0);render()});
-addEventListener('storage',e=>{if(e.key===AK||e.key===CK){if(!document.body.classList.contains('typing'))render()}});
+setInterval(async()=>{if(document.hidden||document.body.classList.contains('typing'))return;const a=JSON.stringify(CAT);await loadAll();if(JSON.stringify(CAT)!==a)render()},30000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mod').classList.remove('open')});
-render();
+loadAll().finally(()=>render());
 </script>
 </body>
 </html>
