@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><style>.m1{fill:#521c34}.m2{fill:#9acd8c}.m3{fill:#d9e021}.m4{fill:#b2dcc4}.m5{fill:#fff}.m6{fill:#fbc8a8}.m7{fill:#f49090}.m8{fill:#fbc3b6}.m9{fill:#b48ebe}.m10{fill:#c6c61e}.m11{fill:#ff7bac}.m12{fill:#f5eda2}.m13{fill:#cfb4d5}.m14{fill:#f1768c}.lgp{fill:currentColor}.lgw{fill:#F5F4F0}</style><defs><symbol id="mx-menthe-triste" viewBox="0.00 0 150.7 150.71"><g>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 890 1220" width="890" height="1220" font-family="Poppins,Arial,sans-serif">
+<style>.m1{fill:#521c34}.m2{fill:#9acd8c}.m3{fill:#d9e021}.m4{fill:#b2dcc4}.m5{fill:#fff}.m6{fill:#fbc8a8}.m7{fill:#f49090}.m8{fill:#fbc3b6}.m9{fill:#b48ebe}.m10{fill:#c6c61e}.m11{fill:#ff7bac}.m12{fill:#f5eda2}.m13{fill:#cfb4d5}.m14{fill:#f1768c}.lgp{fill:currentColor}.lgw{fill:#F5F4F0}</style>
+<defs><symbol id="mx-menthe-triste" viewBox="0.00 0 150.7 150.71"><g>
       <circle class="m4" cx="75.35" cy="75.35" r="75.35" />
       <path class="m4" d="M61.42,94.49c-6.62-.12-22.6.46-35.09,10.53-7.26,5.85-9.01,11.4-9.45,12.96-1.6,5.71-.98,12.84,1.35,13.5,2.76.77,5.37-8.25,12.42-14.85,5.55-5.19,15.2-10.1,33.2-9.18l-2.43-12.96Z" />
       <path class="m4" d="M87.2,95.32c3.37-.37,24.14-2.35,36.82,10.53,1.86,1.89,7.35,7.47,8.37,15.93.47,3.9.16,9.92-2,10.53-2.81.79-5.64-8.51-12.42-14.85-5.55-5.19-15.2-10.1-33.2-9.18l2.43-12.96Z" />
@@ -249,4 +251,38 @@
       <path class="lgp" d="M395.89,163.21c-.2,0-.29-.1-.29-.29s.1-.29.29-.29c1.41,0,3.11-2.46,5.1-7.39l9.04-22.94c.23-.59.35-1.17.35-1.76,0-.67-.16-1.43-.47-2.29l-1.82-4.58c-.35-.78-.9-1.17-1.64-1.17-.2,0-.29-.07-.29-.21s.1-.21.29-.21h14.55c.43,0,.76.06,1,.18.23.12.43.37.59.76l12.91,32.21c1.99,4.93,3.7,7.39,5.1,7.39.2,0,.29.1.29.29s-.1.29-.29.29c-.51-.04-1.51-.06-2.99-.06h-14.96l-1.94.06c-1.17,0-2.35.04-3.52.12-.16,0-.28-.03-.38-.09-.1-.06-.15-.13-.15-.21,0-.2.18-.29.53-.29,1.13-.04,2.11-.45,2.93-1.23.82-.78,1.23-1.86,1.23-3.23,0-1.02-.22-2.03-.65-3.05l-1.29-3.29c-.23-.51-.57-.76-1-.76l-.47.12c-2.27.9-4.77,1.64-7.51,2.23-2.74.59-5.36.94-7.86,1.06-.51,0-.82.16-.94.47l-.59,1.58c-.23.63-.35,1.25-.35,1.88,0,1.25.49,2.26,1.47,3.02.98.76,2.11,1.16,3.4,1.2.39,0,.59.1.59.29,0,.08-.06.15-.18.21s-.25.09-.41.09c-1.25-.08-2.52-.12-3.81-.12l-2.11-.06h-.76c-1.49,0-2.48.02-2.99.06ZM410.56,152.91c2.7-.57,5.08-1.32,7.16-2.26.63-.27.86-.65.7-1.11l-7.33-18.36-8.8,22.24c0,.08-.02.18-.06.29,0,.16.16.23.47.23,2.54-.12,5.16-.46,7.86-1.03Z"/>
     
     <rect class="lgp" x="386.13" y="2.36" width="75.87" height="75.87" rx="37.94" ry="37.94"/>
-    <path class="lgw" d="M433.73,24.58c2.58,1.89,4.24,4.76,5,8.58.76,3.83.45,7.44-.91,10.85-2.05,3.64-5,5.38-8.86,5.23-3.86-.15-6.48-2.16-7.84-6.02-.99,1.89-2.46,3.52-4.43,4.89-1.97,1.36-4.7,2.05-8.18,2.05s-5.65-1.25-6.93-3.75c-.68-1.29-1.06-2.73-1.14-4.32-.15-4.09.87-7.88,3.07-11.36-.61,2.88-.68,5.08-.23,6.59.45,1.52,1.17,2.52,2.16,3.01.98.49,1.93.74,2.84.74,2.88,0,5.13-.45,6.76-1.36,1.63-.91,2.82-2.08,3.58-3.52.76-1.44,1.25-2.96,1.48-4.55l3.3,1.36c-.15,3.26-.57,5.95-1.25,8.07h15.57c-3.34-3.56-6.74-6.36-10.23-8.41l6.25-8.07Z"/></symbol></defs></svg>
+    <path class="lgw" d="M433.73,24.58c2.58,1.89,4.24,4.76,5,8.58.76,3.83.45,7.44-.91,10.85-2.05,3.64-5,5.38-8.86,5.23-3.86-.15-6.48-2.16-7.84-6.02-.99,1.89-2.46,3.52-4.43,4.89-1.97,1.36-4.7,2.05-8.18,2.05s-5.65-1.25-6.93-3.75c-.68-1.29-1.06-2.73-1.14-4.32-.15-4.09.87-7.88,3.07-11.36-.61,2.88-.68,5.08-.23,6.59.45,1.52,1.17,2.52,2.16,3.01.98.49,1.93.74,2.84.74,2.88,0,5.13-.45,6.76-1.36,1.63-.91,2.82-2.08,3.58-3.52.76-1.44,1.25-2.96,1.48-4.55l3.3,1.36c-.15,3.26-.57,5.95-1.25,8.07h15.57c-3.34-3.56-6.74-6.36-10.23-8.41l6.25-8.07Z"/></symbol></defs>
+<rect width="890" height="1220" fill="#F5F4F0"/>
+<text x="20" y="34" font-size="16" font-weight="600" fill="#121212">Logo Racha (symbole #logo) — Mascottes : #mx-couleur-expression</text>
+<g color="#121212"><use href="#logo" x="20" y="50" width="300" height="126"/></g>
+<text x="20" y="224" font-size="13" fill="#5A5A5A">menthe</text>
+<use href="#mx-menthe-triste" x="20" y="230" width="150" height="150"/><text x="95" y="398" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-menthe-triste</text>
+<use href="#mx-menthe-ouverts" x="190" y="230" width="150" height="150"/><text x="265" y="398" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-menthe-ouverts</text>
+<use href="#mx-menthe-fermes" x="360" y="230" width="150" height="150"/><text x="435" y="398" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-menthe-fermes</text>
+<use href="#mx-menthe-rire" x="530" y="230" width="150" height="150"/><text x="605" y="398" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-menthe-rire</text>
+<use href="#mx-menthe-excite" x="700" y="230" width="150" height="150"/><text x="775" y="398" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-menthe-excite</text>
+<text x="20" y="414" font-size="13" fill="#5A5A5A">lilas</text>
+<use href="#mx-lilas-triste" x="20" y="420" width="150" height="150"/><text x="95" y="588" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-lilas-triste</text>
+<use href="#mx-lilas-ouverts" x="190" y="420" width="150" height="150"/><text x="265" y="588" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-lilas-ouverts</text>
+<use href="#mx-lilas-fermes" x="360" y="420" width="150" height="150"/><text x="435" y="588" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-lilas-fermes</text>
+<use href="#mx-lilas-rire" x="530" y="420" width="150" height="150"/><text x="605" y="588" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-lilas-rire</text>
+<use href="#mx-lilas-excite" x="700" y="420" width="150" height="150"/><text x="775" y="588" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-lilas-excite</text>
+<text x="20" y="604" font-size="13" fill="#5A5A5A">creme</text>
+<use href="#mx-creme-triste" x="20" y="610" width="150" height="150"/><text x="95" y="778" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-creme-triste</text>
+<use href="#mx-creme-ouverts" x="190" y="610" width="150" height="150"/><text x="265" y="778" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-creme-ouverts</text>
+<use href="#mx-creme-fermes" x="360" y="610" width="150" height="150"/><text x="435" y="778" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-creme-fermes</text>
+<use href="#mx-creme-rire" x="530" y="610" width="150" height="150"/><text x="605" y="778" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-creme-rire</text>
+<use href="#mx-creme-excite" x="700" y="610" width="150" height="150"/><text x="775" y="778" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-creme-excite</text>
+<text x="20" y="794" font-size="13" fill="#5A5A5A">corail</text>
+<use href="#mx-corail-triste" x="20" y="800" width="150" height="150"/><text x="95" y="968" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-corail-triste</text>
+<use href="#mx-corail-ouverts" x="190" y="800" width="150" height="150"/><text x="265" y="968" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-corail-ouverts</text>
+<use href="#mx-corail-fermes" x="360" y="800" width="150" height="150"/><text x="435" y="968" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-corail-fermes</text>
+<use href="#mx-corail-rire" x="530" y="800" width="150" height="150"/><text x="605" y="968" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-corail-rire</text>
+<use href="#mx-corail-excite" x="700" y="800" width="150" height="150"/><text x="775" y="968" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-corail-excite</text>
+<text x="20" y="984" font-size="13" fill="#5A5A5A">citron</text>
+<use href="#mx-citron-triste" x="20" y="990" width="150" height="150"/><text x="95" y="1158" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-citron-triste</text>
+<use href="#mx-citron-ouverts" x="190" y="990" width="150" height="150"/><text x="265" y="1158" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-citron-ouverts</text>
+<use href="#mx-citron-fermes" x="360" y="990" width="150" height="150"/><text x="435" y="1158" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-citron-fermes</text>
+<use href="#mx-citron-rire" x="530" y="990" width="150" height="150"/><text x="605" y="1158" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-citron-rire</text>
+<use href="#mx-citron-excite" x="700" y="990" width="150" height="150"/><text x="775" y="1158" font-size="12" text-anchor="middle" fill="#5A5A5A">mx-citron-excite</text>
+</svg>
