@@ -1,0 +1,553 @@
+<?php
+/* Racha رشّة — API en PHP + SQLite pour hébergement mutualisé (OVH, etc.).
+   Même comportement que server/server.js. Aucune dépendance : PHP 7.4+ avec PDO SQLite. */
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+mb_internal_encoding('UTF-8');
+
+const TRIAL_DAYS = 60;
+$PLANS = [
+  'gratuit'   => ['prod' => 10,  'orders' => 10,  'regions' => null],
+  'essence'   => ['prod' => 15,  'orders' => 50,  'regions' => [0, 1, 2, 3, 4]],
+  'sillage'   => ['prod' => 40,  'orders' => 200, 'regions' => null],
+  'signature' => ['prod' => 100, 'orders' => 600, 'regions' => null],
+];
+
+/* ---------- réponse / sécurité ---------- */
+function secHeaders() {
+  header('X-Content-Type-Options: nosniff');
+  header('Referrer-Policy: strict-origin-when-cross-origin');
+  header('X-Frame-Options: DENY');
+  header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'");
+}
+function J($v) { return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR); }
+function send($code, $obj) {
+  http_response_code($code);
+  header('Content-Type: application/json; charset=utf-8');
+  header('Cache-Control: no-store');
+  secHeaders();
+  echo J($obj);
+  exit;
+}
+function isHttps() {
+  return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || stripos($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '', 'https') !== false;
+}
+function clientIp() {
+  $x = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '';
+  if ($x !== '') { $p = array_map('trim', explode(',', $x)); return substr(end($p), 0, 60); }
+  return substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 60);
+}
+
+/* ---------- base de données ---------- */
+$DATA = getenv('RACHA_DATA') ?: dirname(__DIR__) . '/racha-data';
+if (!is_dir($DATA) && !@mkdir($DATA, 0700, true)) {
+  $DATA = __DIR__ . '/data';
+  @mkdir($DATA, 0700, true);
+}
+if (strpos(realpath($DATA) ?: $DATA, realpath(__DIR__) ?: __DIR__) === 0 && !is_file($DATA . '/.htaccess')) {
+  @file_put_contents($DATA . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
+  @file_put_contents($DATA . '/index.html', '');
+}
+try {
+  $db = new PDO('sqlite:' . $DATA . '/racha.db');
+  $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+  $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+  $db->exec('PRAGMA busy_timeout=8000');
+  if ((int)$db->query('PRAGMA user_version')->fetchColumn() < 1) {
+    $db->exec("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT NOT NULL CHECK(role IN('vendeur','livreur')),
+  email TEXT NOT NULL UNIQUE, phone TEXT NOT NULL UNIQUE, name TEXT, salt TEXT NOT NULL DEFAULT '', hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending', ref TEXT, plan TEXT DEFAULT 'gratuit', period TEXT DEFAULT 'month', extra TEXT NOT NULL DEFAULT '{}', created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT NOT NULL UNIQUE, email TEXT UNIQUE, salt TEXT NOT NULL DEFAULT '', hash TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS admins(id INTEGER PRIMARY KEY, email TEXT NOT NULL, salt TEXT NOT NULL DEFAULT '', hash TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, kind TEXT NOT NULL, uid INTEGER NOT NULL, exp INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS contenu_site(cle TEXT NOT NULL, langue TEXT NOT NULL, valeur TEXT NOT NULL DEFAULT '', PRIMARY KEY(cle, langue));
+CREATE TABLE IF NOT EXISTS journal(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, who TEXT, action TEXT, detail TEXT);
+CREATE TABLE IF NOT EXISTS rl(k TEXT NOT NULL, t INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS rl_k ON rl(k);
+PRAGMA user_version=1;");
+  }
+} catch (Throwable $e) {
+  error_log('racha db: ' . $e->getMessage());
+  send(500, ['error' => 'db']);
+}
+function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
+function row($sql, $p = []) { $r = q($sql, $p)->fetch(); return $r === false ? null : $r; }
+function rows($sql, $p = []) { return q($sql, $p)->fetchAll(); }
+function nowms() { return (int)floor(microtime(true) * 1000); }
+
+/* ---------- état partagé G (boutiques, produits, livreurs, colis…) ---------- */
+function emptyG() { return ['seq' => 100, 'shops' => [], 'products' => [], 'drivers' => [], 'partners' => [], 'subs' => [], 'notes' => [], 'subpay' => []]; }
+function loadG() { $r = row('SELECT v FROM kv WHERE k=?', ['G']); $g = $r ? json_decode($r['v'], true) : null; return is_array($g) ? array_merge(emptyG(), $g) : emptyG(); }
+function saveG() { global $G; q('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', ['G', J($G)]); }
+/* exécute $fn avec G chargé sous verrou d'écriture, puis enregistre */
+function withG($fn) {
+  global $db, $G;
+  $db->exec('BEGIN IMMEDIATE');
+  try { $G = loadG(); $r = $fn(); saveG(); $db->exec('COMMIT'); return $r; }
+  catch (Throwable $e) { if ($db->inTransaction()) $db->exec('ROLLBACK'); throw $e; }
+}
+function logj($who, $action, $detail = '') { q('INSERT INTO journal(at,who,action,detail) VALUES(?,?,?,?)', [nowms(), $who, $action, mb_substr((string)$detail, 0, 300)]); }
+function nid($p) { global $G; $G['seq']++; return $p . $G['seq']; }
+
+/* ---------- utilitaires ---------- */
+function str($v, $n = 120) { if ($v === null) return ''; if (is_bool($v)) $v = $v ? 'true' : 'false'; elseif (is_array($v)) $v = ''; else $v = (string)$v; return mb_substr($v, 0, $n); }
+function num($v, $d = 0) { if (is_bool($v)) return (int)$v; return (is_int($v) || is_float($v) || (is_string($v) && is_numeric($v))) ? $v + 0 : $d; }
+function rnd0($x) { return (int)floor($x + 0.5); }
+function g($a, $k, $d = null) { return (is_array($a) && array_key_exists($k, $a)) ? $a[$k] : $d; }
+function okPw($p, $min = 8) { return is_string($p) && mb_strlen($p) >= $min && mb_strlen($p) <= 200 && preg_match('/[a-zA-Z]/', $p) && preg_match('/\d/', $p); }
+function okEmail($e) { return is_string($e) && strlen($e) < 120 && preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]{2,}\z/', $e); }
+function okPhone($p) { return is_string($p) && preg_match('/^\d{8}\z/', $p); }
+function okImg($u) {
+  if (!is_string($u) || strlen($u) >= 900000) return false;
+  if (!preg_match('#^data:image/(png|jpe?g|webp|svg\+xml);base64,#', $u, $m)) return false;
+  $rest = substr($u, strlen($m[0]));
+  return $rest !== '' && strspn($rest, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=') === strlen($rest);
+}
+function monthOf($t) { return gmdate('Y-m', (int)floor($t / 1000)); }
+function pwPrep($pw) { return base64_encode(hash('sha256', (string)$pw, true)); }
+function hashPw($pw) { return password_hash(pwPrep($pw), PASSWORD_DEFAULT); }
+function verifyPw($pw, $h) { return is_string($h) && password_verify(pwPrep($pw), $h); }
+function rate($key, $max = 8, $win = 900000) {
+  $n = nowms();
+  q('DELETE FROM rl WHERE t<?', [$n - 3600000 * 2]);
+  $c = (int)q('SELECT COUNT(*) FROM rl WHERE k=? AND t>?', [$key, $n - $win])->fetchColumn();
+  if ($c >= $max) return false;
+  q('INSERT INTO rl(k,t) VALUES(?,?)', [$key, $n]);
+  return true;
+}
+function cname($kind) { return $kind === 'adm' ? 'racha_adm' : ($kind === 'cli' ? 'racha_cli' : 'racha_s'); }
+function setCk($name, $val, $exp) { setcookie($name, $val, ['expires' => $exp, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => isHttps()]); }
+function newSession($kind, $uid) {
+  $tok = bin2hex(random_bytes(32));
+  q('DELETE FROM sessions WHERE exp<?', [nowms()]);
+  q('INSERT INTO sessions VALUES(?,?,?,?)', [hash('sha256', $tok), $kind, $uid, nowms() + 14 * 86400000]);
+  setCk(cname($kind), $tok, time() + 14 * 86400);
+}
+function who($kind) {
+  $tok = $_COOKIE[cname($kind)] ?? '';
+  if (!is_string($tok) || $tok === '') return null;
+  $s = row('SELECT * FROM sessions WHERE th=? AND kind=? AND exp>?', [hash('sha256', $tok), $kind, nowms()]);
+  return $s ? ['s' => $s, 'tok' => $tok] : null;
+}
+function endSession($kind) {
+  $w = who($kind); if ($w) q('DELETE FROM sessions WHERE th=?', [$w['s']['th']]);
+  setCk(cname($kind), '', time() - 3600);
+}
+function body() {
+  $raw = file_get_contents('php://input');
+  if (strlen($raw) > 8000000) send(413, ['error' => 'big']);
+  if ($raw === '' || $raw === false) return [];
+  $j = json_decode($raw, true);
+  if (!is_array($j)) send(400, ['error' => 'json']);
+  return $j;
+}
+function idx(&$arr, $key, $val) { foreach ($arr as $i => $e) if (isset($e[$key]) && $e[$key] === $val) return $i; return -1; }
+function inList($arr, $v) { return in_array($v, $arr, true); }
+
+/* ---------- vues ---------- */
+function pubDriver($d) { $o = []; foreach (['id', 'name', 'zones', 'pickup', 'delivery', 'available', 'days', 'active', 'ready', 'own'] as $k) $o[$k] = $d[$k] ?? null; return $o; }
+function pubShop($s) { return ['id' => $s['id'], 'name' => $s['name'], 'gov' => $s['gov'] ?? 0, 'plan' => $s['plan'] ?? 'gratuit', 'active' => $s['active'] ?? false, 'about' => $s['about'] ?? '', 'logo' => $s['logo'] ?? null]; }
+function ownerIds($a) {
+  global $G;
+  if ($a['role'] === 'vendeur') { $ds = []; foreach ($G['drivers'] as $d) if (($d['own'] ?? null) === $a['ref']) $ds[] = $d['id']; return ['shop' => $a['ref'], 'drivers' => $ds]; }
+  return ['shop' => null, 'drivers' => [$a['ref']]];
+}
+function viewFor($a) {
+  global $G;
+  $x = json_decode($a['extra'] ?: '{}', true) ?: [];
+  $o = ownerIds($a);
+  $mine = function ($s) use ($o) { return ($o['shop'] && ($s['shop'] ?? null) === $o['shop']) || inList($o['drivers'], $s['driver'] ?? null); };
+  $shopsV = [];
+  foreach ($G['shops'] as $s) if (!empty($s['active']) || $s['id'] === $o['shop']) $shopsV[] = $s['id'] === $o['shop'] ? $s : pubShop($s);
+  $drvV = [];
+  foreach ($G['drivers'] as $d) if (!empty($d['active']) || inList($o['drivers'], $d['id'])) $drvV[] = inList($o['drivers'], $d['id']) ? $d : pubDriver($d);
+  $acct = ['vendeur' => ['status' => 'none', 'plan' => 'gratuit', 'period' => 'month', 'shop' => null], 'livreur' => ['status' => 'none', 'driver' => null]];
+  $acct[$a['role']] = $a['role'] === 'vendeur'
+    ? ['status' => $a['status'], 'plan' => $a['plan'], 'period' => $a['period'], 'shop' => $a['ref'], 'email' => $a['email'], 'phone' => $a['phone']]
+    : ['status' => $a['status'], 'driver' => $a['ref'], 'email' => $a['email'], 'phone' => $a['phone']];
+  $products = array_values(array_filter($G['products'], function ($p) use ($o) { return ($p['shop'] ?? null) === $o['shop']; }));
+  $partners = array_values(array_filter($G['partners'], function ($p) use ($o) { return ($p['shop'] ?? null) === $o['shop'] || inList($o['drivers'], $p['driver'] ?? null); }));
+  $subs = array_values(array_filter($G['subs'], $mine));
+  $notes = array_values(array_filter($G['notes'], function ($n) use ($o) {
+    if ($o['shop'] && ($n['to'] ?? '') === 'shop:' . $o['shop']) return true;
+    foreach ($o['drivers'] as $d) if (($n['to'] ?? '') === 'driver:' . $d) return true;
+    return false;
+  }));
+  $subpay = array_values(array_filter($G['subpay'], function ($p) use ($o) { return ($p['shop'] ?? null) === $o['shop']; }));
+  return [
+    'v' => 3, 'role' => $a['role'], 'auth' => true, 'intro' => true, 'ob' => true, 'lang' => $x['lang'] ?? 'fr', 'theme' => $x['theme'] ?? 'light', 'acct' => $acct,
+    'shops' => $shopsV, 'drivers' => $drvV, 'products' => $products, 'partners' => $partners,
+    'subs' => $subs, 'invoices' => $x['invoices'] ?? [], 'chat' => $x['chat'] ?? [], 'notes' => $notes,
+    'subpay' => $subpay, 'cart' => [], 'fav' => $x['fav'] ?? [], 'buyer' => ['name' => '', 'phone' => '', 'gov' => 0, 'address' => ''],
+    'seq' => (int)$a['id'] * 1000000 + (int)($x['seq'] ?? 0),
+  ];
+}
+function cl($arr, $n = 2000) {
+  if (!is_array($arr)) return [];
+  $out = [];
+  foreach (array_slice(array_values($arr), 0, $n) as $e) if (is_array($e) && isset($e['id']) && is_string($e['id']) && strlen($e['id']) < 40) $out[] = $e;
+  return $out;
+}
+function zonesOf($z) {
+  $o = [];
+  if (is_array($z)) foreach ($z as $v) { $n = num($v, -1); if ($n >= 0 && $n < 24) $o[] = $n; }
+  return $o;
+}
+function mergeFrom($a, $D) {
+  global $G, $PLANS, $db;
+  if (!is_array($D)) return;
+  $o = ownerIds($a);
+  $x = json_decode($a['extra'] ?: '{}', true) ?: [];
+  $l = g($D, 'lang'); if ($l === 'fr' || $l === 'tn') $x['lang'] = $l;
+  $t = g($D, 'theme'); if ($t === 'dark' || $t === 'light') $x['theme'] = $t;
+  if (is_array(g($D, 'chat'))) $x['chat'] = array_slice(array_values($D['chat']), -200);
+  if (is_array(g($D, 'invoices'))) $x['invoices'] = array_slice(array_values($D['invoices']), -300);
+  { $base = (int)$a['id'] * 1000000; $v = rnd0(num(g($D, 'seq'))) - $base; if ($v > ($x['seq'] ?? 0) && $v < 900000) $x['seq'] = $v; }
+  if (is_array(g($D, 'fav'))) $x['fav'] = array_slice(array_values($D['fav']), 0, 200);
+  q('UPDATE accounts SET extra=? WHERE id=?', [J($x), $a['id']]);
+
+  if ($a['role'] === 'vendeur' && $o['shop'] && $a['status'] === 'approved') {
+    $si = idx($G['shops'], 'id', $o['shop']);
+    $ds = null; foreach (cl(g($D, 'shops')) as $s) if ($s['id'] === $o['shop']) { $ds = $s; break; }
+    if ($si >= 0 && $ds) {
+      $sh = &$G['shops'][$si];
+      foreach (['name', 'about', 'phone', 'email', 'manager', 'logo', 'self', 'period'] as $k) if (array_key_exists($k, $ds)) {
+        if ($k === 'logo') { if (okImg($ds[$k])) $sh[$k] = $ds[$k]; }
+        else $sh[$k] = is_bool($ds[$k]) ? $ds[$k] : str($ds[$k], 300);
+      }
+      if (array_key_exists('gov', $ds)) $sh['gov'] = num($ds['gov']);
+      unset($sh);
+    }
+    $plan = $PLANS[$G['shops'][$si]['plan'] ?? 'gratuit'] ?? $PLANS['gratuit'];
+    $quota = $plan['prod'];
+    $incoming = array_slice(array_values(array_filter(cl(g($D, 'products')), function ($p) use ($o) { return ($p['shop'] ?? null) === $o['shop']; })), 0, $quota);
+    $keep = []; foreach ($incoming as $p) $keep[$p['id']] = true;
+    $G['products'] = array_values(array_filter($G['products'], function ($p) use ($o, $keep) { return ($p['shop'] ?? null) !== $o['shop'] || isset($keep[$p['id']]); }));
+    foreach ($incoming as $p) {
+      $ci = idx($G['products'], 'id', $p['id']);
+      if ($ci >= 0 && ($G['products'][$ci]['shop'] ?? null) !== $o['shop']) continue; /* id déjà pris par une autre boutique */
+      $cur = $ci >= 0 ? $G['products'][$ci] : null;
+      $imgs = [];
+      foreach ((is_array(g($p, 'imgs')) ? $p['imgs'] : []) as $im) if (okImg($im)) $imgs[] = $im;
+      $n = [
+        'id' => $p['id'], 'shop' => $o['shop'], 'name' => str(g($p, 'name'), 80), 'brand' => str(g($p, 'brand'), 60),
+        'cat' => inList(['femme', 'homme', 'unisexe', 'coffret'], g($p, 'cat')) ? $p['cat'] : 'unisexe', 'fam' => str(g($p, 'fam'), 30),
+        'price' => max(0, rnd0(num(g($p, 'price')))), 'ml' => num(g($p, 'ml'), 50), 'conc' => str(g($p, 'conc'), 30),
+        'top' => str(g($p, 'top'), 80), 'heart' => str(g($p, 'heart'), 80), 'base' => str(g($p, 'base'), 80), 'desc' => str(g($p, 'desc'), 600),
+        'pub' => !empty($p['pub']), 'isNew' => !empty($p['isNew']), 'old' => !empty($p['old']) ? rnd0(num($p['old'])) : 0,
+        'tone' => str(g($p, 'tone'), 12), 'shape' => (int)fmod((float)num(g($p, 'shape')), 8),
+        'prep' => max(1, min(240, num(g($p, 'prep'), 24))), 'commit' => !empty($p['commit']),
+        'imgs' => array_slice($imgs, 0, 4), 'rv' => $cur ? ($cur['rv'] ?? 0) : 0,
+      ];
+      $n['stock'] = ($cur && num(g($p, 'rv')) != ($cur['rv'] ?? 0)) ? $cur['stock'] : max(0, rnd0(num(g($p, 'stock'))));
+      if ($cur) $G['products'][$ci] = array_merge($cur, $n); else $G['products'][] = $n;
+    }
+    /* livreur propre à la boutique */
+    foreach (cl(g($D, 'drivers')) as $d) {
+      if (($d['own'] ?? null) !== $o['shop']) continue;
+      $di = idx($G['drivers'], 'id', $d['id']);
+      if ($di >= 0 && ($G['drivers'][$di]['own'] ?? null) !== $o['shop']) continue;
+      $n = ['id' => $d['id'], 'own' => $o['shop'], 'name' => str(g($d, 'name'), 80), 'zones' => zonesOf(g($d, 'zones')),
+        'pickup' => max(0, rnd0(num(g($d, 'pickup')))), 'delivery' => max(0, rnd0(num(g($d, 'delivery')))), 'available' => !empty($d['available']),
+        'days' => num(g($d, 'days'), 1), 'phone' => str(g($d, 'phone'), 12), 'email' => str(g($d, 'email'), 120), 'active' => true,
+        'ready' => !empty($d['ready']), 'commit' => !empty($d['commit']), 'cinOk' => true];
+      if ($di >= 0) $G['drivers'][$di] = array_merge($G['drivers'][$di], $n); else $G['drivers'][] = $n;
+    }
+  }
+  if ($a['role'] === 'livreur' && $a['status'] === 'approved') {
+    $ci = idx($G['drivers'], 'id', $a['ref']);
+    $d = null; foreach (cl(g($D, 'drivers')) as $z) if ($z['id'] === $a['ref']) { $d = $z; break; }
+    if ($ci >= 0 && $d) {
+      $cur = &$G['drivers'][$ci];
+      foreach (['name', 'phone', 'email'] as $k) if (array_key_exists($k, $d)) $cur[$k] = str($d[$k], 120);
+      if (is_array(g($d, 'zones'))) $cur['zones'] = zonesOf($d['zones']);
+      foreach (['pickup', 'delivery'] as $k) if (array_key_exists($k, $d)) $cur[$k] = max(0, rnd0(num($d[$k])));
+      foreach (['available', 'ready', 'commit'] as $k) if (array_key_exists($k, $d)) $cur[$k] = !empty($d[$k]);
+      if (array_key_exists('days', $d)) $cur['days'] = num($d['days'], 2);
+      unset($cur);
+    }
+  }
+  $od = $o['drivers'];
+  if ($o['shop']) foreach ($G['drivers'] as $d) if (($d['own'] ?? null) === $o['shop']) $od[] = $d['id'];
+  /* partenariats concernant ce compte */
+  foreach (cl(g($D, 'partners')) as $p) {
+    $involves = ($o['shop'] && ($p['shop'] ?? null) === $o['shop']) || inList($od, $p['driver'] ?? null);
+    if (!$involves) continue;
+    if (idx($G['shops'], 'id', $p['shop'] ?? '') < 0 || idx($G['drivers'], 'id', $p['driver'] ?? '') < 0) continue;
+    $pi = idx($G['partners'], 'id', $p['id']);
+    $n = ['id' => $p['id'], 'shop' => $p['shop'], 'driver' => $p['driver'], 'status' => inList(['pending', 'accepted', 'refused', 'ended'], g($p, 'status')) ? $p['status'] : 'pending', 'from' => g($p, 'from') === 'driver' ? 'driver' : 'shop'];
+    if ($pi >= 0) { if ($G['partners'][$pi]['shop'] === $n['shop'] && $G['partners'][$pi]['driver'] === $n['driver']) $G['partners'][$pi] = array_merge($G['partners'][$pi], $n); }
+    else $G['partners'][] = $n;
+  }
+  /* colis : statuts et suivi, jamais le contenu */
+  $ALLOWED = ['mission', 'settle', 'invoiced', 'reason', 'ready', 'pickedAt', 'deliveredAt', 'note', 'proof', 'refusals', 'at2'];
+  foreach (cl(g($D, 'subs')) as $s) {
+    $ci = idx($G['subs'], 'id', $s['id']); if ($ci < 0) continue;
+    $cur = &$G['subs'][$ci];
+    if (!(($o['shop'] && ($cur['shop'] ?? null) === $o['shop']) || inList($od, $cur['driver'] ?? null))) { unset($cur); continue; }
+    foreach ($s as $k => $v) if (inList($ALLOWED, (string)$k)) $cur[$k] = $v;
+    if (is_string(g($s, 'status')) && inList(['new', 'accepted', 'refused', 'ready', 'delivered', 'failed', 'cancelled'], $s['status'])) $cur['status'] = $s['status'];
+    unset($cur);
+  }
+  /* notifications : seulement « lu » */
+  foreach (cl(g($D, 'notes')) as $n) {
+    $ni = idx($G['notes'], 'id', $n['id']); if ($ni < 0) continue;
+    $to = (string)($G['notes'][$ni]['to'] ?? '');
+    if (($o['shop'] && $to === 'shop:' . $o['shop']) || inList($od, str_replace('driver:', '', $to))) $G['notes'][$ni]['read'] = !empty($n['read']);
+  }
+  /* déclarations de paiement d'abonnement : ajout seulement, confirmation par l'admin */
+  if ($o['shop']) foreach (cl(g($D, 'subpay'), 50) as $p) {
+    if (($p['shop'] ?? null) === $o['shop'] && idx($G['subpay'], 'id', $p['id']) < 0)
+      array_unshift($G['subpay'], ['id' => $p['id'], 'shop' => $o['shop'], 'pack' => isset($PLANS[g($p, 'pack')]) ? $p['pack'] : 'essence', 'period' => g($p, 'period') === 'quarter' ? 'quarter' : 'month', 'amount' => rnd0(num(g($p, 'amount'))), 'ref' => str(g($p, 'ref'), 60), 'mode' => 'virement', 'status' => 'declared', 'at' => nowms()]);
+  }
+}
+function noteTo($to, $key, $ref) { global $G; array_unshift($G['notes'], ['id' => nid('n'), 'to' => $to, 'key' => $key, 'ref' => $ref, 'at' => nowms(), 'read' => false]); }
+
+/* ---------- catalogue public ---------- */
+function monthCount($sid) {
+  global $G; $m = monthOf(nowms()); $c = 0;
+  foreach ($G['subs'] as $s) if (($s['shop'] ?? null) === $sid && !inList(['cancelled', 'refused'], $s['status'] ?? '') && monthOf($s['at']) === $m) $c++;
+  return $c;
+}
+function shopDrivers($sid) {
+  global $G; $out = [];
+  foreach ($G['partners'] as $p) {
+    if (($p['shop'] ?? null) !== $sid || ($p['status'] ?? '') !== 'accepted') continue;
+    $di = idx($G['drivers'], 'id', $p['driver']); if ($di < 0) continue;
+    $d = $G['drivers'][$di];
+    if (!empty($d['active']) && !empty($d['ready']) && !empty($d['available'])) $out[] = ['id' => $d['id'], 'name' => $d['name'], 'zones' => $d['zones'], 'fee' => $d['pickup'] + $d['delivery']];
+  }
+  return $out;
+}
+function catalog() {
+  global $G, $PLANS;
+  $shops = []; $ok = [];
+  foreach ($G['shops'] as $s) {
+    if (empty($s['active'])) continue;
+    $pl = $PLANS[$s['plan'] ?? 'gratuit'] ?? $PLANS['gratuit'];
+    $shops[] = ['id' => $s['id'], 'name' => $s['name'], 'gov' => $s['gov'] ?? 0, 'about' => $s['about'] ?? '', 'logo' => $s['logo'] ?? '', 'full' => monthCount($s['id']) >= $pl['orders'], 'regions' => $pl['regions'], 'drivers' => shopDrivers($s['id'])];
+    $ok[$s['id']] = true;
+  }
+  $products = [];
+  foreach ($G['products'] as $p) if (!empty($p['pub']) && isset($ok[$p['shop']])) {
+    $o = [];
+    foreach (['id', 'shop', 'name', 'brand', 'cat', 'fam', 'price', 'old', 'stock', 'rv', 'ml', 'conc', 'top', 'heart', 'base', 'desc', 'isNew', 'tone', 'imgs'] as $k) $o[$k] = $p[$k] ?? null;
+    $products[] = $o;
+  }
+  return ['shops' => $shops, 'products' => $products];
+}
+function createOrder($b, $groups, $cid) {
+  global $G, $PLANS;
+  $phone = preg_replace('/\s/', '', str(g($b, 'phone'), 12));
+  if (trim(str(g($b, 'name'), 80)) === '' || !okPhone($phone) || trim(str(g($b, 'address'), 200)) === '' || !(num(g($b, 'gov'), -1) >= 0 && num(g($b, 'gov'), -1) < 24)) return ['err' => 'bad'];
+  if (!is_array($groups) || !count($groups) || count($groups) > 10) return ['err' => 'bad'];
+  $gov = rnd0(num($b['gov'])); $oid = nid('CMD-'); $made = []; $plan = [];
+  foreach ($groups as $grp) {
+    $shid = g($grp, 'shop'); $si = idx($G['shops'], 'id', $shid);
+    if ($si < 0 || empty($G['shops'][$si]['active'])) return ['err' => 'stock'];
+    $sh = $G['shops'][$si]; $pl = $PLANS[$sh['plan'] ?? 'gratuit'] ?? $PLANS['gratuit'];
+    if ($pl['regions'] && !inList($pl['regions'], $gov)) return ['err' => 'nodeliv'];
+    if (monthCount($sh['id']) + 1 > $pl['orders']) return ['err' => 'nodeliv'];
+    $d = null; foreach (shopDrivers($sh['id']) as $x) if ($x['id'] === g($grp, 'driver') && in_array($gov, array_map('intval', $x['zones']), true)) { $d = $x; break; }
+    if (!$d) return ['err' => 'nodeliv'];
+    $lines = [];
+    foreach ((is_array(g($grp, 'lines')) ? $grp['lines'] : []) as $c) {
+      $pi = -1; foreach ($G['products'] as $i => $p) if ($p['id'] === g($c, 'pid') && $p['shop'] === $sh['id'] && !empty($p['pub'])) { $pi = $i; break; }
+      $qty = rnd0(num(g($c, 'qty')));
+      if ($pi < 0 || $qty < 1 || $qty > 50 || $qty > $G['products'][$pi]['stock']) return ['err' => 'stock'];
+      $lines[] = [$pi, $qty];
+    }
+    if (!count($lines)) return ['err' => 'bad'];
+    $plan[] = [$sh, $d, $lines];
+  }
+  foreach ($plan as [$sh, $d, $lines]) {
+    $items = [];
+    foreach ($lines as [$pi, $qty]) { $G['products'][$pi]['stock'] -= $qty; $G['products'][$pi]['rv'] = ($G['products'][$pi]['rv'] ?? 0) + 1; $p = $G['products'][$pi]; $items[] = ['pid' => $p['id'], 'name' => $p['name'], 'qty' => $qty, 'price' => $p['price']]; }
+    $s = ['id' => nid('COL-'), 'order' => $oid, 'at' => nowms(), 'shop' => $sh['id'], 'items' => $items, 'driver' => $d['id'], 'fee' => $d['fee'], 'status' => 'new', 'mission' => null, 'settle' => null, 'invoiced' => null,
+      'buyer' => ['name' => trim(str($b['name'], 80)), 'phone' => $phone, 'gov' => $gov, 'address' => trim(str($b['address'], 200)), 'cid' => $cid ?: null]];
+    $G['subs'][] = $s; $made[] = $s; noteTo('shop:' . $sh['id'], 'n_order', $s['id']);
+  }
+  return ['oid' => $oid, 'made' => $made];
+}
+function trackView($s) {
+  global $G;
+  $si = idx($G['shops'], 'id', $s['shop']); $tot = $s['fee'];
+  foreach ($s['items'] as $it) $tot += $it['price'] * $it['qty'];
+  return ['id' => $s['id'], 'order' => $s['order'], 'at' => $s['at'], 'status' => $s['status'], 'shop' => $si >= 0 ? $G['shops'][$si]['name'] : '', 'total' => $tot];
+}
+
+/* ---------- routes ---------- */
+$m = $_SERVER['REQUEST_METHOD'];
+$p = rtrim((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
+if (strpos($p, '/api.php') === 0) $p = '/api' . substr($p, 8);
+$ip = clientIp();
+
+if ($m !== 'GET') {
+  $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+  if ($origin !== '') { $h = parse_url($origin, PHP_URL_HOST); $pt = parse_url($origin, PHP_URL_PORT); $oh = $h . ($pt ? ':' . $pt : ''); if ($oh !== ($_SERVER['HTTP_HOST'] ?? '')) send(403, ['error' => 'origin']); }
+  if (!preg_match('#application/json#', $_SERVER['CONTENT_TYPE'] ?? '') && $p !== '/api/logout') send(415, ['error' => 'json']);
+}
+
+/* --- public --- */
+if ($m === 'GET' && $p === '/api/catalog') { $G = loadG(); send(200, catalog()); }
+if ($m === 'GET' && $p === '/api/cms') {
+  $c = ['fr' => [], 'ar' => [], 'banner' => ['on' => false, 'fr' => '', 'ar' => '']];
+  foreach (rows('SELECT * FROM contenu_site') as $r) {
+    if (strpos($r['cle'], 'banner_') === 0) { $k = substr($r['cle'], 7); if ($k === 'on') $c['banner']['on'] = $r['valeur'] === '1'; else $c['banner'][$k] = $r['valeur']; }
+    elseif (isset($c[$r['langue']]) && is_array($c[$r['langue']])) $c[$r['langue']][$r['cle']] = $r['valeur'];
+  }
+  foreach (['fr', 'ar'] as $l) if (!count($c[$l])) $c[$l] = new stdClass();
+  send(200, $c);
+}
+if ($m === 'POST' && $p === '/api/orders') {
+  if (!rate('ord' . $ip, 30, 3600000)) send(429, ['error' => 'rate']);
+  $b = body(); $cli = who('cli');
+  $r = withG(function () use ($b, $cli) { return createOrder(g($b, 'buyer', []), g($b, 'groups'), $cli ? (int)$cli['s']['uid'] : null); });
+  if (isset($r['err'])) send(400, ['error' => $r['err']]);
+  send(200, ['oid' => $r['oid'], 'shops' => array_map(function ($s) { return ['id' => $s['id'], 'shop' => $s['shop'], 'status' => $s['status']]; }, $r['made'])]);
+}
+if ($m === 'POST' && $p === '/api/track') {
+  if (!rate('trk' . $ip, 40, 900000)) send(429, ['error' => 'rate']);
+  $b = body(); $n = str(g($b, 'n'), 40); $ph = preg_replace('/\s/', '', str(g($b, 'p'), 12)); $G = loadG(); $out = [];
+  foreach ($G['subs'] as $s) if (($s['order'] === $n || $s['id'] === $n) && ($s['buyer']['phone'] ?? '') === $ph) $out[] = trackView($s);
+  send(200, ['orders' => $out]);
+}
+/* --- clients --- */
+if ($m === 'POST' && $p === '/api/client/signup') {
+  if (!rate('cs' . $ip, 10, 3600000)) send(429, ['error' => 'rate']);
+  $b = body(); $ph = preg_replace('/\s/', '', str(g($b, 'phone'), 12)); $em = strtolower(trim(str(g($b, 'email'), 120)));
+  if (trim(str(g($b, 'name'))) === '' || !okPhone($ph) || ($em !== '' && !okEmail($em))) send(400, ['error' => 'bad']);
+  if (!okPw(g($b, 'pw'))) send(400, ['error' => 'pwbad']);
+  if (row('SELECT 1 FROM accounts WHERE phone=? OR email=?', [$ph, $em !== '' ? $em : '-'])) send(409, ['error' => 'takenpro']);
+  if (row('SELECT 1 FROM clients WHERE phone=? OR (email IS NOT NULL AND email=?)', [$ph, $em !== '' ? $em : '-'])) send(409, ['error' => 'taken']);
+  try { q('INSERT INTO clients(name,phone,email,hash,created) VALUES(?,?,?,?,?)', [trim(str($b['name'], 80)), $ph, $em !== '' ? $em : null, hashPw($b['pw']), nowms()]); }
+  catch (PDOException $e) { send(409, ['error' => 'taken']); }
+  newSession('cli', (int)$db->lastInsertId()); send(200, ['ok' => 1]);
+}
+if ($m === 'POST' && $p === '/api/client/login') {
+  $b = body(); $id = preg_replace('/\s/', '', strtolower(str(g($b, 'id'), 120)));
+  if (!rate('cl' . $ip . $id, 8)) send(429, ['error' => 'rate']);
+  $c = row('SELECT * FROM clients WHERE phone=? OR email=?', [$id, $id]);
+  if (!$c || !verifyPw(str(g($b, 'pw'), 200), $c['hash'])) send(401, ['error' => 'loginbad']);
+  newSession('cli', (int)$c['id']); send(200, ['ok' => 1]);
+}
+if ($p === '/api/client/me') {
+  $w = who('cli'); if (!$w) send(200, ['me' => null]);
+  $c = row('SELECT id,name,phone,email FROM clients WHERE id=?', [$w['s']['uid']]); if (!$c) send(200, ['me' => null]);
+  $G = loadG(); $out = [];
+  foreach ($G['subs'] as $s) if ((($s['buyer']['cid'] ?? null) === (int)$c['id']) || ($s['buyer']['phone'] ?? '') === $c['phone']) $out[] = $s;
+  usort($out, function ($a, $b) { return $b['at'] <=> $a['at']; });
+  $c['id'] = (int)$c['id'];
+  send(200, ['me' => $c, 'orders' => array_map('trackView', $out)]);
+}
+if ($m === 'POST' && $p === '/api/client/logout') { endSession('cli'); send(200, ['ok' => 1]); }
+/* --- vendeurs / livreurs --- */
+if ($m === 'POST' && $p === '/api/signup') {
+  if (!rate('su' . $ip, 10, 3600000)) send(429, ['error' => 'rate']);
+  $b = body(); $role = g($b, 'role'); $ph = preg_replace('/\s/', '', str(g($b, 'phone'), 12)); $em = strtolower(trim(str(g($b, 'email'), 120))); $e = is_array(g($b, 'entity')) ? $b['entity'] : [];
+  if (!inList(['vendeur', 'livreur'], $role) || trim(str(g($e, 'name'))) === '' || !okPhone($ph) || !okEmail($em)) send(400, ['error' => 'acctbad']);
+  if (!okPw(g($b, 'pw'))) send(400, ['error' => 'pwbad']);
+  if (row('SELECT 1 FROM accounts WHERE phone=? OR email=?', [$ph, $em]) || row('SELECT 1 FROM clients WHERE phone=? OR email=?', [$ph, $em])) send(409, ['error' => 'taken']);
+  $hash = hashPw($b['pw']); $name = trim(str($e['name'], 80)); $gov = max(0, min(23, rnd0(num(g($e, 'gov')))));
+  try {
+    $aid = withG(function () use ($b, $role, $ph, $em, $e, $hash, $name, $gov) {
+      global $G, $db;
+      if ($role === 'vendeur') { $ref = nid('s'); $G['shops'][] = ['id' => $ref, 'name' => $name, 'gov' => $gov, 'plan' => 'gratuit', 'period' => 'month', 'trial' => nowms(), 'active' => false, 'about' => '', 'phone' => $ph, 'email' => $em, 'manager' => str(g($e, 'manager'), 80)]; }
+      else { $ref = nid('d'); $cin = substr(preg_replace('/\D/', '', str(g($e, 'cin'), 8)), -2); $G['drivers'][] = ['id' => $ref, 'name' => $name, 'zones' => [$gov], 'pickup' => 0, 'delivery' => 0, 'available' => true, 'days' => 2, 'phone' => $ph, 'email' => $em, 'active' => false, 'ready' => false, 'commit' => false, 'cin' => '••••••' . $cin, 'cinOk' => true]; }
+      q('INSERT INTO accounts(role,email,phone,name,hash,status,ref,plan,period,created) VALUES(?,?,?,?,?,?,?,?,?,?)', [$role, $em, $ph, $name, $hash, 'pending', $ref, 'gratuit', 'month', nowms()]);
+      $aid = (int)$db->lastInsertId();
+      foreach (array_slice(is_array(g($b, 'requests')) ? array_values($b['requests']) : [], 0, 20) as $rq) {
+        $other = str($rq, 30);
+        if ($role === 'vendeur') { $di = idx($G['drivers'], 'id', $other); if ($di >= 0 && !empty($G['drivers'][$di]['active'])) { $G['partners'][] = ['id' => nid('a'), 'shop' => $ref, 'driver' => $other, 'status' => 'pending', 'from' => 'shop']; noteTo('driver:' . $other, 'n_partner', $name); } }
+        else { $si = idx($G['shops'], 'id', $other); if ($si >= 0 && !empty($G['shops'][$si]['active'])) { $G['partners'][] = ['id' => nid('a'), 'shop' => $other, 'driver' => $ref, 'status' => 'pending', 'from' => 'driver']; noteTo('shop:' . $other, 'n_partner', $name); } }
+      }
+      if ($role === 'vendeur' && !empty($e['self'])) {
+        $od = nid('d'); $G['drivers'][] = ['id' => $od, 'name' => $name, 'zones' => [$gov], 'pickup' => 0, 'delivery' => 0, 'available' => true, 'days' => 1, 'phone' => $ph, 'email' => '', 'active' => true, 'ready' => true, 'commit' => true, 'own' => $ref, 'cinOk' => true];
+        $G['partners'][] = ['id' => nid('a'), 'shop' => $ref, 'driver' => $od, 'status' => 'accepted', 'from' => 'shop'];
+        $G['shops'][idx($G['shops'], 'id', $ref)]['self'] = true;
+      }
+      logj('system', 'signup', $role . ' ' . $ref);
+      return $aid;
+    });
+  } catch (PDOException $ex) { send(409, ['error' => 'taken']); }
+  newSession('pro', $aid); send(200, ['ok' => 1]);
+}
+if ($m === 'POST' && $p === '/api/login') {
+  $b = body(); $id = preg_replace('/\s/', '', strtolower(str(g($b, 'id'), 120)));
+  if (!rate('lg' . $ip . $id, 8)) send(429, ['error' => 'rate']);
+  $a = row('SELECT * FROM accounts WHERE email=? OR phone=?', [$id, $id]);
+  if (!$a || !verifyPw(str(g($b, 'pw'), 200), $a['hash'])) send(401, ['error' => 'loginbad']);
+  newSession('pro', (int)$a['id']); send(200, ['ok' => 1]);
+}
+if ($m === 'POST' && $p === '/api/logout') { endSession('pro'); send(200, ['ok' => 1]); }
+if ($p === '/api/state') {
+  $w = who('pro'); if (!$w) send(401, ['error' => 'auth']);
+  $a = row('SELECT * FROM accounts WHERE id=?', [$w['s']['uid']]); if (!$a) send(401, ['error' => 'auth']);
+  if ($m === 'PUT') { $b = body(); withG(function () use ($a, $b) { mergeFrom($a, g($b, 'D')); }); }
+  $G = loadG();
+  send(200, ['D' => viewFor(row('SELECT * FROM accounts WHERE id=?', [$a['id']]))]);
+}
+/* --- administration --- */
+if (strpos($p, '/api/admin/') === 0) {
+  $A = row('SELECT * FROM admins WHERE id=1');
+  if ($p === '/api/admin/status') send(200, ['setup' => !$A, 'auth' => (bool)who('adm')]);
+  if ($m === 'POST' && $p === '/api/admin/login') {
+    $b = body(); $em = strtolower(trim(str(g($b, 'em'), 120)));
+    if (!$A) {
+      if (!okEmail($em) || !okPw(g($b, 'pw'), 12)) send(400, ['error' => 'weak']);
+      try { q('INSERT INTO admins(id,email,hash) VALUES(1,?,?)', [$em, hashPw($b['pw'])]); } catch (PDOException $e) { send(409, ['error' => 'taken']); }
+      logj($em, 'admin_setup', $ip); newSession('adm', 1); send(200, ['ok' => 1]);
+    }
+    if (!rate('ad' . $ip, 6)) send(429, ['error' => 'rate']);
+    if ($em !== $A['email'] || !verifyPw(str(g($b, 'pw'), 200), $A['hash'])) { logj('?', 'admin_fail', $ip); send(401, ['error' => 'loginbad']); }
+    newSession('adm', 1); logj($em, 'admin_login', $ip); send(200, ['ok' => 1]);
+  }
+  if (!who('adm')) send(401, ['error' => 'auth']);
+  if ($m === 'POST' && $p === '/api/admin/logout') { endSession('adm'); send(200, ['ok' => 1]); }
+  if ($m === 'GET' && $p === '/api/admin/overview') {
+    $G = loadG();
+    $accs = rows('SELECT id,role,email,phone,name,status,ref,plan,created FROM accounts ORDER BY id DESC');
+    foreach ($accs as &$ac) $ac['id'] = (int)$ac['id']; unset($ac);
+    $prods = array_map(function ($x) { return ['id' => $x['id'], 'shop' => $x['shop'], 'name' => $x['name'], 'pub' => $x['pub'] ?? false, 'stock' => $x['stock'] ?? 0]; }, $G['products']);
+    send(200, ['accounts' => $accs, 'shops' => $G['shops'], 'drivers' => $G['drivers'], 'products' => $prods, 'subs' => $G['subs'], 'subpay' => $G['subpay'],
+      'clients' => (int)q('SELECT COUNT(*) FROM clients')->fetchColumn(), 'journal' => rows('SELECT * FROM journal ORDER BY id DESC LIMIT 50')]);
+  }
+  if ($m === 'POST' && $p === '/api/admin/account') {
+    $b = body(); $a = row('SELECT * FROM accounts WHERE id=?', [num(g($b, 'id'))]); if (!$a) send(404, ['error' => 'notfound']);
+    $act = g($b, 'action'); if (!inList(['approve', 'refuse', 'suspend', 'reactivate'], $act)) send(400, ['error' => 'bad']);
+    withG(function () use ($a, $act) {
+      global $G;
+      $key = $a['role'] === 'vendeur' ? 'shops' : 'drivers'; $ei = idx($G[$key], 'id', $a['ref']);
+      if ($act === 'approve' || $act === 'reactivate') { q("UPDATE accounts SET status='approved' WHERE id=?", [$a['id']]); if ($ei >= 0) $G[$key][$ei]['active'] = true; if ($act === 'approve') noteTo(($a['role'] === 'vendeur' ? 'shop:' : 'driver:') . $a['ref'], 'n_acct', $a['name']); }
+      else { q('UPDATE accounts SET status=? WHERE id=?', [$act === 'refuse' ? 'refused' : 'suspended', $a['id']]); if ($ei >= 0) $G[$key][$ei]['active'] = false; }
+      logj('admin', $act, $a['role'] . ' ' . $a['ref']);
+    });
+    send(200, ['ok' => 1]);
+  }
+  if ($m === 'POST' && $p === '/api/admin/subpay') {
+    $b = body(); $act = g($b, 'action'); if (!inList(['confirm', 'reject'], $act)) send(400, ['error' => 'bad']);
+    $r = withG(function () use ($b, $act) {
+      global $G;
+      $i = idx($G['subpay'], 'id', g($b, 'id')); if ($i < 0) return false;
+      if ($act === 'confirm') {
+        $G['subpay'][$i]['status'] = 'confirmed'; $sp = $G['subpay'][$i]; $si = idx($G['shops'], 'id', $sp['shop']);
+        if ($si >= 0) { $G['shops'][$si]['plan'] = $sp['pack']; $G['shops'][$si]['period'] = $sp['period']; q('UPDATE accounts SET plan=?,period=? WHERE ref=?', [$sp['pack'], $sp['period'], $sp['shop']]); }
+      } else $G['subpay'][$i]['status'] = 'rejected';
+      logj('admin', 'subpay_' . $act, $G['subpay'][$i]['id']); return true;
+    });
+    if (!$r) send(404, ['error' => 'notfound']);
+    send(200, ['ok' => 1]);
+  }
+  if ($m === 'PUT' && $p === '/api/admin/cms') {
+    $b = body();
+    foreach (['fr', 'ar'] as $l) if (is_array(g($b, $l))) foreach ($b[$l] as $k => $v) if (preg_match('/^[a-z_0-9]{1,20}\z/', (string)$k))
+      q('INSERT INTO contenu_site(cle,langue,valeur) VALUES(?,?,?) ON CONFLICT(cle,langue) DO UPDATE SET valeur=excluded.valeur', [(string)$k, $l, str($v, 400)]);
+    $bn = is_array(g($b, 'banner')) ? $b['banner'] : [];
+    foreach ([['banner_on', !empty($bn['on']) ? '1' : '0'], ['banner_fr', str(g($bn, 'fr'), 140)], ['banner_ar', str(g($bn, 'ar'), 140)]] as [$k, $v])
+      q('INSERT INTO contenu_site(cle,langue,valeur) VALUES(?,?,?) ON CONFLICT(cle,langue) DO UPDATE SET valeur=excluded.valeur', [$k, 'fr', $v]);
+    logj('admin', 'cms'); send(200, ['ok' => 1]);
+  }
+  send(404, ['error' => 'notfound']);
+}
+send(404, ['error' => 'notfound']);

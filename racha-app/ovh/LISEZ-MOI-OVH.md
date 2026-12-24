@@ -1,0 +1,62 @@
+# Racha رشّة — mettre le site en ligne sur OVH (hébergement mutualisé, sans Node.js)
+
+Ce dossier contient **tout le site** : boutique, application mobile (`/app/`), espace admin (`/connexion-admin/`) et la partie serveur en **PHP + SQLite**. Rien d'autre à acheter : pas de base MySQL, pas de Node.js. Le tout pèse moins de 1 Mo (votre espace : 100 Mo).
+
+---
+
+## 1. Avant de commencer (2 minutes)
+
+1. Espace client OVH → votre hébergement → onglet **FTP-SSH** : notez
+   - le **serveur FTP** (du type `ftp.cluster129.hosting.ovh.net`),
+   - le **login FTP** (le mot de passe est celui que vous avez défini ; sinon « Changer le mot de passe »).
+2. Vérifiez la **version de PHP** de votre site (dans la configuration du site / Multisite) : **8.1 ou plus** conseillé, 7.4 au minimum.
+3. Onglet **SSL** : le certificat de `rasha-store.com` doit être actif (vous avez « SSL 2/2 » : c'est bon).
+
+## 2. Envoyer les fichiers par FTP (FileZilla)
+
+1. Dans FileZilla : menu **Serveur → Forcer l'affichage des fichiers cachés** (indispensable, sinon vous ne verrez pas `.htaccess`).
+2. Connexion : hôte = serveur FTP, utilisateur = login FTP, mot de passe, port 21.
+3. Sur le serveur vous voyez un dossier **`www`**. À côté de lui (au même niveau, pas dedans), créez un dossier vide **`racha-data`** (il contiendra la base de données, hors de portée du public).
+4. Dézippez `racha-site-ovh.zip` sur votre ordinateur. Envoyez **tout le contenu du dossier `www/` du ZIP** dans le dossier **`www`** du serveur. Acceptez de **remplacer** le fichier `index.html` par défaut d'OVH.
+   Vous devez voir dans `www` : `index.html`, `api.php`, `.htaccess`, `app/`, `connexion-admin/`, `icon-192.png`, `icon-512.png`, `robots.txt`, `sitemap.xml`.
+5. Si OVH affiche une page d'attente (« site en construction »), supprimez-la : le fichier `index.php` éventuel dans `www`.
+
+## 3. Vérifier que ça marche
+
+Ouvrez dans le navigateur :
+
+| Adresse | Résultat attendu |
+|---|---|
+| `https://rasha-store.com/` | Le site, avec le message au premier visiteur |
+| `https://rasha-store.com/api/catalog` | `{"shops":[],"products":[]}` |
+| `https://rasha-store.com/app/` | L'application mobile |
+| `https://rasha-store.com/connexion-admin/` | La page de création du compte admin |
+
+Si `/api/catalog` affiche `{"error":"db"}` : le serveur n'arrive pas à écrire la base. Vérifiez que le dossier `racha-data` existe à côté de `www` (clic droit → Attributs du fichier → 755), ou à défaut que `www` est accessible en écriture. Si vous voyez le code PHP au lieu du JSON, la version de PHP n'est pas activée pour ce site.
+
+## 4. Créer le compte administrateur
+
+Allez sur `https://rasha-store.com/connexion-admin/`. **La première personne qui s'y connecte crée le compte admin** : faites-le tout de suite, avec un mot de passe d'au moins 12 caractères (lettres et chiffres), que vous ne partagez avec personne.
+
+## 5. Forcer le HTTPS (une fois que tout marche)
+
+Ouvrez `www/.htaccess` (clic droit → Voir/Modifier dans FileZilla) et retirez les `#` devant les deux lignes `RewriteCond` / `RewriteRule` indiquées en haut du fichier. Enregistrez.
+
+## 6. Tester Racha
+
+1. Créez un compte **vendeur** et un compte **livreur** depuis le site (« Rejoindre Racha »).
+2. Dans `/connexion-admin/`, onglet comptes : **approuvez** les deux.
+3. Le vendeur publie un produit ; le livreur règle ses zones et ses tarifs ; ils se mettent en partenariat.
+4. Passez une commande depuis le site public, puis suivez-la.
+
+## 7. Sauvegarde
+
+Le fichier **`racha-data/racha.db`** contient tout (comptes, produits, commandes). Téléchargez-le par FTP régulièrement. Pour repartir de zéro (tests terminés) : supprimez ce fichier, il sera recréé vide.
+
+## Ce que cette version ne fait pas encore
+
+- Pas de paiement en ligne (paiement à la livraison seulement) ; abonnements confirmés à la main par l'admin.
+- Pas d'envoi d'e-mails, de SMS ni de WhatsApp.
+- Pas de photo de CIN envoyée ; pas de double authentification pour l'admin.
+- La photo de flacon par défaut (`produit-defaut.jpg`) n'est pas fournie : un flacon gris s'affiche à la place. Envoyez-la dans `www/` quand vous l'avez.
+- L'hébergement mutualisé convient **pour tester** et pour démarrer avec peu de trafic. Quand l'activité grandit, passer sur un petit VPS avec la version Node (`racha-site-rasha-store.zip`) sera plus solide.

@@ -110,7 +110,7 @@ function mergeFrom(a, D) {
     G.products = G.products.filter(p => p.shop !== o.shop || keep.has(p.id));
     for (const p of incoming) {
       const cur = G.products.find(z => z.id === p.id);
-      if (!cur && G.products.some(z => z.id === p.id)) continue;
+      if (cur && cur.shop !== o.shop) continue; /* id déjà pris par une autre boutique */
       const n = { id: p.id, shop: o.shop, name: str(p.name, 80), brand: str(p.brand, 60), cat: ['femme', 'homme', 'unisexe', 'coffret'].includes(p.cat) ? p.cat : 'unisexe', fam: str(p.fam, 30), price: Math.max(0, Math.round(num(p.price))), ml: num(p.ml, 50), conc: str(p.conc, 30), top: str(p.top, 80), heart: str(p.heart, 80), base: str(p.base, 80), desc: str(p.desc, 600), pub: !!p.pub, isNew: !!p.isNew, old: p.old ? Math.round(num(p.old)) : 0, tone: str(p.tone, 12), shape: num(p.shape) % 8, prep: Math.max(1, Math.min(240, num(p.prep, 24))), commit: !!p.commit, imgs: (Array.isArray(p.imgs) ? p.imgs : []).filter(okImg).slice(0, 4), rv: cur ? cur.rv : 0 };
       n.stock = cur && (num(p.rv) !== cur.rv) ? cur.stock : Math.max(0, Math.round(num(p.stock)));
       if (cur) Object.assign(cur, n); else G.products.push(n);
@@ -141,7 +141,7 @@ function mergeFrom(a, D) {
   for (const s of cl(D.subs)) {
     const cur = G.subs.find(z => z.id === s.id); if (!cur) continue;
     if (!((o.shop && cur.shop === o.shop) || od.has(cur.driver))) continue;
-    for (const k of Object.keys(s)) if (!PROT.has(k) && ['status', 'mission', 'settle', 'invoiced', 'reason', 'ready', 'pickedAt', 'deliveredAt', 'note', 'proof', 'refusals', 'at2'].includes(k)) cur[k] = s[k];
+    for (const k of Object.keys(s)) if (!PROT.has(k) && ['mission', 'settle', 'invoiced', 'reason', 'ready', 'pickedAt', 'deliveredAt', 'note', 'proof', 'refusals', 'at2'].includes(k)) cur[k] = s[k];
     if (typeof s.status === 'string') cur.status = ['new', 'accepted', 'refused', 'ready', 'delivered', 'failed', 'cancelled'].includes(s.status) ? s.status : cur.status;
   }
   /* notifications : seulement « lu » */

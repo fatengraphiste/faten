@@ -1,0 +1,40 @@
+# Racha رشّة — configuration Apache (OVH mutualisé)
+Options -Indexes
+DirectoryIndex index.html index.php
+AddDefaultCharset UTF-8
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Après avoir vérifié que https://rasha-store.com s'ouvre bien en HTTPS, retirez les # des 2 lignes suivantes :
+# RewriteCond %{HTTPS} !=on
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Toutes les requêtes /api/... passent par api.php
+RewriteRule ^api(/.*)?$ api.php [L,QSA]
+# Jamais d'accès direct aux données
+RewriteRule ^(data|racha-data)(/|$) - [F,L]
+</IfModule>
+
+<FilesMatch "\.(db|sqlite|sqlite3|log)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "DENY"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'"
+<FilesMatch "\.(html)$|^sw\.js$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+AddType application/manifest+json .webmanifest
+</IfModule>
