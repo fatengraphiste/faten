@@ -290,13 +290,13 @@ function mergeFrom($a, $D) {
     else $G['partners'][] = $n;
   }
   /* colis : statuts et suivi, jamais le contenu */
-  $ALLOWED = ['mission', 'settle', 'invoiced', 'reason', 'ready', 'pickedAt', 'deliveredAt', 'note', 'proof', 'refusals', 'at2'];
+  $ALLOWED = ['mission', 'settle', 'invoiced', 'reason', 'ready', 'pickedAt', 'deliveredAt', 'note', 'proof', 'refusals', 'at2', 'ts'];
   foreach (cl(g($D, 'subs')) as $s) {
     $ci = idx($G['subs'], 'id', $s['id']); if ($ci < 0) continue;
     $cur = &$G['subs'][$ci];
     if (!(($o['shop'] && ($cur['shop'] ?? null) === $o['shop']) || inList($od, $cur['driver'] ?? null))) { unset($cur); continue; }
     foreach ($s as $k => $v) if (inList($ALLOWED, (string)$k)) $cur[$k] = $v;
-    if (is_string(g($s, 'status')) && inList(['new', 'accepted', 'refused', 'ready', 'delivered', 'failed', 'cancelled'], $s['status'])) $cur['status'] = $s['status'];
+    if (is_string(g($s, 'status')) && inList(['new', 'accepted', 'preparing', 'refused', 'ready', 'delivered', 'failed', 'cancelled'], $s['status'])) $cur['status'] = $s['status'];
     unset($cur);
   }
   /* notifications : seulement « lu » */
@@ -383,7 +383,7 @@ function trackView($s) {
   global $G;
   $si = idx($G['shops'], 'id', $s['shop']); $tot = $s['fee'];
   foreach ($s['items'] as $it) $tot += $it['price'] * $it['qty'];
-  return ['id' => $s['id'], 'order' => $s['order'], 'at' => $s['at'], 'status' => $s['status'], 'shop' => $si >= 0 ? $G['shops'][$si]['name'] : '', 'total' => $tot];
+  return ['id' => $s['id'], 'order' => $s['order'], 'at' => $s['at'], 'status' => $s['status'], 'mission' => $s['mission'] ?? null, 'ts' => (object)(is_array($s['ts'] ?? null) ? $s['ts'] : []), 'shop' => $si >= 0 ? $G['shops'][$si]['name'] : '', 'total' => $tot];
 }
 
 /* ---------- routes ---------- */

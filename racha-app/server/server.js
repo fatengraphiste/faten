@@ -141,8 +141,8 @@ function mergeFrom(a, D) {
   for (const s of cl(D.subs)) {
     const cur = G.subs.find(z => z.id === s.id); if (!cur) continue;
     if (!((o.shop && cur.shop === o.shop) || od.has(cur.driver))) continue;
-    for (const k of Object.keys(s)) if (!PROT.has(k) && ['mission', 'settle', 'invoiced', 'reason', 'ready', 'pickedAt', 'deliveredAt', 'note', 'proof', 'refusals', 'at2'].includes(k)) cur[k] = s[k];
-    if (typeof s.status === 'string') cur.status = ['new', 'accepted', 'refused', 'ready', 'delivered', 'failed', 'cancelled'].includes(s.status) ? s.status : cur.status;
+    for (const k of Object.keys(s)) if (!PROT.has(k) && ['mission', 'settle', 'invoiced', 'reason', 'ready', 'pickedAt', 'deliveredAt', 'note', 'proof', 'refusals', 'at2', 'ts'].includes(k)) cur[k] = s[k];
+    if (typeof s.status === 'string') cur.status = ['new', 'accepted', 'preparing', 'refused', 'ready', 'delivered', 'failed', 'cancelled'].includes(s.status) ? s.status : cur.status;
   }
   /* notifications : seulement « lu » */
   for (const n of cl(D.notes)) { const cur = G.notes.find(z => z.id === n.id); if (cur && (cur.to === 'shop:' + o.shop || od.has(String(cur.to).replace('driver:', '')))) cur.read = !!n.read; }
@@ -279,7 +279,7 @@ async function api(req, res, url) {
   if (p.startsWith('/api/admin/')) return admin(req, res, p, m, https, ip);
   return send(res, 404, { error: 'notfound' });
 }
-const trackView = s => ({ id: s.id, order: s.order, at: s.at, status: s.status, shop: (G.shops.find(z => z.id === s.shop) || {}).name || '', total: s.items.reduce((a, x) => a + x.price * x.qty, 0) + s.fee });
+const trackView = s => ({ id: s.id, order: s.order, at: s.at, status: s.status, mission: s.mission || null, ts: (s.ts && typeof s.ts === 'object') ? s.ts : {}, shop: (G.shops.find(z => z.id === s.shop) || {}).name || '', total: s.items.reduce((a, x) => a + x.price * x.qty, 0) + s.fee });
 
 async function admin(req, res, p, m, https, ip) {
   const A = db.prepare('SELECT * FROM admins WHERE id=1').get();

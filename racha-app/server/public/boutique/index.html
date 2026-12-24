@@ -99,6 +99,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:0}
 .parcel{background:#fff;border-radius:26px;padding:18px;border:1px solid #efece6;margin-bottom:14px}
 .line{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.line .th{width:64px;height:72px;border-radius:14px;display:grid;place-items:center;overflow:hidden}.line .th img{width:100%;height:100%;object-fit:contain}
 .sum{background:#fff;border-radius:26px;padding:20px;border:1px solid #efece6;position:sticky;top:calc(var(--hh) + 14px)}.sum .r{display:flex;justify-content:space-between;padding:5px 0}.sum .tot{border-top:1px solid var(--line);margin-top:8px;padding-top:10px;font-weight:700;font-size:18px}
+.tl em{margin-inline-start:auto;font-style:normal}.tl.cur span{font-weight:700}.tl.cur i{box-shadow:0 0 0 5px rgba(217,224,33,.45);animation:pulse 1.6s infinite}@keyframes pulse{50%{box-shadow:0 0 0 9px rgba(217,224,33,0)}}
+.rail{position:relative;height:8px;border-radius:9px;background:#e6e2d8;margin:22px 18px 16px}.rail i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:9px;background:var(--lime);transition:width .8s cubic-bezier(.3,1.2,.4,1)}.rail .pin{position:absolute;top:-24px;translate:-50% 0;transition:left .8s cubic-bezier(.3,1.2,.4,1),right .8s}[dir=rtl] .rail .pin{translate:50% 0}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3bb273;margin-inline-end:6px;animation:pulse2 1.4s infinite}@keyframes pulse2{50%{opacity:.25}}
 .tl{display:flex;gap:12px;padding:6px 0}.tl i{width:14px;height:14px;border-radius:50%;background:#d6d2c8;margin-top:5px;flex:none}.tl.on i{background:var(--lime);border:2px solid var(--ink)}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .empty{text-align:center;padding:44px 0;display:grid;justify-items:center;gap:12px}
@@ -450,7 +453,7 @@ const S={
  nodeliv:['Cette marque ne livre pas encore dans ce gouvernorat.','الماركة هاذي ما توصّلش لهالولاية توّا.'],bad:['Complétez le nom, un téléphone à 8 chiffres et l’adresse.','كمّل الإسم وتليفون من 8 أرقام والعنوان.'],stockbad:['Le stock a changé, vérifiez votre panier.','الستوك تبدّل، رجّع شوف الباني.'],
  ok_t:['Bravo, commande reçue !','برافو، الطلبية وصلت!'],ok_x:['Numéro de commande','نمرة الطلبية'],ok_y:['La marque prépare votre colis. Vous payez en espèces au livreur. Notre équipe de suivi clientèle reste à votre disposition.','الماركة تحضّر الكولي. تخلّص كاش للليفرور. فريق متابعة الحرفاء موجود ليك.'],ok_acc:['Créez un compte pour retrouver cette commande.','اعمل كونت باش تلقى الطلبية هاذي.'],
  tr_t:['Suivre ma commande','تابع الطلبية'],tr_x:['Entrez votre numéro de commande et votre téléphone.','اكتب نمرة الطلبية والتليفون.'],tr_n:['Numéro de commande','نمرة الطلبية'],tr_go:['Suivre','تابع'],tr_no:['Aucune commande trouvée.','ما لقينا حتى طلبية.'],
- st_new:['Envoyée à la marque','تبعثت للماركة'],st_accepted:['Acceptée, en préparation','تقبلت، قاعدة تتحضّر'],st_refused:['Refusée par la marque','الماركة رفضتها'],st_ready:['Prête, en attente du livreur','حاضرة، تستنّى في الليفرور'],st_cancelled:['Annulée','تلغات'],st_delivered:['Livrée','وصلت'],st_failed:['Livraison échouée','التوصيل ما نجحش'],
+ tk0:['Commande envoyée','الطلبية تبعثت'],tk1:['Confirmée par la marque','الماركة أكّدتها'],tk2:['En préparation','قاعدة تتحضّر'],tk3:['Prête, livreur prévenu','حاضرة، الليفرور تعلّم'],tk4:['Le livreur est en route','الليفرور في الطريق'],tk5:['Livrée','وصلت'],tkh0:['On attend la confirmation de la marque','نستناو الماركة تأكّد'],tkh1:['La marque a confirmé votre commande !','الماركة أكّدت الطلبية متاعك!'],tkh2:['La marque prépare votre parfum','الماركة تحضّر في البارفان متاعك'],tkh3:['Le livreur passe récupérer votre colis','الليفرور باش ياخذ الكولي'],tkh4:['Votre colis est en route !','الكولي في الطريق!'],tkh5:['Livré ! Profitez de votre parfum.','وصل! بالشفا على البارفان.'],tk_live:['Suivi en direct, mis à jour automatiquement','تتبّع مباشر، يتحدّث وحدو'],tk_upd:['Dernière mise à jour','آخر تحديث'],tk_notif:['Me prévenir à chaque étape','نعلّمني في كل مرحلة'],tk_notif_on:['Notifications activées','التنبيهات تفعّلت'],tk_chg:['Votre commande a avancé','الطلبية تقدّمت'],tk_pay:['Paiement en espèces au livreur à la réception.','الخلاص كاش للليفرور كي توصلك.'],st_preparing:['En préparation','قاعدة تتحضّر'],st_new:['Envoyée à la marque','تبعثت للماركة'],st_accepted:['Acceptée, en préparation','تقبلت، قاعدة تتحضّر'],st_refused:['Refusée par la marque','الماركة رفضتها'],st_ready:['Prête, en attente du livreur','حاضرة، تستنّى في الليفرور'],st_cancelled:['Annulée','تلغات'],st_delivered:['Livrée','وصلت'],st_failed:['Livraison échouée','التوصيل ما نجحش'],
  ac_in:['Connexion','الدخول'],ac_up:['Créer un compte','اعمل كونت'],ac_x:['Un compte client sert à retrouver vos commandes. Vous pouvez aussi acheter sans compte.','كونت الحريف باش تلقى طلبياتك. تنجّم تشري حتى من غير كونت.'],
  idl:['Téléphone ou e-mail','التليفون ولا الإيميل'],pwl:['Mot de passe','كلمة السرّ'],pwh:['8 caractères minimum, avec lettres et chiffres.','8 حروف على الأقل، بحروف وأرقام.'],email:['E-mail (facultatif)','الإيميل (اختياري)'],
  login:['Se connecter','ادخل'],signup:['Créer mon compte','نعمل الكونت'],logout:['Se déconnecter','اخرج'],loginbad:['Identifiants incorrects. Vérifiez et réessayez.','معطيات غالطة. تأكّد وعاود.'],pwbad:['Mot de passe trop court : 8 caractères, lettres et chiffres.','كلمة السرّ قصيرة: 8 حروف بحروف وأرقام.'],taken:['Ce numéro ou cet e-mail est déjà utilisé.','النمرة ولا الإيميل مستعملين قبل.'],takenpro:['Ce numéro ou cet e-mail appartient à un compte vendeur ou livreur. Un compte = un seul rôle : utilisez une autre adresse.','النمرة ولا الإيميل هاذم متاع كونت بائع ولا ليفرور. كونت واحد = دور واحد: استعمل عنوان آخر.'],
@@ -555,12 +558,21 @@ function commande(){const G=cartGroups();if(!G.length)return panier();const b=S0
 function recu(oid){const o=U.last&&U.last.oid===oid?U.last:null;if(!o)return suivi();
  return`<div class="w"><div class="empty">${GB('citron','rire',t('ok_t'),130,'c')}<h1>${t('ok_t')}</h1><p>${t('ok_x')} <b dir="ltr">${esc(oid)}</b></p><p class="mt" style="max-width:520px">${t('ok_y')}</p>${ME.me?'':`<div class="note">${t('ok_acc')} <a href="#/compte">${t('ac_up')}</a></div>`}<div class="ctas c"><a class="btn lime" href="#/suivi">${t('tr_t')}</a><a class="btn ghost" href="#/parfums">${t('cart_go')}</a></div></div></div>`}
 const ST=['new','accepted','ready','delivered'];
-function orderCard(s){const idx=Math.max(0,ST.indexOf(s.status));const bad=['refused','cancelled','failed'].includes(s.status);
- return`<div class="tile"><div class="row between"><b dir="ltr">${esc(s.id)}</b><span class="sm mt">${new Date(s.at).toLocaleDateString(L()?'ar-TN':'fr-TN')}</span></div><div>${esc(s.shop)} · ${money(s.total)}</div>${bad?`<div class="gb">${MX('corail','triste',40)}${SAY(t('st_'+s.status),'corail')}</div>`:ST.map((k,i)=>`<div class="tl ${i<=idx?'on':''}"><i></i><span>${t('st_'+k)}</span></div>`).join('')}</div>`}
+function tkStep(s){if(s.status==='delivered')return 5;if(s.status==='ready'){return['collected','delivering'].includes(s.mission)?4:3}return({new:0,accepted:1,preparing:2})[s.status]||0}
+const hhmm=ms=>ms?new Date(ms).toLocaleTimeString(L()?'ar-TN':'fr-TN',{hour:'2-digit',minute:'2-digit'}):'';
+const TKP=['ouverts','rire','excite','ouverts','excite','rire'],TKC=['creme','menthe','citron','lilas','citron','menthe'];
+function orderCard(s){const bad=['refused','cancelled','failed'].includes(s.status),k=tkStep(s),ts=s.ts||{},at=[s.at,ts.accepted,ts.preparing,ts.ready,ts.collected||ts.delivering,ts.delivered],pc=Math.round(k/5*100),last=Math.max(...at.filter(Boolean));
+ const head=`<div class="row between"><b dir="ltr">${esc(s.id)}</b><span class="sm mt">${new Date(s.at).toLocaleDateString(L()?'ar-TN':'fr-TN')}</span></div><div>${esc(s.shop)} · ${money(s.total)}</div>`;
+ if(bad)return`<div class="tile" data-oid="${esc(s.id)}">${head}<div class="gb">${MX('corail','triste',40)}${SAY(t('st_'+s.status),'corail')}</div></div>`;
+ return`<div class="tile trk" data-oid="${esc(s.id)}">${head}<div class="gb tkh">${MX(TKC[k],TKP[k],64)}${SAY(t('tkh'+k),TKC[k])}</div>
+ <div class="rail" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${k}"><i style="width:${pc}%"></i><span class="pin" style="${L()?'right':'left'}:${pc}%">${MX('citron',k===5?'rire':'excite',34)}</span></div>
+ ${[0,1,2,3,4,5].map(i=>`<div class="tl ${i<=k?'on':''} ${i===k?'cur':''}"><i></i><span>${t('tk'+i)}</span><em class="sm mt">${i<=k?hhmm(at[i]):''}</em></div>`).join('')}
+ <p class="sm mt" style="margin-top:8px">${t('tk_pay')}</p><p class="sm mt"><span class="live"></span>${t('tk_live')} · ${t('tk_upd')} ${hhmm(last)}</p></div>`}
 function suivi(){let list=ME.me?ME.orders:[];
  if(U.track)list=U.track.res||[];
+ const nb=('Notification' in window)&&list.length?(Notification.permission==='granted'?`<p class="sm mt">${t('tk_notif_on')}</p>`:Notification.permission==='default'?`<button class="btn small" data-a="notif" style="margin:6px 0">${t('tk_notif')}</button>`:''):'';
  return`<div class="w"><h1 style="margin-top:22px">${t('tr_t')}</h1><form data-form="track" class="f2" style="align-items:end;margin:12px 0"><div class="fld"><label>${t('tr_n')}</label><input name="n" dir="ltr" placeholder="CMD-101" value="${esc(U.track?U.track.n:'')}"></div><div class="fld"><label>${t('phone')}</label><input name="p" dir="ltr" inputmode="numeric" value="${esc(U.track?U.track.p:'')}"></div><button class="btn lime">${t('tr_go')}</button></form>
- ${list.length?`<div class="cards3">${list.map(orderCard).join('')}</div>`:`<div class="empty">${GB('creme','ouverts',U.track?t('oups'):t('go'),90,'c')}<p class="mt">${U.track?t('tr_no'):t('tr_x')}</p></div>`}</div>`}
+ ${nb}${list.length?`<div class="cards3">${list.map(orderCard).join('')}</div>`:`<div class="empty">${GB('creme','ouverts',U.track?t('oups'):t('go'),90,'c')}<p class="mt">${U.track?t('tr_no'):t('tr_x')}</p></div>`}</div>`}
 function compte(){const cl=ME.me;
  if(cl){const os=ME.orders;return`<div class="w"><div class="gb" style="margin-top:22px">${MX('lilas','rire',84)}${SAY(t('hello')+' '+esc(cl.name)+' !','lilas')}</div><div class="ctas"><button class="btn ghost" data-a="logout">${t('logout')}</button></div><h2 style="margin-top:22px">${t('myord')}</h2>${os.length?`<div class="cards3">${os.map(orderCard).join('')}</div>`:`<p class="mt">${t('noord')}</p>`}</div>`}
  const up=U.mode==='up';return`<div class="w" style="max-width:520px"><h1 style="margin-top:22px">${t('acct')}</h1><p class="mt">${t('ac_x')}</p><div class="tabs"><button class="chip" data-a="mode" data-id="in" aria-pressed="${!up}">${t('ac_in')}</button><button class="chip" data-a="mode" data-id="up" aria-pressed="${up}">${t('ac_up')}</button></div>
@@ -571,10 +583,27 @@ function rejoindre(){return`<div class="w"><div class="hero0" style="grid-templa
 function comment(){return`<div class="w">${howBlock()}<div class="sec"><button class="btn" data-a="tour">${t('b_tour')}</button></div></div>`}
 /* routeur */
 let U={how:'c',f:{},q:1,img:0,pick:{},mode:'in'};
+
+/* ---- suivi en direct : interroge le serveur toutes les 6 s, prévient à chaque étape ---- */
+const TKSEEN={};
+async function trackFetch(){
+ if(ME.me){const r=await J('GET','/api/client/me');if(r.ok){ME.orders=r.j.orders;return r.j.orders}return null}
+ if(!U.track){try{const sv=JSON.parse(localStorage.getItem('rasha-track')||'null');if(sv&&sv.n&&sv.p)U.track={n:sv.n,p:sv.p,res:null}}catch(e){}}
+ if(!U.track)return null;
+ const r=await J('POST','/api/track',{n:U.track.n,p:U.track.p});if(r.ok){U.track.res=r.j.orders;return r.j.orders}return null}
+function tkAlert(o){const bad=['refused','cancelled','failed'].includes(o.status),body=bad?t('st_'+o.status):t('tkh'+tkStep(o));
+ try{navigator.vibrate&&navigator.vibrate([140,70,140])}catch(e){}
+ if('Notification' in window&&Notification.permission==='granted'){try{new Notification('Rasha رشّة',{body:o.shop+' · '+body,tag:o.id})}catch(e){}}}
+function trackLive(r){if(!['suivi','ok'].includes(r))return;
+ const run=async()=>{const h=location.hash;if(h.indexOf('suivi')<0&&h.indexOf('ok')<0)return;
+  const before=JSON.stringify((ME.me?ME.orders:(U.track&&U.track.res))||[]);const list=await trackFetch();if(!list)return;
+  list.forEach(o=>{const k=o.status+'|'+o.mission;if(TKSEEN[o.id]!==undefined&&TKSEEN[o.id]!==k)tkAlert(o);TKSEEN[o.id]=k});
+  if(r==='suivi'&&JSON.stringify(list)!==before&&!document.body.classList.contains('typing'))render()};
+ run();H3.t=setInterval(run,6000)}
 const ROUTES={'':home,parfums:()=>parfums(),marques,marque,produit,panier,commande,ok:recu,suivi,compte,rejoindre,comment};
 function render(){clearInterval(H3.t);const h=location.hash.replace(/^#\/?/,''),[path,qs]=h.split('?'),[r,a]=path.split('/');
  if(qs){const q=new URLSearchParams(qs);if(q.get('fam')){U.f={fam:q.get('fam')}}}
- const fn=ROUTES[r]||home;$('#v').innerHTML=fn(a?decodeURIComponent(a):undefined);
+ const fn=ROUTES[r]||home;$('#v').innerHTML=fn(a?decodeURIComponent(a):undefined);trackLive(r);
  document.title='Rasha رشّة – '+(r?t(({parfums:'perf',marques:'brands',marque:'brands',produit:'perf',panier:'cart',commande:'cart',ok:'cart',suivi:'track',compte:'acct',rejoindre:'join',comment:'how'})[r]||'home'):'Parfums des marques tunisiennes');
  chrome(r);if(r==='')hero();}
 function chrome(r){const cl=ME.me;
@@ -611,6 +640,7 @@ document.addEventListener('click',async e=>{const m=e.target.closest('svg.mas');
  if(a==='cq'){const c=S0.cart.find(x=>x.pid===id),p=Store.prod(id);if(c&&p){c.qty=Math.max(1,Math.min(p.stock,c.qty+ +b.dataset.d));saveS();render()}return}
  if(a==='crm'){S0.cart=S0.cart.filter(x=>x.pid!==id);saveS();render();return}
  if(a==='mode'){U.mode=id;render();return}
+ if(a==='notif'){if('Notification' in window)Notification.requestPermission().then(()=>render());return}
  if(a==='logout'){J('POST','/api/client/logout',{}).then(()=>{ME={me:null,orders:[]};render()});return}
 });
 document.addEventListener('input',e=>{if(e.target.dataset.a2==='fq'){U.f=Object.assign({},U.f,{q:e.target.value});clearTimeout(U.qt);U.qt=setTimeout(()=>{const pos=e.target.selectionStart;render();const i=$('#fq');if(i){i.focus();i.setSelectionRange(pos,pos)}},250)}});
@@ -626,7 +656,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
  if(k==='order'){keepForm();const b=S0.buyer,ph=v('phone').replace(/\s/g,'');if(!v('name')||!/^\d{8}$/.test(ph)||!v('address')){ferr(f,'bad');return}b.phone=ph;
   const G=cartGroups(),groups=[];for(const g of G){const ops=Store.options(g.sid,b.gov),d=ops.find(x=>x.id===U.pick[g.sid])||ops[0];if(!d){ferr(f,'nodeliv');return}groups.push({shop:g.sid,driver:d.id,lines:g.lines.map(x=>({pid:x.p.id,qty:x.qty}))})}
   const r=await J('POST','/api/orders',{buyer:{name:v('name'),phone:ph,gov:b.gov,address:v('address')},groups});if(!r.ok){ferr(f,E[r.j.error]||'stockbad');if(r.j.error==='stock')loadAll();return}
-  U.last={oid:r.j.oid};S0.cart=[];saveS();loadAll();location.hash='#/ok/'+encodeURIComponent(r.j.oid);return}
+  U.last={oid:r.j.oid};U.track={n:r.j.oid,p:ph,res:null};try{localStorage.setItem('rasha-track',JSON.stringify({n:r.j.oid,p:ph}))}catch(e){}S0.cart=[];saveS();loadAll();location.hash='#/ok/'+encodeURIComponent(r.j.oid);return}
  if(k==='track'){const n=v('n'),p=v('p').replace(/\s/g,'');const r=await J('POST','/api/track',{n,p});U.track={n,p,res:r.ok?r.j.orders:[]};render();return}
  if(k==='cup'){const ph=v('phone').replace(/\s/g,''),em=v('email').toLowerCase(),pw=f.elements.pw.value;
   if(!v('name')||!/^\d{8}$/.test(ph)||(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))){ferr(f,'bad');return}
