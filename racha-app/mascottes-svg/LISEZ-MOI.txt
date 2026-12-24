@@ -1,0 +1,24 @@
+RACHA رشّة — mascottes et logo en SVG (pour Figma)
+
+25 mascottes = 5 couleurs x 5 expressions
+  couleurs    : lilas, citron, menthe, creme, corail
+  expressions : ouverts (yeux ouverts), fermes (yeux fermés), rire, excite, triste
+  fichiers    : mascotte-<couleur>-<expression>.svg   (150 x 150, fond transparent)
+
+logo-racha-noir.svg    : logo noir (pour fonds clairs)
+logo-racha-ivoire.svg  : logo ivoire (pour fonds sombres)
+planche-mascottes.svg  : les 25 mascottes sur une seule planche
+
+Comment les utiliser dans Figma
+  - Glissez-déposez les fichiers .svg dans votre fichier Figma (ou Fichier > Placer une image).
+  - Chaque mascotte arrive en formes vectorielles modifiables ; aucune dépendance (pas de CSS, pas de <use>).
+  - Faites clic droit > "Créer un composant" pour les réutiliser.
+
+Palette exacte des mascottes
+  lilas   #CFB4D5   (ombre #B48EBE)
+  citron  #D9E021   (ombre #C6C61E)
+  menthe  #B2DCC4   (ombre #9ACD8C)
+  creme   #F5EDA2   (ombre #C6C61E)
+  corail  #F49090   (ombre #F1768C)
+  traits et yeux #521C34   blanc #FFFFFF   joues #FF7BAC / #FBC3B6 / #FBC8A8
+Palette de la marque : ivoire #F5F4F0, noir #151515, citron #D9E021, menthe #B2DCC4, lilas #CFB4D5, creme #F5EDA2, corail #F49090.
