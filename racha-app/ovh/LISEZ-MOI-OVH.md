@@ -53,6 +53,12 @@ Ouvrez `www/.htaccess` (clic droit → Voir/Modifier dans FileZilla) et retirez 
 
 Le fichier **`racha-data/racha.db`** contient tout (comptes, produits, commandes). Téléchargez-le par FTP régulièrement. Pour repartir de zéro (tests terminés) : supprimez ce fichier, il sera recréé vide.
 
+## Dépannage
+
+- **Je n'arrive plus à me connecter à l'admin** : après 6 essais en 15 minutes (même réussis), la connexion est bloquée pendant un moment. Pour tout débloquer tout de suite : par FTP, créez un fichier **vide** nommé `reset-admin.txt` dans le dossier `racha-data`. Ouvrez ensuite `/connexion-admin/` : le compte admin est effacé et vous en créez un nouveau (les comptes vendeurs, livreurs, produits et commandes ne sont pas touchés). Le fichier disparaît tout seul.
+- **« Erreur du serveur (code 500) »** : ouvrez le fichier `racha-data/erreurs.log` (téléchargez-le par FTP) : il dit pourquoi. Envoyez-moi ses dernières lignes.
+- **Vendeur/livreur qui ne peut pas se connecter** : vérifiez qu'il a bien été **approuvé** dans l'admin.
+
 ## Ce que cette version ne fait pas encore
 
 - Pas de paiement en ligne (paiement à la livraison seulement) ; abonnements confirmés à la main par l'admin.

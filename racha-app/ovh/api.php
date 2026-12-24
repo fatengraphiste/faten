@@ -38,6 +38,15 @@ function clientIp() {
   return substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 60);
 }
 
+/* ---------- journal d'erreurs (racha-data/erreurs.log) ---------- */
+function errLog($msg) {
+  global $DATA;
+  if (!isset($DATA)) return;
+  @file_put_contents($DATA . '/erreurs.log', date('Y-m-d H:i:s') . ' ' . ($_SERVER['REQUEST_METHOD'] ?? '') . ' ' . ($_SERVER['REQUEST_URI'] ?? '') . ' | ' . $msg . "\n", FILE_APPEND);
+}
+set_exception_handler(function ($e) { errLog(get_class($e) . ': ' . $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine()); if (!headers_sent()) send(500, ['error' => 'server']); });
+register_shutdown_function(function () { $e = error_get_last(); if ($e && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) { errLog('FATAL ' . $e['message'] . ' @' . basename($e['file']) . ':' . $e['line']); if (!headers_sent()) { http_response_code(500); header('Content-Type: application/json'); echo '{"error":"server"}'; } } });
+
 /* ---------- base de données ---------- */
 $DATA = getenv('RACHA_DATA') ?: dirname(__DIR__) . '/racha-data';
 if (!is_dir($DATA) && !@mkdir($DATA, 0700, true)) {
@@ -68,7 +77,7 @@ CREATE INDEX IF NOT EXISTS rl_k ON rl(k);
 PRAGMA user_version=1;");
   }
 } catch (Throwable $e) {
-  error_log('racha db: ' . $e->getMessage());
+  errLog('db: ' . $e->getMessage());
   send(500, ['error' => 'db']);
 }
 function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
@@ -490,6 +499,12 @@ if ($p === '/api/state') {
 }
 /* --- administration --- */
 if (strpos($p, '/api/admin/') === 0) {
+  /* Secours : déposez un fichier vide « reset-admin.txt » dans racha-data/ (par FTP) pour effacer le compte admin
+     et les blocages d'essais ; le prochain passage sur /connexion-admin/ permet d'en créer un nouveau. */
+  if (is_file($DATA . '/reset-admin.txt')) {
+    q('DELETE FROM admins'); q("DELETE FROM sessions WHERE kind='adm'"); q('DELETE FROM rl');
+    @unlink($DATA . '/reset-admin.txt'); logj('system', 'admin_reset', $ip);
+  }
   $A = row('SELECT * FROM admins WHERE id=1');
   if ($p === '/api/admin/status') send(200, ['setup' => !$A, 'auth' => (bool)who('adm')]);
   if ($m === 'POST' && $p === '/api/admin/login') {
