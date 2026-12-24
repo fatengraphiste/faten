@@ -58,8 +58,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hcopy{position:absolute;inset-inline:0;top:clamp(36px,7.4%,76px);z-index:2;text-align:center;padding-inline:20px}
 .kick{font-size:clamp(14px,1.6vw,22px);font-weight:700;text-transform:uppercase;margin:0 0 clamp(12px,2.6vh,28px);letter-spacing:.01em}
 .h1{font:700 clamp(27px,3.3vw,48px)/1.2 var(--fm);margin:0 auto;max-width:1100px}
-.tour{margin-top:clamp(14px,3.4vh,34px);background:rgba(255,255,255,.35);border:1px solid #000;height:59px;min-width:236px;padding:0 28px;font-size:22px}
-.tour:hover{background:#000;color:#fff}
 .hbtn{position:absolute;bottom:clamp(20px,4.6vh,44px);z-index:2;height:59px;min-width:236px;padding:0 28px;font-size:22px}
 .hbtn.v{inset-inline-start:clamp(16px,12.5%,180px);background:var(--lilas)}
 .hbtn.l{inset-inline-end:clamp(16px,13.4%,194px);background:var(--creme)}
@@ -72,7 +70,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .welcome{padding-block:clamp(48px,6vw,90px) 0;text-align:center}
 .welcome h2{font:700 clamp(36px,5.2vw,75px)/1.1 var(--fm);margin:0 0 clamp(36px,5vw,70px)}
 .say{display:flex;align-items:center;gap:0;max-width:1064px;margin:0 auto;text-align:start}
-.say>img{width:clamp(110px,13.8vw,199px);flex:none;margin-inline-end:clamp(24px,3.6vw,52px)}
+
 .bubble{position:relative;background:var(--menthe);border-radius:50px;padding:clamp(24px,3.6vw,52px) clamp(24px,3.4vw,48px);font-size:clamp(17px,1.53vw,22px);line-height:1.45}
 .bubble::before{content:"";position:absolute;inset-inline-start:-34px;top:50%;margin-top:-4px;width:36px;height:44px;background:var(--menthe);clip-path:polygon(100% 0,0 55%,100% 100%)}
 html[dir=rtl] .bubble::before{clip-path:polygon(0 0,100% 55%,0 100%)}
@@ -86,7 +84,7 @@ html[dir=rtl] .bubble::before{clip-path:polygon(0 0,100% 55%,0 100%)}
 .card p{margin:0;max-width:501px;font-size:clamp(16px,1.53vw,22px);line-height:1.45}
 .card .go{margin-top:auto;background:#000;height:59px;min-width:236px;padding:0 28px;font-size:22px;align-self:flex-start;position:relative;z-index:2}
 .card.m .go{color:var(--lilas)}.card.d .go{color:var(--creme)}
-.card .mas{position:absolute;inset-inline-end:clamp(0px,.7vw,10px);bottom:4px;width:clamp(150px,19.4vw,279px)}
+.card .mas{inset-inline-end:clamp(0px,.7vw,10px);bottom:4px;width:clamp(150px,19.4vw,279px)}
 
 /* ---------- pied de page ---------- */
 .foot{background:#000;color:#fff;padding:clamp(40px,3.7vw,53px) var(--pad) 28px;text-align:center}
@@ -96,6 +94,31 @@ html[dir=rtl] .bubble::before{clip-path:polygon(0 0,100% 55%,0 100%)}
 .foot p{max-width:620px;margin:0 auto;font-weight:700;font-size:16px;line-height:22px}
 .foot hr{border:0;border-top:1px solid rgba(217,224,33,.35);margin:clamp(32px,5vw,70px) auto 28px;max-width:1301px}
 .foot small{display:block;color:rgba(255,255,255,.5);font-weight:700;font-size:16px}
+
+
+/* ---------- mascottes vivantes (survol / clic) ---------- */
+.mw{position:relative;display:block;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mw img{width:100%;height:auto;pointer-events:none;transform-origin:50% 90%;animation:bob 3.6s ease-in-out infinite}
+.mw:nth-child(2n) img{animation-delay:-.9s}.mw:nth-child(3n) img{animation-delay:-1.8s}
+.mw:hover img,.mw:focus-visible img{animation:wig .7s ease-in-out}
+.mw.jump img{animation:jump .7s cubic-bezier(.3,1.4,.5,1)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes wig{20%{transform:rotate(-7deg)}45%{transform:rotate(6deg)}70%{transform:rotate(-3deg)}100%{transform:none}}
+@keyframes jump{30%{transform:translateY(-22px) rotate(-6deg) scale(1.05)}60%{transform:translateY(0) rotate(4deg) scale(.97)}100%{transform:none}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.say .mw{flex:none;width:clamp(110px,13.8vw,199px);margin-inline-end:clamp(24px,3.6vw,52px)}
+.card .mw.mas{position:absolute;display:block;padding:0;border:0}
+.faces .mw{width:clamp(76px,10.4vw,150px)}
+.said{position:absolute;bottom:calc(100% + 12px);left:50%;translate:-50% 0;z-index:30;width:max-content;max-width:min(230px,70vw);background:var(--bc,#cfb4d5);color:#111;font:700 15px/1.35 var(--fs);padding:10px 16px;border-radius:20px;text-align:center;pointer-events:none;box-shadow:0 8px 22px rgba(0,0,0,.14);animation:pop .3s cubic-bezier(.3,1.5,.5,1) both}
+.said::after{content:"";position:absolute;top:100%;left:50%;margin-left:-7px;margin-top:-6px;width:14px;height:14px;background:inherit;border-radius:3px;transform:rotate(45deg)}
+.said.out{opacity:0;transition:opacity .3s}
+.foot .said{color:#111}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.7)}to{opacity:1;transform:none}}
+.say .said{left:55%}
+.card .mw.mas .said{left:30%}
+@media(prefers-reduced-motion:reduce){.mw img,.mw:hover img,.mw.jump img{animation:none}}
+.tourlink{margin-top:14px;align-self:flex-start;background:none;border:0;padding:6px 2px;font:700 16px var(--fs);text-decoration:underline;text-underline-offset:5px;position:relative;z-index:2}
+.tourlink:hover{text-decoration-thickness:3px}
 
 /* ---------- visite guidée ---------- */
 .modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
@@ -132,7 +155,7 @@ html[dir=rtl] .bubble::before{clip-path:polygon(0 0,100% 55%,0 100%)}
   .card{min-height:430px}
   .card .mas{width:150px}
   .say{flex-direction:column;text-align:center}
-  .say>img{margin:0 0 22px}
+  .say .mw{margin:0 0 22px}
   .bubble::before{inset-inline-start:50%;margin-inline-start:-18px;top:-30px;margin-top:0;width:36px;height:34px;clip-path:polygon(50% 0,0 100%,100% 100%)}
   html[dir=rtl] .bubble::before{clip-path:polygon(50% 0,0 100%,100% 100%)}
   .foot .fl{width:210px;height:auto}
@@ -182,7 +205,6 @@ html[dir=rtl] .bubble::before{clip-path:polygon(0 0,100% 55%,0 100%)}
       <div class="hcopy">
         <p class="kick" data-t="kick">Marketplace tunisienne du parfum</p>
         <h1 class="h1" data-t="h1">Vous commandez, ça arrive chez vous</h1>
-        <button type="button" class="pill tour" id="tourBtn" data-t="tour">Visite guidée</button>
       </div>
       <a class="pill hbtn v" href="#rejoindre-vendeur" data-t="be_seller">Devenir vendeur</a>
       <a class="pill hbtn l" href="#rejoindre-livreur" data-t="be_driver">Devenir livreur</a>
@@ -194,7 +216,7 @@ html[dir=rtl] .bubble::before{clip-path:polygon(0 0,100% 55%,0 100%)}
   <section class="welcome w" id="comment">
     <h2 data-t="wel">Bienvenue sur Rasha</h2>
     <div class="say">
-      <img src="assets/mascotte-menthe-ouverts.svg" alt="" width="199" height="199">
+      <button type="button" class="mw" data-m="menthe" data-base="ouverts" aria-label="Mascotte menthe"><img src="assets/mascotte-menthe-ouverts.svg" alt="" width="199" height="199"></button>
       <div class="bubble"><p data-t="wel_x">Ici, les marques tunisiennes vendent leurs parfums en direct. Vous commandez, vous payez en espèces au livreur à la réception, et vous suivez votre colis avec notre équipe de suivi clientèle.</p></div>
     </div>
   </section>
@@ -204,25 +226,27 @@ html[dir=rtl] .bubble::before{clip-path:polygon(0 0,100% 55%,0 100%)}
       <h3 data-t="c1_t">Je suis une marque</h3>
       <p data-t="c1_x">Vendez vos parfums partout en Tunisie. Vous gérez vos produits, vos commandes et vos livreurs depuis votre téléphone.</p>
       <a class="pill go" href="#inscription-vendeur" data-t="be_seller">Devenir vendeur</a>
-      <img class="mas" src="assets/mascotte-lilas-ouverts.svg" alt="" width="279" height="279">
+      <button type="button" class="tourlink" data-tour="vendeur" data-t="tour_pro">Visite guidée de l’espace pro</button>
+      <button type="button" class="mw mas" data-m="lilas" data-base="ouverts" aria-label="Mascotte lilas"><img src="assets/mascotte-lilas-ouverts.svg" alt="" width="279" height="279"></button>
     </article>
     <article class="card d" id="rejoindre-livreur">
       <h3 data-t="c2_t">Je suis livreur</h3>
       <p data-t="c2_x">Livrez pour les marques de votre région, choisissez celles qui vous conviennent et suivez vos encaissements.</p>
       <a class="pill go" href="#inscription-livreur" data-t="be_driver2">Devenir livreur</a>
-      <img class="mas" src="assets/mascotte-creme-ouverts.svg" alt="" width="279" height="279">
+      <button type="button" class="tourlink" data-tour="livreur" data-t="tour_pro">Visite guidée de l’espace pro</button>
+      <button type="button" class="mw mas" data-m="creme" data-base="ouverts" aria-label="Mascotte crème"><img src="assets/mascotte-creme-ouverts.svg" alt="" width="279" height="279"></button>
     </article>
   </section>
 </main>
 
 <footer class="foot">
   <img class="fl" src="assets/logo-rasha-ivoire.svg" alt="Rasha رشّة" width="279" height="117">
-  <div class="faces" aria-hidden="true">
-    <img src="assets/footer-menthe.svg" alt="" width="150" height="150">
-    <img src="assets/footer-lilas.svg" alt="" width="150" height="150">
-    <img src="assets/footer-creme.svg" alt="" width="150" height="150">
-    <img src="assets/footer-corail.svg" alt="" width="150" height="150">
-    <img src="assets/footer-citron.svg" alt="" width="150" height="150">
+  <div class="faces">
+    <button type="button" class="mw" data-m="menthe" data-base="rire" aria-label="Mascotte menthe"><img src="assets/mascotte-menthe-rire.svg" alt="" width="150" height="150"></button>
+    <button type="button" class="mw" data-m="lilas" data-base="ouverts" aria-label="Mascotte lilas"><img src="assets/mascotte-lilas-ouverts.svg" alt="" width="150" height="150"></button>
+    <button type="button" class="mw" data-m="creme" data-base="fermes" aria-label="Mascotte creme"><img src="assets/mascotte-creme-fermes.svg" alt="" width="150" height="150"></button>
+    <button type="button" class="mw" data-m="corail" data-base="rire" aria-label="Mascotte corail"><img src="assets/mascotte-corail-rire.svg" alt="" width="150" height="150"></button>
+    <button type="button" class="mw" data-m="citron" data-base="excite" aria-label="Mascotte citron"><img src="assets/mascotte-citron-excite.svg" alt="" width="150" height="150"></button>
   </div>
   <p data-t="foot">Livrés chez vous partout en Tunisie en 24 gouvernorats. Chaque vendeur est vérifié par l’équipe, paiement à la livraison. Suivi clientèle : une équipe pour vous accompagner de la commande à la livraison.</p>
   <hr>
@@ -245,27 +269,41 @@ html[dir=rtl] .bubble::before{clip-path:polygon(0 0,100% 55%,0 100%)}
 /* ================= langues : Fr / Tn ================= */
 const T={
  fr:{nav_perf:'Parfums',nav_brands:'Les marques',nav_how:'Comment ça marche',nav_join:'Rejoindre Rasha',
-  kick:'Marketplace tunisienne du parfum',h1:'Vous commandez, ça arrive chez vous',tour:'Visite guidée',be_seller:'Devenir vendeur',be_driver:'Devenir livreur',be_driver2:'Devenir livreur',scroll:'Faites défiler',
+  kick:'Marketplace tunisienne du parfum',h1:'Vous commandez, ça arrive chez vous',tour_pro:'Visite guidée de l’espace pro',be_seller:'Devenir vendeur',be_driver:'Devenir livreur',be_driver2:'Devenir livreur',scroll:'Faites défiler',
   wel:'Bienvenue sur Rasha',wel_x:'Ici, les marques tunisiennes vendent leurs parfums en direct. Vous commandez, vous payez en espèces au livreur à la réception, et vous suivez votre colis avec notre équipe de suivi clientèle.',
   c1_t:'Je suis une marque',c1_x:'Vendez vos parfums partout en Tunisie. Vous gérez vos produits, vos commandes et vos livreurs depuis votre téléphone.',
   c2_t:'Je suis livreur',c2_x:'Livrez pour les marques de votre région, choisissez celles qui vous conviennent et suivez vos encaissements.',
   foot:'Livrés chez vous partout en Tunisie en 24 gouvernorats. Chaque vendeur est vérifié par l’équipe, paiement à la livraison. Suivi clientèle : une équipe pour vous accompagner de la commande à la livraison.',
   prev:'Retour',next:'Suivant',done:'C’est parti',
-  steps:[['1. Vous choisissez','Parcourez les parfums des marques tunisiennes et commandez en quelques secondes.','lilas-ouverts'],
-         ['2. La marque prépare','Le vendeur reçoit votre commande, la confirme et prépare votre colis.','creme-ouverts'],
-         ['3. Un livreur prend le relais','Un livreur de votre région est prévenu et récupère le colis.','corail-fermes'],
-         ['4. Vous suivez en direct','Suivez votre colis étape par étape et payez en espèces à la livraison.','citron-rire']]},
+  say:{menthe:['Bienvenue chez Rasha !','Ici, on parle parfum.','Vous commandez, on s’occupe du reste.'],lilas:['Vous avez une marque ?','Vendez partout en Tunisie !','Vos commandes, dans votre poche.'],creme:['Envie de livrer ?','Choisissez vos marques.','Vos encaissements, en clair.'],corail:['Paiement à la livraison !','Coucou !'],citron:['Suivi en direct !','Je suis là pour vous.']},
+  tours:{
+   vendeur:[['1. Créez votre compte','Quatre petites étapes : votre marque, vos contacts, votre mot de passe.','lilas-ouverts'],
+            ['2. L’équipe vérifie','Chaque vendeur est vérifié avant d’ouvrir sa boutique.','creme-ouverts'],
+            ['3. Ajoutez vos parfums','Photos, prix, stock : vous publiez depuis votre téléphone.','menthe-rire'],
+            ['4. Confirmez et préparez','Une commande arrive : vous la confirmez, puis vous préparez le colis.','citron-excite'],
+            ['5. Le livreur prend le relais','Il récupère le colis chez vous et encaisse à la livraison.','corail-rire']],
+   livreur:[['1. Créez votre compte','Votre identité, votre zone, vos tarifs : en quelques minutes.','creme-ouverts'],
+            ['2. Choisissez vos marques','Vous livrez pour les marques de votre région, celles qui vous conviennent.','menthe-rire'],
+            ['3. Recevez les missions','Vous êtes prévenu dès qu’un colis est prêt près de vous.','citron-excite'],
+            ['4. Livrez et encaissez','Le client paie en espèces à la réception. Vous suivez tout dans l’app.','corail-rire']]}},
  tn:{nav_perf:'البارفانات',nav_brands:'الماركات',nav_how:'كيفاش تخدم',nav_join:'انضمّ لرشّة',
-  kick:'ماركت بلاس تونسي للبارفان',h1:'انت تتطلب منا و هي تجيك منا',tour:'جولة تعريفية',be_seller:'نولّي بايع',be_driver:'نولّي موصّل',be_driver2:'نولّي موصّل',scroll:'نزّل لتحت',
+  kick:'ماركت بلاس تونسي للبارفان',h1:'انت تتطلب منا و هي تجيك منا',tour_pro:'جولة تعريفية في فضاء المحترفين',be_seller:'نولّي بايع',be_driver:'نولّي موصّل',be_driver2:'نولّي موصّل',scroll:'نزّل لتحت',
   wel:'مرحبا بيك في رشّة',wel_x:'هنا الماركات التونسية تبيع البارفانات متاعها مباشرة. تطلب، تخلّص كاش للموصّل كي توصلك الكوموند، وتتبّع الكولي متاعك مع فريق متابعة الحرفاء.',
   c1_t:'أنا ماركة',c1_x:'بيع البارفانات متاعك في تونس الكل. تسيّر المنتوجات والكوموندات والموصّلين متاعك من تيليفونك.',
   c2_t:'أنا موصّل',c2_x:'وصّل للماركات متاع جهتك، اختار اللي تناسبك وتتبّع الفلوس اللي تقبضها.',
   foot:'نوصّلولك في تونس الكل، 24 ولاية. كل بايع يتثبّت منو الفريق، والخلاص عند التسليم. متابعة الحرفاء: فريق معاك من الكوموند لين توصلك.',
   prev:'ارجع',next:'التالي',done:'يلّا',
-  steps:[['1. تختار','تصفّح بارفانات الماركات التونسية وتطلب في ثواني.','lilas-ouverts'],
-         ['2. الماركة تحضّر','البايع يستقبل الكوموند، يأكّدها ويحضّر الكولي.','creme-ouverts'],
-         ['3. موصّل ياخذ المشعل','موصّل من جهتك يوصلو الإشعار ويجيب الكولي.','corail-fermes'],
-         ['4. تتبّع مباشر','تتبّع الكولي خطوة بخطوة وتخلّص كاش عند التسليم.','citron-rire']]}
+  say:{menthe:['مرحبا بيك في رشّة!','هنا نحكيو بارفان.','انت تطلب، والباقي علينا.'],lilas:['عندك ماركة؟','بيع في تونس الكل!','الكوموندات في جيبك.'],creme:['تحب توصّل؟','اختار الماركات متاعك.','الفلوس اللي تقبضها واضحة.'],corail:['الخلاص عند التسليم!','عسلامة!'],citron:['تتبّع مباشر!','أنا هنا معاك.']},
+  tours:{
+   vendeur:[['1. تحلّ الكونت','أربع خطوات صغار: الماركة، الاتصال، كلمة السرّ.','lilas-ouverts'],
+            ['2. الفريق يتثبّت','كل بايع يتثبّت منو الفريق قبل ما يحلّ الحانوت.','creme-ouverts'],
+            ['3. زيد البارفانات','تصاور، سوم، ستوك: تنشر من تيليفونك.','menthe-rire'],
+            ['4. تأكّد وحضّر','تجيك كوموند: تأكّدها وبعد تحضّر الكولي.','citron-excite'],
+            ['5. الموصّل ياخذ المشعل','ياخذ الكولي من عندك ويقبض عند التسليم.','corail-rire']],
+   livreur:[['1. تحلّ الكونت','الهوية، الجهة، التعريفة: في دقايق.','creme-ouverts'],
+            ['2. اختار الماركات','توصّل للماركات متاع جهتك، اللي تناسبك.','menthe-rire'],
+            ['3. تستقبل المهمّات','يوصلك إشعار كي يكون كولي حاضر قريب منك.','citron-excite'],
+            ['4. توصّل وتقبض','الحريف يخلّص كاش عند الاستلام وانت تتبّع كل شي في التطبيق.','corail-rire']]}}
 };
 let lang=localStorage.getItem('rasha-lang')==='tn'?'tn':'fr';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -324,22 +362,49 @@ if(reduce){hero.classList.add('ready');const last=new Image();last.onload=()=>{f
 else requestAnimationFrame(tick);
 new ResizeObserver(size).observe(hero);
 
-/* ================= visite guidée ================= */
-const modal=$('#modal');let step=0;
+/* ================= visite guidée (espace pro) ================= */
+const modal=$('#modal');let step=0,track='vendeur',opener=null;
 function renderStep(){
-  const S=T[lang].steps,s=S[step];
+  const S=T[lang].tours[track],s=S[step];
   $('#tt').textContent=s[0];$('#tbub').textContent=s[1];$('#timg').src=`assets/mascotte-${s[2]}.svg`;
   $('#tdots').innerHTML=S.map((_,i)=>`<i class="${i===step?'on':''}"></i>`).join('');
   $('#tprev').style.visibility=step?'visible':'hidden';
   $('#tnext').textContent=step===S.length-1?T[lang].done:T[lang].next;
 }
-function openTour(){step=0;modal.classList.add('on');renderStep();$('#tnext').focus()}
-function closeTour(){modal.classList.remove('on');$('#tourBtn').focus()}
-$('#tourBtn').onclick=openTour;$('#tx').onclick=closeTour;
+function openTour(k,el){track=k;opener=el;step=0;modal.classList.add('on');renderStep();$('#tnext').focus()}
+function closeTour(){modal.classList.remove('on');if(opener)opener.focus()}
+$$('[data-tour]').forEach(b=>b.onclick=()=>openTour(b.dataset.tour,b));
+$('#tx').onclick=closeTour;
 modal.addEventListener('click',e=>{if(e.target===modal)closeTour()});
 $('#tprev').onclick=()=>{step=Math.max(0,step-1);renderStep()};
-$('#tnext').onclick=()=>{if(step>=T[lang].steps.length-1)closeTour();else{step++;renderStep()}};
+$('#tnext').onclick=()=>{if(step>=T[lang].tours[track].length-1)closeTour();else{step++;renderStep()}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('on'))closeTour()});
+
+/* ================= mascottes vivantes : survol = expression, clic = saut + message ================= */
+const TONE={menthe:'#b2dcc4',lilas:'#cfb4d5',creme:'#f5eda2',corail:'#f49090',citron:'#d9e021'};
+const pre={};
+function pose(m,p){const k=m+'-'+p;if(!pre[k]){pre[k]=new Image();pre[k].src=`assets/mascotte-${k}.svg`}return pre[k].src}
+const hoverPose={ouverts:'rire',fermes:'rire',rire:'excite',excite:'rire',triste:'rire'};
+$$('.mw').forEach(w=>{
+  const m=w.dataset.m,base=w.dataset.base,img=w.querySelector('img');let n=0,tmr,say=null;
+  const set=p=>{img.src=pose(m,p)};
+  const warm=()=>{['rire','excite','triste'].forEach(p=>pose(m,p))};
+  w.addEventListener('pointerenter',e=>{warm();if(e.pointerType!=='touch')set(hoverPose[base]||'rire')});
+  w.addEventListener('pointerleave',()=>{if(!say)set(base)});
+  w.addEventListener('focus',()=>{warm();set(hoverPose[base]||'rire')});
+  w.addEventListener('blur',()=>{if(!say)set(base)});
+  w.addEventListener('click',()=>{
+    const msgs=T[lang].say[m],txt=msgs[n++%msgs.length];
+    w.classList.remove('jump');void w.offsetWidth;w.classList.add('jump');
+    set(n%3===0?'excite':'rire');
+    if(say)say.remove();
+    const mine=document.createElement('span');say=mine;
+    mine.className='said';mine.setAttribute('role','status');mine.style.setProperty('--bc',TONE[m]);mine.textContent=txt;w.appendChild(mine);
+    clearTimeout(tmr);
+    tmr=setTimeout(()=>{mine.classList.add('out');setTimeout(()=>{mine.remove();if(say===mine){say=null;set(base)}},320)},2600);
+  });
+  img.addEventListener('animationend',()=>w.classList.remove('jump'));
+});
 
 setLang(lang);
 </script>
