@@ -7,14 +7,14 @@
 <meta name="description" content="Rasha رشّة : les parfums des marques tunisiennes, livrés partout en Tunisie. Paiement à la livraison.">
 <meta name="theme-color" content="#F5F4F0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23D9E021'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Alexandria:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&family=Alexandria:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F5F4F0;--ink:#121212;--muted:#5A5A5A;--card:#fff;--line:#E6E3DD;--mint:#B2DCC4;--lilac:#CFB4D5;--cream:#F5EDA2;--coral:#F49090;--lime:#D9E021;--plum:#521C34;--bad:#A3261B;--ok:#1E6B45;--hh:64px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 Poppins,system-ui,sans-serif;padding-bottom:104px}
-[dir=rtl] body,[dir=rtl] input,[dir=rtl] select,[dir=rtl] button,[dir=rtl] textarea{font-family:Alexandria,Poppins,sans-serif}
+body{margin:0;background:linear-gradient(180deg,#fff6ec 0,#fff 520px) no-repeat,#fff;color:var(--ink);font:400 16px/1.5 'Source Sans 3',system-ui,sans-serif;padding-bottom:104px}
+[dir=rtl] body,[dir=rtl] input,[dir=rtl] select,[dir=rtl] button,[dir=rtl] textarea{font-family:Alexandria,'Source Sans 3',sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
-a{color:inherit}h1,h2,h3{margin:0 0 6px;line-height:1.2;font-weight:600}h1{font-size:clamp(26px,4.4vw,44px);letter-spacing:-.01em}h2{font-size:clamp(20px,2.6vw,27px)}h3{font-size:17px}
+a{color:inherit}h1,h2,h3{margin:0 0 6px;line-height:1.2;font-weight:700;font-family:Montserrat,'Source Sans 3',sans-serif}[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{font-family:Alexandria,sans-serif}h1{font-size:clamp(26px,4.4vw,44px);letter-spacing:-.01em}h2{font-size:clamp(20px,2.6vw,27px)}h3{font-size:17px}
 p{margin:0 0 10px}.mt{color:var(--muted)}.sm{font-size:13px}
 :focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -23,12 +23,12 @@ p{margin:0 0 10px}.mt{color:var(--muted)}.sm{font-size:13px}
 .row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1}
 .stack{display:grid;gap:14px}
 /* en-tête */
-.top{position:sticky;top:0;z-index:40;background:rgba(245,244,240,.93);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:40;background:rgba(255,246,236,.92);backdrop-filter:blur(10px)}
 .top .in{display:flex;align-items:center;gap:18px;height:var(--hh)}
 .lg{width:92px;height:38px;color:var(--ink);display:block}.lgp{fill:currentColor}.lgw{fill:var(--bg)}
 .logo{border:0;background:none;padding:0;display:flex;align-items:center;min-height:44px;text-decoration:none}
 .mnav{display:flex;gap:4px;margin-inline-start:12px}
-.mnav a{padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:500;color:var(--muted)}
+.mnav a{padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;color:var(--ink);text-transform:uppercase;font-size:14px;letter-spacing:.01em}
 .mnav a:hover{background:#fff}.mnav a.on{background:var(--ink);color:#fff}.mnav a.join{background:var(--lime);color:var(--ink);font-weight:600}
 .sp{flex:1}
 .ib{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);text-decoration:none}
@@ -36,7 +36,7 @@ p{margin:0 0 10px}.mt{color:var(--muted)}.sm{font-size:13px}
 .lang{display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
 .lang button{border:0;background:none;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;color:var(--muted)}.lang button.on{background:var(--lime);color:var(--ink)}
 /* boutons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 24px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:500;text-decoration:none;cursor:pointer}
+.btn{text-transform:uppercase;font-family:Montserrat,'Source Sans 3',sans-serif;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 24px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:500;text-decoration:none;cursor:pointer}
 .btn.lime{background:var(--lime);color:var(--ink);font-weight:600}.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .btn.sm{min-height:38px;padding:6px 16px;font-size:13px}.btn.wide{width:100%}.btn:disabled{opacity:.45;cursor:not-allowed}
 /* bulle de mascotte */
@@ -579,7 +579,7 @@ function compte(){const cl=ME.me;
  <div class="gb" style="margin-bottom:12px">${MX('lilas','ouverts',70,'live')}${SAY(up?t('go'):t('go'),'lilas')}</div>
  <form data-form="${up?'cup':'cin'}" class="stack" novalidate>${up?`<div class="fld"><label>${t('name')}</label><input name="name" maxlength="60" autocomplete="name"></div><div class="fld"><label>${t('phone')}</label><input name="phone" inputmode="numeric" dir="ltr" maxlength="12" autocomplete="tel"></div><div class="fld"><label>${t('email')}</label><input name="email" type="email" dir="ltr" autocomplete="email"></div>`:`<div class="fld"><label>${t('idl')}</label><input name="id" dir="ltr" autocomplete="username"></div>`}
  <div class="fld"><label>${t('pwl')}</label><input name="pw" type="password" dir="ltr" autocomplete="${up?'new-password':'current-password'}">${up?`<span class="eh">${t('pwh')}</span>`:''}</div><p class="err" role="alert" data-err hidden></p><button class="btn lime wide">${up?t('signup'):t('login')}</button></form></div>`}
-function rejoindre(){return`<div class="w"><div class="hero0" style="grid-template-columns:1fr"><div><h1>${t('j_t')}</h1><p class="lead">${t('j_x')}</p></div></div>${joinBlock()}${howBlock()}${plansBlock()}</div>`}
+function rejoindre(){return`<div class="w">${joinBlock()}${howBlock()}${plansBlock()}</div>`}
 function comment(){return`<div class="w">${howBlock()}<div class="sec"><button class="btn" data-a="tour">${t('b_tour')}</button></div></div>`}
 /* routeur */
 let U={how:'c',f:{},q:1,img:0,pick:{},mode:'in'};
@@ -600,7 +600,7 @@ function trackLive(r){if(!['suivi','ok'].includes(r))return;
   list.forEach(o=>{const k=o.status+'|'+o.mission;if(TKSEEN[o.id]!==undefined&&TKSEEN[o.id]!==k)tkAlert(o);TKSEEN[o.id]=k});
   if(r==='suivi'&&JSON.stringify(list)!==before&&!document.body.classList.contains('typing'))render()};
  run();H3.t=setInterval(run,6000)}
-const ROUTES={'':home,parfums:()=>parfums(),marques,marque,produit,panier,commande,ok:recu,suivi,compte,rejoindre,comment};
+const ROUTES={'':()=>{location.replace('#/parfums');return ''},parfums:()=>parfums(),marques,marque,produit,panier,commande,ok:recu,suivi,compte,rejoindre,comment};
 function render(){clearInterval(H3.t);const h=location.hash.replace(/^#\/?/,''),[path,qs]=h.split('?'),[r,a]=path.split('/');
  if(qs){const q=new URLSearchParams(qs);if(q.get('fam')){U.f={fam:q.get('fam')}}}
  const fn=ROUTES[r]||home;$('#v').innerHTML=fn(a?decodeURIComponent(a):undefined);trackLive(r);
