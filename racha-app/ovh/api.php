@@ -403,17 +403,23 @@ function tfaVerify($tf, $code) {
 
 
 /* ---------- alertes par e-mail (canal de secours, toujours actif pour vendeurs et livreurs) ---------- */
+function mailRaw($to, $sub, $body) {
+  $host = parse_url(seoBase(), PHP_URL_HOST) ?: 'rasha-store.com';
+  if ($f = getenv('RASHA_MAIL_FILE')) { @file_put_contents($f, "TO:$to\nSUB:$sub\n$body\n---\n", FILE_APPEND); return; }
+  $hd = "From: Rasha <noreply@$host>\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Auto-Response-Suppress: All";
+  try { @mail($to, '=?UTF-8?B?' . base64_encode($sub) . '?=', $body, $hd); } catch (Throwable $e) {}
+}
 function mailFlush() {
-  global $MAILQ; if (empty($MAILQ) || getenv('RASHA_MAIL_OFF')) return;
+  global $MAILQ; foreach (($GLOBALS['MAILRAW'] ?? []) as $m) mailRaw($m[0], $m[1], $m[2]); $GLOBALS['MAILRAW'] = [];
+  if (empty($MAILQ) || getenv('RASHA_MAIL_OFF')) return;
   $T = ['n_order' => ['Nouvelle commande', 'طلبية جديدة'], 'n_admin' => ['Colis mis à jour par l’administration', 'الإدارة بدّلت حالة الكولي'], 'n_partner' => ['Demande de partenariat', 'طلب شراكة'], 'n_acct' => ['Votre compte est activé', 'الكونت متاعك تفعّل']];
-  $host = parse_url(siteUrl(), PHP_URL_HOST) ?: 'rasha-store.com'; $site = siteUrl(); $seen = [];
+  $host = parse_url(seoBase(), PHP_URL_HOST) ?: 'rasha-store.com'; $site = seoBase(); $seen = [];
   foreach ($MAILQ as $m) {
     [$to, $key, $ref] = $m; if (!isset($T[$key]) || isset($seen[$to . $key . $ref])) continue; $seen[$to . $key . $ref] = 1;
     [$kind, $id] = array_pad(explode(':', $to, 2), 2, ''); $role = $kind === 'shop' ? 'vendeur' : ($kind === 'driver' ? 'livreur' : '');
     if (!$role) continue; $a = row('SELECT email FROM accounts WHERE role=? AND ref=?', [$role, $id]); if (!$a || !okEmail($a['email'])) continue;
     $sub = $T[$key][0]; $body = $T[$key][0] . ($ref !== '' ? ' : ' . $ref : '') . "\n" . $T[$key][1] . "\n\n" . 'Ouvrir Rasha Pro : ' . $site . '/app/' . "\n\nRasha رشّة";
-    $hd = "From: Rasha <noreply@$host>\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Auto-Response-Suppress: All";
-    try { @mail($a['email'], '=?UTF-8?B?' . base64_encode('Rasha : ' . $sub) . '?=', $body, $hd); } catch (Throwable $e) {}
+    mailRaw($a['email'], 'Rasha : ' . $sub, $body);
   }
 }
 register_shutdown_function(function () { try { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); mailFlush(); } catch (Throwable $e) {} });
@@ -850,6 +856,27 @@ if ($m === 'POST' && $p === '/api/client/login') {
   $pw0 = str(g($b, 'pw'), 200);
   if (!$c || (!verifyPw($pw0, $c['hash']) && (trim($pw0) === $pw0 || !verifyPw(trim($pw0), $c['hash'])))) send(401, ['error' => 'loginbad']);
   newSession('cli', (int)$c['id']); send(200, ['ok' => 1]);
+}
+if ($m === 'POST' && $p === '/api/client/forgot') {
+  $b = body(); $id = preg_replace('/\s/', '', strtolower(str(g($b, 'id'), 120)));
+  if (!rate('cf' . $ip, 5, 3600000)) send(429, ['error' => 'rate']);
+  $c = $id !== '' ? row('SELECT id,name,email FROM clients WHERE phone=? OR email=?', [$id, $id]) : null;
+  if ($c && okEmail($c['email'] ?? '')) {
+    $tok = bin2hex(random_bytes(24)); tfaPut('pr:' . substr(hash('sha256', $tok), 0, 32), ['c' => (int)$c['id'], 'exp' => nowms() + 3600000]);
+    $GLOBALS['MAILRAW'][] = [$c['email'], 'Rasha : nouveau mot de passe', "Bonjour " . $c['name'] . ",\n\nPour choisir un nouveau mot de passe (lien valable 1 heure) :\n" . seoBase() . '/boutique/?reset=' . $tok . "\n\nشكون طلب تبديل الكلمة السرية؟ كان ماكش إنت، تجاهل الرسالة.\nSi vous n'avez rien demandé, ignorez ce message.\n\nRasha رشّة"];
+  }
+  send(200, ['ok' => 1]);
+}
+if ($m === 'POST' && $p === '/api/client/reset') {
+  $b = body(); $tok = (string)g($b, 'token');
+  if (!rate('cr' . $ip, 10, 3600000)) send(429, ['error' => 'rate']);
+  if (!preg_match('/^[a-f0-9]{48}\z/', $tok)) send(400, ['error' => 'resetbad']);
+  if (!okPw(g($b, 'pw'))) send(400, ['error' => 'pwbad']);
+  $k = 'pr:' . substr(hash('sha256', $tok), 0, 32); $r = row('SELECT v FROM kv WHERE k=?', [$k]); $v = $r ? json_decode($r['v'], true) : null;
+  if (!is_array($v) || ($v['exp'] ?? 0) < nowms()) send(400, ['error' => 'resetbad']);
+  q('UPDATE clients SET hash=? WHERE id=?', [hashPw($b['pw']), (int)$v['c']]); q('DELETE FROM kv WHERE k=?', [$k]);
+  q("DELETE FROM sessions WHERE kind='cli' AND uid=?", [(int)$v['c']]);
+  newSession('cli', (int)$v['c']); send(200, ['ok' => 1]);
 }
 if ($p === '/api/client/me') {
   $w = who('cli'); if (!$w) send(200, ['me' => null]);

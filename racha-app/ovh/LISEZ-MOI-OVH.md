@@ -123,8 +123,12 @@ Limites : pas de QR code (saisie manuelle de la clé) ; la clé est stockée dan
 
 ## 8 octies. Alertes par e-mail (vendeurs et livreurs)
 
-Si le téléphone refuse les notifications, l'application ne bloque plus : un bouton « Continuer » apparaît et les alertes (nouvelle commande, compte activé, colis modifié, partenariat) arrivent **par e-mail** à l'adresse du compte, en français et en derja. Elles restent aussi visibles dans l'application.
+Les notifications ne sont **jamais obligatoires** (web, ordinateur ou application mobile) : un bandeau « Recommandé » propose de les activer, avec un bouton « Plus tard ». Sans notifications, les alertes (nouvelle commande, compte activé, colis modifié, partenariat) arrivent **par e-mail** à l'adresse du compte, en français et en derja. Elles restent aussi visibles dans l'application.
 L'envoi utilise la fonction `mail()` de PHP de l'hébergement OVH (expéditeur `noreply@votre-domaine`). Si les e-mails n'arrivent pas, vérifiez les courriers indésirables, puis demandez à OVH l'activation de l'envoi de mails depuis PHP ou configurez un SMTP. Je n'ai pas pu tester l'envoi réel depuis ce serveur de test.
+
+## 8 nonies. Mot de passe oublié (clients)
+
+Sur « Mon compte > Connexion », le lien « Mot de passe oublié ? » envoie un e-mail avec un lien valable 1 heure (usage unique) vers `/boutique/?reset=…`. Le message de confirmation est identique que le compte existe ou non. Les comptes clients sans e-mail ne peuvent pas utiliser cette voie. L'envoi passe par `mail()` de PHP (voir 8 octies).
 
 ## 8. Gérer le site depuis l'admin (façon WordPress)
 
