@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rasha رشّة</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Source+Sans+3:wght@400;600;700&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#151515;--lime:#D9E021}
+*{box-sizing:border-box}body{margin:0;font:400 17px/1.55 "Source Sans 3",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#fff6ec,#fff 520px) no-repeat,#fff}
+[dir=rtl]{font-family:Cairo,"Source Sans 3",sans-serif}
+.top{display:flex;align-items:center;gap:18px;padding:14px 6vw;flex-wrap:wrap}.top img{height:48px;display:block}.top nav{display:flex;gap:18px;margin-inline-start:auto;font:700 14px Montserrat,sans-serif;text-transform:uppercase}.top nav a{color:var(--ink);text-decoration:none}
+.lang{border:0;background:#fff;border-radius:999px;padding:8px 14px;font:700 13px Montserrat,sans-serif;box-shadow:inset 0 0 0 1.5px var(--ink);cursor:pointer}
+main{max-width:1000px;margin:0 auto;padding:10px 6vw 70px}
+.b-hero{border-radius:32px;padding:clamp(28px,6vw,64px);margin:12px 0;text-align:center}.b-hero h1{font:800 clamp(28px,5vw,48px)/1.12 Montserrat,sans-serif;margin:0 0 10px}[dir=rtl] .b-hero h1,[dir=rtl] .b-h{font-family:Cairo,sans-serif}
+.b-btn{display:inline-block;margin-top:12px;padding:14px 28px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font:700 14px Montserrat,sans-serif;text-transform:uppercase}
+.b-c{text-align:center}.b-h{font-family:Montserrat,sans-serif;font-weight:800;margin:22px 0 8px}h2.b-h{font-size:28px}
+.b-t p{margin:0 0 14px}.b-img{width:100%;border-radius:28px;display:block;margin:14px 0}
+.b-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin:16px 0}.b-cards article{border-radius:28px;padding:24px}.b-cards h3{font:700 20px Montserrat,sans-serif;margin:0 0 8px}.b-cards p{margin:0}
+.b-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}.b-p{display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none}.b-p img,.b-ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:24px;background:#F5EDA2}.b-p span{color:#555;font-size:15px}
+.b-mas{display:flex;align-items:center;gap:14px;margin:18px 0}.b-bub{margin:0;padding:12px 18px;border-radius:22px;font-weight:700;max-width:420px}
+.b-muted{color:#666}
+footer{background:#000;color:#fff;text-align:center;padding:28px 6vw;font-size:14px}
+</style></head><body>
+<header class="top"><a href="/"><img src="/assets/logo-rasha-noir.svg" alt="Rasha"></a>
+<nav><a href="/boutique/#/parfums">Parfums</a><a href="/boutique/#/marques">Marques</a><a href="/boutique/#/rejoindre">Rejoindre</a></nav><button class="lang" id="lang" type="button">عربي</button></header>
+<main id="page"></main>
+<footer>© Rasha-store 2027</footer>
+<script src="/assets/blocks.js"></script>
+<script>
+(function(){
+var s=new URLSearchParams(location.search).get('s')||'',lang=localStorage.getItem('rasha-lang')==='tn'?'ar':'fr',D=null;
+function draw(){document.documentElement.lang=lang==='ar'?'ar':'fr';document.getElementById('lang').textContent=lang==='ar'?'Français':'عربي';
+ if(D){document.title=D.title+' – Rasha';RashaBlocks.render(D.blocks,lang,D.products,document.getElementById('page'))}}
+document.getElementById('lang').onclick=function(){lang=lang==='ar'?'fr':'ar';try{localStorage.setItem('rasha-lang',lang==='ar'?'tn':'fr')}catch(e){}draw()};
+fetch('/api/page?s='+encodeURIComponent(s)).then(function(r){return r.ok?r.json():null}).then(function(j){
+ if(!j){var m=document.getElementById('page');m.textContent='';var h=document.createElement('h1');h.className='b-h';h.textContent='Page introuvable';m.appendChild(h);return}
+ D=j;draw()}).catch(function(){});
+})();
+</script></body></html>

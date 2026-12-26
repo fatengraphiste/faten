@@ -63,6 +63,16 @@ Ouvrez `www/.htaccess` (clic droit → Voir/Modifier dans FileZilla) et retirez 
 3. Le vendeur publie un produit ; le livreur règle ses zones et ses tarifs ; ils se mettent en partenariat.
 4. Passez une commande depuis le site public, puis suivez-la.
 
+## 8. Gérer le site depuis l'admin (façon WordPress)
+
+Dans `https://rasha-store.com/connexion-admin/` :
+- **Pages (éditeur)** : créez une page (adresse + titre), ajoutez des blocs (bandeau, titre, paragraphe, image, bouton, cartes colorées, parfums de la boutique, mascotte, espace), réordonnez avec ↑ ↓ ou en glissant, dupliquez, supprimez. Chaque texte existe en français et en arabe/derja. Un aperçu s'affiche à côté ; cochez **Publiée** puis **Enregistrer**. La page est visible sur `https://rasha-store.com/p/?s=adresse-de-la-page`.
+- **Images** : bouton « Téléverser » (JPG, PNG, WebP, GIF, 3 Mo max) ou « Médiathèque ». Les fichiers vont dans `www/uploads/` (dossier créé automatiquement : si OVH refuse, créez-le par FTP avec les droits 755).
+- **Catalogue** : tous les parfums de toutes les marques : modifier le nom, le prix (DT), le stock, publier/masquer, supprimer. Enregistrement automatique.
+- **Textes et bannière** : textes de l'accueil de la boutique et bandeau d'annonce.
+
+Sécurité : seul l'administrateur connecté peut modifier ; le contenu des pages est affiché sans HTML ni script (aucune injection possible) ; les liens `javascript:` sont refusés ; les images sont vérifiées et le dossier `uploads` n'exécute aucun code.
+
 ## 7. Sauvegarde
 
 Le fichier **`racha-data/racha.db`** contient tout (comptes, produits, commandes). Téléchargez-le par FTP régulièrement. Pour repartir de zéro (tests terminés) : supprimez ce fichier, il sera recréé vide.

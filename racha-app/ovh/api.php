@@ -74,6 +74,7 @@ try {
     $db->exec("CREATE TABLE IF NOT EXISTS contenu_site(cle VARCHAR(120) NOT NULL, langue VARCHAR(8) NOT NULL, valeur TEXT NOT NULL, PRIMARY KEY(cle, langue)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE IF NOT EXISTS journal(id INT AUTO_INCREMENT PRIMARY KEY, at BIGINT NOT NULL, who VARCHAR(190), action VARCHAR(120), detail TEXT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE IF NOT EXISTS rl(k VARCHAR(120) NOT NULL, t BIGINT NOT NULL, INDEX rl_k (k)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS pages(slug VARCHAR(80) PRIMARY KEY, title VARCHAR(190) NOT NULL, blocks LONGTEXT NOT NULL, published TINYINT NOT NULL DEFAULT 0, updated BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("INSERT IGNORE INTO kv(k,v) VALUES('G','{}')");
   } else {
   $db = new PDO('sqlite:' . $DATA . '/racha.db');
@@ -94,6 +95,7 @@ CREATE TABLE IF NOT EXISTS rl(k TEXT NOT NULL, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS rl_k ON rl(k);
 PRAGMA user_version=1;");
   }
+  $db->exec("CREATE TABLE IF NOT EXISTS pages(slug TEXT PRIMARY KEY, title TEXT NOT NULL, blocks TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)");
   }
 } catch (Throwable $e) {
   errLog('db: ' . $e->getMessage());
@@ -410,6 +412,51 @@ function trackView($s) {
   return ['id' => $s['id'], 'order' => $s['order'], 'at' => $s['at'], 'status' => $s['status'], 'mission' => $s['mission'] ?? null, 'ts' => (object)(is_array($s['ts'] ?? null) ? $s['ts'] : []), 'shop' => $si >= 0 ? $G['shops'][$si]['name'] : '', 'total' => $tot];
 }
 
+
+/* ---------- pages (éditeur de blocs) ---------- */
+$BLK_COL = ['lime', 'lilas', 'creme', 'menthe', 'corail', 'ivoire', 'noir', 'blanc'];
+$BLK_MAS = ['lilas', 'citron', 'creme', 'corail', 'menthe'];
+$BLK_POSE = ['ouverts', 'fermes', 'rire', 'excite', 'triste'];
+$BLK = [
+  'hero' => ['title' => 't', 'sub' => 't', 'cta' => 't', 'href' => 'u', 'bg' => 'c'],
+  'titre' => ['text' => 't', 'size' => 'n:1:3'],
+  'texte' => ['text' => 't'],
+  'image' => ['src' => 'u', 'alt' => 't'],
+  'bouton' => ['label' => 't', 'href' => 'u', 'bg' => 'c'],
+  'cartes' => ['items' => ['title' => 't', 'text' => 't', 'bg' => 'c']],
+  'produits' => ['title' => 't', 'count' => 'n:1:12'],
+  'mascotte' => ['color' => 'm', 'pose' => 'p', 'text' => 't'],
+  'espace' => ['h' => 'n:10:200'],
+];
+function cleanUrl($v) { $v = trim((string)$v); return preg_match('#^(https?://[^\s"\'<>]{1,300}|/[^\s"\'<>]{0,300}|\#[\w-]{0,60}|\.\.?/[^\s"\'<>]{0,300})$#', $v) ? $v : ''; }
+function cleanField($kind, $v) {
+  global $BLK_COL, $BLK_MAS, $BLK_POSE;
+  if (is_array($kind)) { $out = []; if (is_array($v)) foreach (array_slice(array_values($v), 0, 12) as $it) { $o = []; foreach ($kind as $k => $kk) $o[$k] = cleanField($kk, is_array($it) ? ($it[$k] ?? null) : null); $out[] = $o; } return $out; }
+  if ($kind === 't') { $o = []; foreach (['fr', 'ar'] as $l) $o[$l] = str(is_array($v) ? ($v[$l] ?? '') : '', 1500); return $o; }
+  if ($kind === 'u') return cleanUrl(is_scalar($v) ? $v : '');
+  if ($kind === 'c') return in_array($v, $BLK_COL, true) ? $v : 'ivoire';
+  if ($kind === 'm') return in_array($v, $BLK_MAS, true) ? $v : 'citron';
+  if ($kind === 'p') return in_array($v, $BLK_POSE, true) ? $v : 'ouverts';
+  if (strpos($kind, 'n:') === 0) { [, $lo, $hi] = explode(':', $kind); return max((int)$lo, min((int)$hi, (int)$v)); }
+  return '';
+}
+function cleanBlocks($blocks) {
+  global $BLK; $out = [];
+  if (!is_array($blocks)) return $out;
+  foreach (array_slice(array_values($blocks), 0, 80) as $b) {
+    $t = is_array($b) ? ($b['type'] ?? '') : ''; if (!isset($BLK[$t])) continue;
+    $o = ['type' => $t]; foreach ($BLK[$t] as $k => $kind) $o[$k] = cleanField($kind, $b[$k] ?? null);
+    $out[] = $o;
+  }
+  return $out;
+}
+function okSlug($v) { return is_string($v) && preg_match('/^[a-z0-9][a-z0-9-]{0,59}\z/', $v); }
+function mediaDir() {
+  $d = __DIR__ . '/uploads'; if (!is_dir($d)) @mkdir($d, 0755, true);
+  if (!is_file($d . '/.htaccess')) @file_put_contents($d . '/.htaccess', "Options -Indexes\n<FilesMatch \"\\.(php|phtml|phar|html?|js)$\">\nRequire all denied\n</FilesMatch>\n");
+  return $d;
+}
+
 /* ---------- routes ---------- */
 $m = $_SERVER['REQUEST_METHOD'];
 $p = rtrim((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
@@ -419,7 +466,7 @@ $ip = clientIp();
 if ($m !== 'GET') {
   $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
   if ($origin !== '') { $h = parse_url($origin, PHP_URL_HOST); $pt = parse_url($origin, PHP_URL_PORT); $oh = $h . ($pt ? ':' . $pt : ''); if ($oh !== ($_SERVER['HTTP_HOST'] ?? '')) send(403, ['error' => 'origin']); }
-  if (!preg_match('#application/json#', $_SERVER['CONTENT_TYPE'] ?? '') && $p !== '/api/logout') send(415, ['error' => 'json']);
+  if (!preg_match('#application/json#', $_SERVER['CONTENT_TYPE'] ?? '') && $p !== '/api/logout' && !($p === '/api/admin/upload' && strpos($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/form-data') === 0)) send(415, ['error' => 'json']);
 }
 
 /* --- public --- */
@@ -445,6 +492,13 @@ if ($m === 'POST' && $p === '/api/track') {
   $b = body(); $n = str(g($b, 'n'), 40); $ph = preg_replace('/\s/', '', str(g($b, 'p'), 12)); $G = loadG(); $out = [];
   foreach ($G['subs'] as $s) if (($s['order'] === $n || $s['id'] === $n) && ($s['buyer']['phone'] ?? '') === $ph) $out[] = trackView($s);
   send(200, ['orders' => $out]);
+}
+if ($m === 'GET' && $p === '/api/page') {
+  $sl = (string)($_GET['s'] ?? ''); if (!okSlug($sl)) send(404, ['error' => 'notfound']);
+  $pg = row('SELECT title,blocks FROM pages WHERE slug=? AND published=1', [$sl]); if (!$pg) send(404, ['error' => 'notfound']);
+  $G = loadG(); $prods = [];
+  foreach ($G['products'] as $pr) { $si = idx($G['shops'], 'id', $pr['shop'] ?? ''); if (!empty($pr['pub']) && $si >= 0 && !empty($G['shops'][$si]['active'])) $prods[] = ['id' => $pr['id'], 'name' => $pr['name'] ?? '', 'price' => $pr['price'] ?? 0, 'img' => (isset($pr['imgs'][0]) && is_string($pr['imgs'][0]) && preg_match('#^(data:image/|/|https?://)#', $pr['imgs'][0])) ? $pr['imgs'][0] : null, 'shop' => $G['shops'][$si]['name']]; }
+  send(200, ['title' => $pg['title'], 'blocks' => json_decode($pg['blocks'], true) ?: [], 'products' => array_slice(array_reverse($prods), 0, 12)]);
 }
 /* --- clients --- */
 if ($m === 'POST' && $p === '/api/client/signup') {
@@ -577,6 +631,47 @@ if (strpos($p, '/api/admin/') === 0) {
     });
     if (!$r) send(404, ['error' => 'notfound']);
     send(200, ['ok' => 1]);
+  }
+  if ($m === 'GET' && $p === '/api/admin/pages') send(200, ['pages' => rows('SELECT slug,title,published,updated FROM pages ORDER BY updated DESC')]);
+  if ($m === 'GET' && $p === '/api/admin/page') {
+    $sl = (string)($_GET['s'] ?? ''); $pg = okSlug($sl) ? row('SELECT slug,title,blocks,published FROM pages WHERE slug=?', [$sl]) : null; if (!$pg) send(404, ['error' => 'notfound']);
+    send(200, ['slug' => $pg['slug'], 'title' => $pg['title'], 'published' => (int)$pg['published'], 'blocks' => json_decode($pg['blocks'], true) ?: []]);
+  }
+  if ($m === 'PUT' && $p === '/api/admin/page') {
+    $b = body(); $sl = (string)g($b, 'slug'); if (!okSlug($sl)) send(400, ['error' => 'slug']);
+    $title = trim(str(g($b, 'title'), 150)); if ($title === '') $title = $sl;
+    q('INSERT INTO pages(slug,title,blocks,published,updated) VALUES(?,?,?,?,?) ON CONFLICT(slug) DO UPDATE SET title=excluded.title', [$sl, $title, '[]', 0, nowms()]);
+    q('UPDATE pages SET title=?, blocks=?, published=?, updated=? WHERE slug=?', [$title, J(cleanBlocks(g($b, 'blocks'))), !empty($b['published']) ? 1 : 0, nowms(), $sl]);
+    logj('admin', 'page', $sl); send(200, ['ok' => 1]);
+  }
+  if ($m === 'DELETE' && $p === '/api/admin/page') { $sl = (string)($_GET['s'] ?? ''); if (okSlug($sl)) { q('DELETE FROM pages WHERE slug=?', [$sl]); logj('admin', 'page_del', $sl); } send(200, ['ok' => 1]); }
+  if ($m === 'GET' && $p === '/api/admin/media') {
+    $d = mediaDir(); $o = []; foreach (glob($d . '/*.{jpg,png,webp,gif}', GLOB_BRACE) ?: [] as $f) $o[] = ['url' => '/uploads/' . basename($f), 'at' => filemtime($f)];
+    usort($o, function ($a, $b) { return $b['at'] <=> $a['at']; }); send(200, ['files' => array_slice($o, 0, 200)]);
+  }
+  if ($m === 'POST' && $p === '/api/admin/upload') {
+    $f = $_FILES['f'] ?? null; if (!$f || $f['error'] !== UPLOAD_ERR_OK || $f['size'] > 3000000) send(400, ['error' => 'file']);
+    $info = @getimagesize($f['tmp_name']); $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'][$info['mime'] ?? ''] ?? null;
+    if (!$ext || $info[0] > 6000 || $info[1] > 6000) send(400, ['error' => 'type']);
+    $name = bin2hex(random_bytes(8)) . '.' . $ext; if (!move_uploaded_file($f['tmp_name'], mediaDir() . '/' . $name)) send(500, ['error' => 'server']);
+    logj('admin', 'upload', $name); send(200, ['url' => '/uploads/' . $name]);
+  }
+  if ($m === 'PUT' && $p === '/api/admin/product') {
+    $b = body(); $id = (string)g($b, 'id');
+    $r = withG(function () use ($b, $id) {
+      global $G; $i = idx($G['products'], 'id', $id); if ($i < 0) return false;
+      if (isset($b['price'])) $G['products'][$i]['price'] = max(0, min(100000000, (int)$b['price']));
+      if (isset($b['stock'])) $G['products'][$i]['stock'] = max(0, min(100000, (int)$b['stock']));
+      if (isset($b['pub'])) $G['products'][$i]['pub'] = (bool)$b['pub'];
+      if (isset($b['name'])) $G['products'][$i]['name'] = trim(str($b['name'], 120));
+      logj('admin', 'product', $id); return true;
+    });
+    if (!$r) send(404, ['error' => 'notfound']); send(200, ['ok' => 1]);
+  }
+  if ($m === 'DELETE' && $p === '/api/admin/product') {
+    $id = (string)($_GET['id'] ?? '');
+    $r = withG(function () use ($id) { global $G; $i = idx($G['products'], 'id', $id); if ($i < 0) return false; array_splice($G['products'], $i, 1); logj('admin', 'product_del', $id); return true; });
+    if (!$r) send(404, ['error' => 'notfound']); send(200, ['ok' => 1]);
   }
   if ($m === 'PUT' && $p === '/api/admin/cms') {
     $b = body();
