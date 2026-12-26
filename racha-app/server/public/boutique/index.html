@@ -124,6 +124,23 @@ body.typing .nav{display:none}
 @media(max-width:560px){.cards3,.cards4,.plans,.f2{grid-template-columns:1fr}.gr{grid-template-columns:1fr 1fr;gap:10px}.pc .im{height:150px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .m1{fill:#521c34}.m2{fill:#9acd8c}.m3{fill:#d9e021}.m4{fill:#b2dcc4}.m5{fill:#fff}.m6{fill:#fbc8a8}.m7{fill:#f49090}.m8{fill:#fbc3b6}.m9{fill:#b48ebe}.m10{fill:#c6c61e}.m11{fill:#ff7bac}.m12{fill:#f5eda2}.m13{fill:#cfb4d5}.m14{fill:#f1768c}
+
+/* en-tête identique à l'accueil */
+@media(min-width:960px){.top .lg{width:131px;height:55px}}
+.top{background:rgba(255,246,236,.88)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:0!important;box-shadow:none!important}
+.top .in{display:flex;align-items:center;gap:16px;max-width:1440px;padding:30px var(--pad,24px) 22px}
+.top .logo{flex:1}.top .sp{display:none}
+.mnav{margin:0;gap:clamp(18px,2.2vw,30px);align-items:center}
+.mnav a.l{padding:0;border-radius:0;font-family:"Source Sans 3",sans-serif;font-size:16px;font-weight:400;letter-spacing:.01em;background:none!important;color:var(--ink)!important}
+.mnav a.l:hover,.mnav a.l.on{text-decoration:underline;text-underline-offset:6px}
+.mnav .star{font-weight:900;color:var(--lime)}
+.mnav a.join{padding:16px 26px;font-family:"Source Sans 3",sans-serif;font-weight:700;font-size:16px;border-radius:50px;background:var(--lime)!important;color:var(--ink)!important}
+.top .acts{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:7px}
+.top .lang{display:flex;background:#fff;border-radius:50px;height:46px;padding:5px;gap:0;border:0}
+.top .lang button{border:0;background:none;border-radius:50px;min-width:54px;padding:0 10px;font-weight:700;font-size:16px;height:36px;color:var(--ink)}
+.top .lang button[aria-pressed=true],.top .lang button.on{background:var(--lime)}
+.top .ib{width:46px;height:46px;border-radius:50%;background:#fff;border:0}
+@media(max-width:959px){.top .in{padding:14px var(--pad,16px) 12px}.top .lang{height:40px;padding:3px}.top .lang button{min-width:42px;height:34px;font-size:14px}.top .ib{width:40px;height:40px}}
 </style>
 </head>
 <body>
@@ -383,9 +400,9 @@ body.typing .nav{display:none}
 <header class="top"><div class="w in">
  <a class="logo" href="../" aria-label="Rasha, accueil"><svg class="lg" viewBox="0 0 740.26 309.76" role="img" aria-label="Rasha رشّة"><use href="#logo"/></svg></a>
  <nav class="mnav" id="mnav" aria-label="Navigation"></nav><div class="sp"></div>
- <div class="lang" id="lang" role="group" aria-label="Langue"><button data-lang="fr">FR</button><button data-lang="tn" lang="ar">عربي</button></div>
+ <div class="acts"><div class="lang" id="lang" role="group" aria-label="Langue"><button data-lang="fr">Fr</button><button data-lang="tn" lang="ar">Tn</button></div>
  <a class="ib hide-m" id="acc" href="#/compte" aria-label="Compte"></a>
- <a class="ib" id="cartb" href="#/panier" aria-label="Panier"></a>
+ <a class="ib" id="cartb" href="#/panier" aria-label="Panier"></a></div>
 </div></header>
 <main id="v" tabindex="-1"></main>
 <footer class="foot"><div class="w cols" id="foot"></div></footer>
@@ -607,7 +624,7 @@ function render(){clearInterval(H3.t);const h=location.hash.replace(/^#\/?/,''),
  document.title='Rasha رشّة – '+(r?t(({parfums:'perf',marques:'brands',marque:'brands',produit:'perf',panier:'cart',commande:'cart',ok:'cart',suivi:'track',compte:'acct',rejoindre:'join',comment:'how'})[r]||'home'):'Parfums des marques tunisiennes');
  chrome(r);if(r==='')hero();}
 function chrome(r){const cl=ME.me;
- $('#mnav').innerHTML=[['','home'],['parfums','perf'],['marques','brands'],['comment','how']].map(([k,n])=>`<a href="#/${k}" class="${r===k||(k==='parfums'&&r==='produit')||(k==='marques'&&r==='marque')?'on':''}">${t(n)}</a>`).join('')+`<a class="join ${r==='rejoindre'?'on':''}" href="#/rejoindre">${t('join')}</a>`;
+ $('#mnav').innerHTML=[['parfums','perf'],['marques','brands'],['comment','how']].map(([k,n])=>`<a href="${k==='comment'?'../#comment':'#/'+k}" class="l ${r===k||(k==='parfums'&&r==='produit')||(k==='marques'&&r==='marque')?'on':''}">${t(n)}${k==='parfums'?' <span class="star" aria-hidden="true">*</span>':''}</a>`).join('')+`<a class="join ${r==='rejoindre'?'on':''}" href="#/rejoindre">${t('join')}</a>`;
  $('#cartb').innerHTML=I('bag',20)+(cartN()?`<b>${cartN()}</b>`:'');$('#acc').innerHTML=I('user',20);$('#acc').setAttribute('aria-label',cl?cl.name:t('acct'));
  $$('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
  const cur=k=>(r===k||(k==='parfums'&&['produit','marque','marques'].includes(r)))?'aria-current="page"':'';
