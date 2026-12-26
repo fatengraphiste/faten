@@ -847,7 +847,8 @@ if ($m === 'POST' && $p === '/api/client/login') {
   $b = body(); $id = preg_replace('/\s/', '', strtolower(str(g($b, 'id'), 120)));
   if (!rate('cl' . $ip . $id, 8)) send(429, ['error' => 'rate']);
   $c = row('SELECT * FROM clients WHERE phone=? OR email=?', [$id, $id]);
-  if (!$c || !verifyPw(str(g($b, 'pw'), 200), $c['hash'])) send(401, ['error' => 'loginbad']);
+  $pw0 = str(g($b, 'pw'), 200);
+  if (!$c || (!verifyPw($pw0, $c['hash']) && (trim($pw0) === $pw0 || !verifyPw(trim($pw0), $c['hash'])))) send(401, ['error' => 'loginbad']);
   newSession('cli', (int)$c['id']); send(200, ['ok' => 1]);
 }
 if ($p === '/api/client/me') {
