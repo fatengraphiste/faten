@@ -97,6 +97,23 @@ Sécurité : la commande n'est créée et marquée « payée » qu'après vérif
 - Pour que les liens et le sitemap portent toujours le bon domaine, créez `racha-data/site.php` contenant `<?php return ['site_url' => 'https://rasha-store.com'];` (à défaut, le domaine de la requête est utilisé).
 - Ajoutez une photo à chaque parfum : sans photo, l'aperçu de partage affiche le logo.
 
+## 8 sexies. WhatsApp
+
+**Sans rien configurer** : un bouton WhatsApp flottant apparaît sur le site (il utilise le numéro WhatsApp saisi dans Apparence > Personnaliser > Pied de page > Réseaux), et les applications vendeur/livreur ont un lien « WhatsApp » à côté du téléphone du client, avec un message prêt à envoyer.
+
+**Messages automatiques de suivi** (API WhatsApp Business Cloud de Meta, payante au-delà du quota gratuit) :
+1. Créez un compte Meta Business, ajoutez un numéro WhatsApp Business, puis créez un **utilisateur système** et un jeton permanent.
+2. Dans le gestionnaire WhatsApp, créez et faites approuver ces 5 modèles (catégorie « Utilitaire », langue français, 2 variables : {{1}} = prénom, {{2}} = numéro de commande) :
+   - `rasha_commande_recue` : « Bonjour {{1}}, Rasha a bien reçu votre commande {{2}}. La marque la prépare. »
+   - `rasha_commande_confirmee` : « Bonjour {{1}}, la marque a confirmé votre commande {{2}}. »
+   - `rasha_commande_en_route` : « Bonjour {{1}}, votre commande {{2}} est en route. Préparez le montant en espèces. »
+   - `rasha_commande_livree` : « Bonjour {{1}}, votre commande {{2}} est livrée. Merci et bonne dégustation olfactive ! »
+   - `rasha_commande_annulee` : « Bonjour {{1}}, votre commande {{2}} n'a pas pu être honorée. Contactez-nous pour toute question. »
+3. Copiez `whatsapp.php.example` sous le nom `racha-data/whatsapp.php` et remplissez `token` et `phone_id`.
+4. À la commande, le client voit une case **« Recevoir le suivi sur WhatsApp »** (décochée par défaut) : aucun message n'est envoyé sans cet accord. Le tableau de bord montre les derniers envois et les échecs.
+
+Les messages partent après la réponse au client (jusqu'à 3 essais). Je n'ai pas pu tester avec l'API réelle de Meta : essayez d'abord avec votre propre numéro.
+
 ## 8. Gérer le site depuis l'admin (façon WordPress)
 
 Dans `https://rasha-store.com/connexion-admin/` :

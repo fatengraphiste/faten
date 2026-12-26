@@ -1,0 +1,10 @@
+<?php
+/* À copier dans racha-data/whatsapp.php (HORS de www). Ne jamais mettre ces valeurs dans le navigateur ni dans le dépôt.
+   Supprimer le fichier = messages WhatsApp désactivés. */
+return [
+  'token'    => '',   // jeton d'accès permanent (utilisateur système) de l'API WhatsApp Business Cloud (Meta)
+  'phone_id' => '',   // identifiant du numéro WhatsApp Business (Phone number ID)
+  'lang'     => 'fr', // langue des modèles approuvés
+  // Noms des modèles approuvés par Meta (valeurs par défaut ci-dessous, à ne changer que si vos modèles portent un autre nom)
+  // 'templates' => ['order_new' => 'rasha_commande_recue', 'order_confirmed' => 'rasha_commande_confirmee', 'order_shipping' => 'rasha_commande_en_route', 'order_delivered' => 'rasha_commande_livree', 'order_cancelled' => 'rasha_commande_annulee'],
+];
