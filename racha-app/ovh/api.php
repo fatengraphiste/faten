@@ -461,6 +461,31 @@ function cleanBlocks($blocks) {
   }
   return $out;
 }
+function cleanHex($v, $d) { return (is_string($v) && preg_match('/^#[0-9a-fA-F]{6}\z/', $v)) ? strtolower($v) : $d; }
+function cleanMedia($v) { $v = trim((string)$v); return preg_match('#^(/uploads/[\w.\-]{1,80}|/assets/[\w./\-]{1,120}|https://[^\s"\'<>]{1,300})\z#', $v) ? $v : ''; }
+function t2($v, $n = 300) { $o = []; foreach (['fr', 'ar'] as $l) $o[$l] = str(is_array($v) ? ($v[$l] ?? '') : '', $n); return $o; }
+function siteDefaults() {
+  return ['name' => 'Rasha', 'tagline' => ['fr' => '', 'ar' => ''], 'logo' => '', 'logoLight' => '', 'favicon' => '',
+    'colors' => ['lime' => '#d9e021', 'mint' => '#b2dcc4', 'lilac' => '#cfb4d5', 'cream' => '#f5eda2', 'coral' => '#f49090', 'ink' => '#151515', 'bg' => '#f5f4f0'],
+    'menu' => [], 'footer' => ['text' => ['fr' => '', 'ar' => ''], 'copyright' => '', 'links' => [], 'social' => ['instagram' => '', 'facebook' => '', 'tiktok' => '', 'whatsapp' => '']],
+    'widgets' => [], 'contact' => ['phone' => '', 'email' => '', 'address' => '']];
+}
+function cleanSite($b) {
+  $d = siteDefaults(); $o = $d;
+  $o['name'] = trim(str(g($b, 'name'), 60)) ?: 'Rasha'; $o['tagline'] = t2(g($b, 'tagline'), 140);
+  foreach (['logo', 'logoLight', 'favicon'] as $k) $o[$k] = cleanMedia(g($b, $k, ''));
+  $c = is_array(g($b, 'colors')) ? $b['colors'] : []; foreach ($d['colors'] as $k => $v) $o['colors'][$k] = cleanHex(g($c, $k), $v);
+  $o['menu'] = []; foreach (array_slice(array_values(is_array(g($b, 'menu')) ? $b['menu'] : []), 0, 8) as $it) { $h = cleanUrl(g($it, 'href', '')); $l = t2(g($it, 'label'), 40); if ($h !== '' && ($l['fr'] !== '' || $l['ar'] !== '')) $o['menu'][] = ['label' => $l, 'href' => $h]; }
+  $f = is_array(g($b, 'footer')) ? $b['footer'] : [];
+  $o['footer']['text'] = t2(g($f, 'text'), 400); $o['footer']['copyright'] = trim(str(g($f, 'copyright'), 120));
+  foreach (array_slice(array_values(is_array(g($f, 'links')) ? $f['links'] : []), 0, 8) as $it) { $h = cleanUrl(g($it, 'href', '')); $l = t2(g($it, 'label'), 40); if ($h !== '' && ($l['fr'] !== '' || $l['ar'] !== '')) $o['footer']['links'][] = ['label' => $l, 'href' => $h]; }
+  $so = is_array(g($f, 'social')) ? $f['social'] : []; foreach ($d['footer']['social'] as $k => $v) $o['footer']['social'][$k] = $k === 'whatsapp' ? preg_replace('/\D/', '', str(g($so, $k), 20)) : cleanUrl(g($so, $k, ''));
+  foreach (array_slice(array_values(is_array(g($b, 'widgets')) ? $b['widgets'] : []), 0, 4) as $it) { $w = ['title' => t2(g($it, 'title'), 60), 'text' => t2(g($it, 'text'), 400)]; if ($w['title']['fr'] !== '' || $w['text']['fr'] !== '' || $w['title']['ar'] !== '' || $w['text']['ar'] !== '') $o['widgets'][] = $w; }
+  $ct = is_array(g($b, 'contact')) ? $b['contact'] : [];
+  $o['contact'] = ['phone' => preg_replace('/[^\d+ ]/', '', str(g($ct, 'phone'), 24)), 'email' => okEmail(g($ct, 'email')) ? $ct['email'] : '', 'address' => trim(str(g($ct, 'address'), 160))];
+  return $o;
+}
+function loadSite() { $r = row("SELECT valeur FROM contenu_site WHERE cle='site_opts' AND langue='x'"); $v = $r ? json_decode($r['valeur'], true) : null; return is_array($v) ? array_replace_recursive(siteDefaults(), $v) : siteDefaults(); }
 function okSlug($v) { return is_string($v) && preg_match('/^[a-z0-9][a-z0-9-]{0,59}\z/', $v); }
 function mediaDir() {
   $d = __DIR__ . '/uploads'; if (!is_dir($d)) @mkdir($d, 0755, true);
@@ -491,6 +516,7 @@ if ($m === 'GET' && $p === '/api/cms') {
   foreach (['fr', 'ar'] as $l) if (!count($c[$l])) $c[$l] = new stdClass();
   send(200, $c);
 }
+if ($m === 'GET' && $p === '/api/site') { header('Cache-Control: public, max-age=60'); send(200, loadSite()); }
 if ($m === 'POST' && $p === '/api/orders') {
   if (!rate('ord' . $ip, 30, 3600000)) send(429, ['error' => 'rate']);
   $b = body(); $cli = who('cli');
@@ -613,7 +639,7 @@ if (strpos($p, '/api/admin/') === 0) {
     $G = loadG();
     $accs = rows('SELECT id,role,email,phone,name,status,ref,plan,created FROM accounts ORDER BY id DESC');
     foreach ($accs as &$ac) $ac['id'] = (int)$ac['id']; unset($ac);
-    $prods = array_map(function ($x) { return ['id' => $x['id'], 'shop' => $x['shop'], 'name' => $x['name'], 'pub' => $x['pub'] ?? false, 'stock' => $x['stock'] ?? 0]; }, $G['products']);
+    $prods = array_map(function ($x) { return ['id' => $x['id'], 'shop' => $x['shop'], 'name' => $x['name'], 'pub' => $x['pub'] ?? false, 'stock' => $x['stock'] ?? 0, 'price' => $x['price'] ?? 0, 'desc' => $x['desc'] ?? '', 'ml' => $x['ml'] ?? 50, 'cat' => $x['cat'] ?? 'mixte', 'img' => (isset($x['imgs'][0]) && strpos($x['imgs'][0], 'data:') !== 0) ? $x['imgs'][0] : '', 'imgs' => array_values(array_filter($x['imgs'] ?? [], function ($u) { return strpos($u, 'data:') !== 0; }))]; }, $G['products']);
     send(200, ['accounts' => $accs, 'shops' => $G['shops'], 'drivers' => $G['drivers'], 'products' => $prods, 'subs' => $G['subs'], 'subpay' => $G['subpay'],
       'clients' => (int)q('SELECT COUNT(*) FROM clients')->fetchColumn(), 'journal' => rows('SELECT * FROM journal ORDER BY id DESC LIMIT 50')]);
   }
@@ -660,12 +686,47 @@ if (strpos($p, '/api/admin/') === 0) {
     $d = mediaDir(); $o = []; foreach (glob($d . '/*.{jpg,png,webp,gif}', GLOB_BRACE) ?: [] as $f) $o[] = ['url' => '/uploads/' . basename($f), 'at' => filemtime($f)];
     usort($o, function ($a, $b) { return $b['at'] <=> $a['at']; }); send(200, ['files' => array_slice($o, 0, 200)]);
   }
+  if ($m === 'DELETE' && $p === '/api/admin/media') {
+    $f = basename((string)($_GET['f'] ?? '')); $fp = mediaDir() . '/' . $f;
+    if (preg_match('/^[\w\-]{6,60}\.(jpg|png|webp|gif)\z/', $f) && is_file($fp)) { @unlink($fp); logj('admin', 'media_del', $f); }
+    send(200, ['ok' => 1]);
+  }
   if ($m === 'POST' && $p === '/api/admin/upload') {
     $f = $_FILES['f'] ?? null; if (!$f || $f['error'] !== UPLOAD_ERR_OK || $f['size'] > 3000000) send(400, ['error' => 'file']);
     $info = @getimagesize($f['tmp_name']); $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'][$info['mime'] ?? ''] ?? null;
     if (!$ext || $info[0] > 6000 || $info[1] > 6000) send(400, ['error' => 'type']);
     $name = bin2hex(random_bytes(8)) . '.' . $ext; if (!move_uploaded_file($f['tmp_name'], mediaDir() . '/' . $name)) send(500, ['error' => 'server']);
     logj('admin', 'upload', $name); send(200, ['url' => '/uploads/' . $name]);
+  }
+  if ($m === 'GET' && $p === '/api/admin/site') send(200, loadSite());
+  if ($m === 'PUT' && $p === '/api/admin/site') {
+    $o = cleanSite(body());
+    q('INSERT INTO contenu_site(cle,langue,valeur) VALUES(?,?,?) ON CONFLICT(cle,langue) DO UPDATE SET valeur=excluded.valeur', ['site_opts', 'x', json_encode($o, JSON_UNESCAPED_UNICODE)]);
+    logj('admin', 'site', ''); send(200, ['ok' => 1]);
+  }
+  if ($m === 'GET' && $p === '/api/admin/clients') {
+    $cl = rows('SELECT id,name,phone,email,created FROM clients ORDER BY id DESC LIMIT 1000'); $G = loadG();
+    foreach ($cl as &$c) { $c['id'] = (int)$c['id']; $n = 0; $sum = 0; foreach ($G['subs'] as $s) if ((int)($s['buyer']['cid'] ?? 0) === $c['id'] && !inList(['cancelled', 'refused', 'failed'], $s['status'] ?? '')) { $n++; foreach ($s['items'] as $it) $sum += $it['price'] * $it['qty']; } $c['orders'] = $n; $c['spent'] = $sum; } unset($c);
+    send(200, ['clients' => $cl]);
+  }
+  if ($m === 'DELETE' && $p === '/api/admin/client') { $id = (int)($_GET['id'] ?? 0); if ($id > 0) { q('DELETE FROM sessions WHERE kind=? AND uid=?', ['cli', $id]); q('DELETE FROM clients WHERE id=?', [$id]); logj('admin', 'client_del', (string)$id); } send(200, ['ok' => 1]); }
+  if ($m === 'POST' && $p === '/api/admin/profile') {
+    $b = body(); $A2 = row('SELECT * FROM admins WHERE id=1');
+    if (!verifyPw(str(g($b, 'current'), 200), $A2['hash'])) send(401, ['error' => 'loginbad']);
+    $em = strtolower(trim(str(g($b, 'em'), 120))); if ($em !== '' && !okEmail($em)) send(400, ['error' => 'email']);
+    if ($em !== '') q('UPDATE admins SET email=? WHERE id=1', [$em]);
+    if (g($b, 'pw', '') !== '') { if (!okPw($b['pw'], 12)) send(400, ['error' => 'weak']); q('UPDATE admins SET hash=? WHERE id=1', [hashPw($b['pw'])]); }
+    logj('admin', 'profile', ''); send(200, ['ok' => 1]);
+  }
+  if ($m === 'POST' && $p === '/api/admin/product') {
+    $b = body(); $nm = trim(str(g($b, 'name'), 120)); if ($nm === '') send(400, ['error' => 'bad']);
+    $r = withG(function () use ($b, $nm) {
+      global $G; $si = idx($G['shops'], 'id', (string)g($b, 'shop')); if ($si < 0) return null;
+      $id = nid('p');
+      $G['products'][] = ['id' => $id, 'shop' => $G['shops'][$si]['id'], 'name' => $nm, 'brand' => $G['shops'][$si]['name'], 'cat' => 'mixte', 'fam' => 'floral', 'conc' => 'Eau de parfum', 'ml' => 50, 'desc' => '', 'price' => max(0, min(100000000, (int)g($b, 'price', 0))), 'stock' => max(0, min(100000, (int)g($b, 'stock', 0))), 'top' => '', 'heart' => '', 'base' => '', 'prep' => 48, 'commit' => true, 'pub' => false, 'imgs' => [], 'rv' => 0];
+      logj('admin', 'product_new', $id); return $id;
+    });
+    if (!$r) send(404, ['error' => 'shop']); send(200, ['ok' => 1, 'id' => $r]);
   }
   if ($m === 'PUT' && $p === '/api/admin/order') {
     $B = body(); $oid = (string)g($B, 'id'); $st = (string)g($B, 'status');
@@ -696,6 +757,10 @@ if (strpos($p, '/api/admin/') === 0) {
       if (isset($b['stock'])) $G['products'][$i]['stock'] = max(0, min(100000, (int)$b['stock']));
       if (isset($b['pub'])) $G['products'][$i]['pub'] = (bool)$b['pub'];
       if (isset($b['name'])) $G['products'][$i]['name'] = trim(str($b['name'], 120));
+      if (isset($b['desc'])) $G['products'][$i]['desc'] = trim(str($b['desc'], 1200));
+      if (isset($b['ml'])) $G['products'][$i]['ml'] = max(1, min(2000, (int)$b['ml']));
+      if (isset($b['cat']) && in_array($b['cat'], ['femme', 'homme', 'mixte', 'enfant'], true)) $G['products'][$i]['cat'] = $b['cat'];
+      if (isset($b['imgs']) && is_array($b['imgs'])) { $im = []; foreach (array_slice(array_values($b['imgs']), 0, 4) as $u) { $u = (string)$u; if (cleanMedia($u) !== '' || okImg($u)) $im[] = $u; } $G['products'][$i]['imgs'] = $im; }
       logj('admin', 'product', $id); return true;
     });
     if (!$r) send(404, ['error' => 'notfound']); send(200, ['ok' => 1]);

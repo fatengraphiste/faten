@@ -63,6 +63,15 @@ Ouvrez `www/.htaccess` (clic droit → Voir/Modifier dans FileZilla) et retirez 
 3. Le vendeur publie un produit ; le livreur règle ses zones et ses tarifs ; ils se mettent en partenariat.
 4. Passez une commande depuis le site public, puis suivez-la.
 
+## 8 bis. Nouvelle administration (barre latérale)
+
+Rubriques : **Tableau de bord** (chiffres, graphique des colis, à traiter, stock bas) · **Boutique** (Commandes, Produits, Livraisons, Abonnements) · **Utilisateurs** (Comptes à valider, Vendeurs, Livreurs, Clients) · **Contenu** (Pages, Médias, Textes et bannière) · **Apparence > Personnaliser** · **Réglages et profil**.
+
+- **Produits** : créer, modifier (nom, prix, stock, contenance, catégorie, description, 4 photos), publier/masquer, supprimer, pour toutes les marques.
+- **Clients** : liste avec nombre de commandes et montant dépensé, recherche, suppression.
+- **Apparence** : logo, logo clair, icône du site, 7 couleurs, liens de menu supplémentaires, texte de pied de page, liens, réseaux sociaux, 4 widgets de texte. Les changements s'appliquent à l'accueil, à la boutique et aux pages.
+- **Réglages** : nom du site, slogan, contact (affiché en pied de page), changement d'e-mail et de mot de passe de l'administrateur.
+
 ## 8. Gérer le site depuis l'admin (façon WordPress)
 
 Dans `https://rasha-store.com/connexion-admin/` :

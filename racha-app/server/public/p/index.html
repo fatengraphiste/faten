@@ -33,12 +33,12 @@ footer{background:#000;color:#fff;text-align:center;padding:28px 6vw;font-size:1
 <script src="/assets/blocks.js"></script>
 <script>
 (function(){
-var s=new URLSearchParams(location.search).get('s')||'',lang=localStorage.getItem('rasha-lang')==='tn'?'ar':'fr',D=null;
+var s=new URLSearchParams(location.search).get('s')||'',lang=(localStorage.getItem('racha-shop-lang')||localStorage.getItem('rasha-lang'))==='tn'?'ar':'fr',D=null;
 function draw(){document.documentElement.lang=lang==='ar'?'ar':'fr';document.getElementById('lang').textContent=lang==='ar'?'Français':'عربي';
  if(D){document.title=D.title+' – Rasha';RashaBlocks.render(D.blocks,lang,D.products,document.getElementById('page'))}}
-document.getElementById('lang').onclick=function(){lang=lang==='ar'?'fr':'ar';try{localStorage.setItem('rasha-lang',lang==='ar'?'tn':'fr')}catch(e){}draw()};
+document.getElementById('lang').onclick=function(){lang=lang==='ar'?'fr':'ar';try{localStorage.setItem('rasha-lang',lang==='ar'?'tn':'fr');localStorage.setItem('racha-shop-lang',lang==='ar'?'tn':'fr')}catch(e){}draw()};
 fetch('/api/page?s='+encodeURIComponent(s)).then(function(r){return r.ok?r.json():null}).then(function(j){
  if(!j){var m=document.getElementById('page');m.textContent='';var h=document.createElement('h1');h.className='b-h';h.textContent='Page introuvable';m.appendChild(h);return}
  D=j;draw()}).catch(function(){});
 })();
-</script></body></html>
+</script><script src="/assets/site.js"></script></body></html>

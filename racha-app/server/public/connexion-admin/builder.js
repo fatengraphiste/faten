@@ -79,12 +79,6 @@ function style(){if(document.getElementById('pbcss'))return;var s=document.creat
 async function load(){var r=await J('GET','/api/admin/pages');PS.list=r.ok?r.j.pages:[];if(U.tab==='pages'&&!PS.cur)redraw()}
 window.PB.pages=function(){style();return PS.cur?editView():listView()};
 window.PB.afterView=function(){if(U.tab==='pages'&&PS.cur){preview()}};
-/* ---- catalogue ---- */
-window.PB.prod=function(){style();if(!O)return '<div class="card"><p class="mt">Aucune donnée.</p></div>';
-  var shop=function(id){return (O.shops.find(function(x){return x.id===id})||{}).name||id};
-  return '<div class="card pcat"><h2>Catalogue</h2><p class="mt sm">Tous les parfums de toutes les marques. Modifiez le nom, le prix (en DT), le stock, ou masquez un produit : l’enregistrement est automatique.</p>'+
-   (O.products.length?'<table><tr><th>Produit</th><th>Marque</th><th>Prix (DT)</th><th>Stock</th><th>Publié</th><th></th></tr>'+O.products.map(function(p){return '<tr><td><input data-pr="'+e(p.id)+'" data-k="name" value="'+e(p.name)+'" maxlength="120"></td><td>'+e(shop(p.shop))+'</td><td><input type="number" step="0.001" min="0" style="width:110px" data-pr="'+e(p.id)+'" data-k="price" value="'+(p.price/1000)+'"></td><td><input type="number" min="0" style="width:80px" data-pr="'+e(p.id)+'" data-k="stock" value="'+(p.stock||0)+'"></td><td><input type="checkbox" style="width:22px;min-height:22px" data-pr="'+e(p.id)+'" data-k="pub" '+(p.pub?'checked':'')+'></td><td><button class="btn bad sm" data-a="pr-del" data-id="'+e(p.id)+'">Supprimer</button></td></tr>'}).join('')+'</table>':'<p class="mt">Aucun produit : les marques les ajoutent depuis leur espace.</p>')+'</div>'};
-
 /* ---- commandes ---- */
 var ST=[['new','Nouvelle'],['accepted','Acceptée'],['preparing','En préparation'],['ready','Prête'],['delivered','Livrée'],['failed','Échec'],['cancelled','Annulée'],['refused','Refusée']];
 var stl=function(k){return (ST.find(function(x){return x[0]===k})||[0,k])[1]};
