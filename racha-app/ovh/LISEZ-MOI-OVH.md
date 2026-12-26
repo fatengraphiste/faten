@@ -4,6 +4,20 @@ Ce dossier contient **tout le site** : boutique, application mobile (`/app/`), e
 
 ---
 
+## 0. Base de données MySQL (offre OVH avec base de données) — recommandé
+
+Avec votre nouvelle offre, utilisez MySQL plutôt que le fichier SQLite :
+
+1. Espace client OVH → **Hébergements → Bases de données → Créer une base de données** (MySQL). Notez : **nom de la base**, **utilisateur**, **mot de passe**, et le **serveur** (du type `xxxx.mysql.db` ou `localhost`).
+2. Dans le dossier **`racha-data`** (à côté de `www`), copiez `config.php.example` sous le nom **`config.php`** et remplissez vos 4 valeurs (hôte, nom, utilisateur, mot de passe).
+3. C'est tout : **les tables se créent toutes seules** au premier accès (pas d'import à faire). Vérifiez `https://rasha-store.com/api/catalog` → `{"shops":[],"products":[]}`.
+4. Sans `config.php`, le site retombe sur SQLite (`racha.db`). Avec `config.php`, il n'utilise que MySQL.
+5. Sauvegarde : depuis phpMyAdmin (OVH) → Exporter la base.
+
+Note : le fichier `config.php` contient un mot de passe : il reste dans `racha-data`, jamais dans `www`.
+
+---
+
 ## 1. Avant de commencer (2 minutes)
 
 1. Espace client OVH → votre hébergement → onglet **FTP-SSH** : notez

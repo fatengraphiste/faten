@@ -1,0 +1,8 @@
+<?php
+// Copiez ce fichier en config.php (dans racha-data/, à côté de www) et remplissez vos valeurs OVH.
+return [
+  'host' => 'VOTRE_SERVEUR.mysql.db',   // ex. xxxx.mysql.db ou localhost
+  'name' => 'NOM_DE_LA_BASE',
+  'user' => 'UTILISATEUR',
+  'pass' => 'MOT_DE_PASSE',
+];

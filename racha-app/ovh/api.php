@@ -57,7 +57,25 @@ if (strpos(realpath($DATA) ?: $DATA, realpath(__DIR__) ?: __DIR__) === 0 && !is_
   @file_put_contents($DATA . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
   @file_put_contents($DATA . '/index.html', '');
 }
+$MYSQL = null;
+if (is_file($DATA . '/config.php')) { $cfg = include $DATA . '/config.php'; if (is_array($cfg) && !empty($cfg['name'])) $MYSQL = $cfg; }
+elseif (getenv('RASHA_DB_NAME')) $MYSQL = ['host' => getenv('RASHA_DB_HOST') ?: 'localhost', 'name' => getenv('RASHA_DB_NAME'), 'user' => getenv('RASHA_DB_USER'), 'pass' => getenv('RASHA_DB_PASS')];
 try {
+  if ($MYSQL) {
+    $db = new PDO('mysql:host=' . ($MYSQL['host'] ?? 'localhost') . (isset($MYSQL['port']) ? ';port=' . $MYSQL['port'] : '') . ';dbname=' . $MYSQL['name'] . ';charset=utf8mb4', $MYSQL['user'] ?? '', $MYSQL['pass'] ?? '');
+    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $db->exec("SET NAMES utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS kv(k VARCHAR(60) PRIMARY KEY, v LONGTEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS accounts(id INT AUTO_INCREMENT PRIMARY KEY, role VARCHAR(10) NOT NULL, email VARCHAR(190) NOT NULL UNIQUE, phone VARCHAR(20) NOT NULL UNIQUE, name VARCHAR(190), salt VARCHAR(64) NOT NULL DEFAULT '', hash VARCHAR(255) NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'pending', ref VARCHAR(60), plan VARCHAR(30) DEFAULT 'gratuit', period VARCHAR(20) DEFAULT 'month', extra LONGTEXT NOT NULL, created BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS clients(id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(190) NOT NULL, phone VARCHAR(20) NOT NULL UNIQUE, email VARCHAR(190) UNIQUE, salt VARCHAR(64) NOT NULL DEFAULT '', hash VARCHAR(255) NOT NULL, created BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS admins(id INT PRIMARY KEY, email VARCHAR(190) NOT NULL, salt VARCHAR(64) NOT NULL DEFAULT '', hash VARCHAR(255) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS sessions(th VARCHAR(64) PRIMARY KEY, kind VARCHAR(10) NOT NULL, uid INT NOT NULL, exp BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS contenu_site(cle VARCHAR(120) NOT NULL, langue VARCHAR(8) NOT NULL, valeur TEXT NOT NULL, PRIMARY KEY(cle, langue)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS journal(id INT AUTO_INCREMENT PRIMARY KEY, at BIGINT NOT NULL, who VARCHAR(190), action VARCHAR(120), detail TEXT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS rl(k VARCHAR(120) NOT NULL, t BIGINT NOT NULL, INDEX rl_k (k)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("INSERT IGNORE INTO kv(k,v) VALUES('G','{}')");
+  } else {
   $db = new PDO('sqlite:' . $DATA . '/racha.db');
   $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
   $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
@@ -76,24 +94,30 @@ CREATE TABLE IF NOT EXISTS rl(k TEXT NOT NULL, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS rl_k ON rl(k);
 PRAGMA user_version=1;");
   }
+  }
 } catch (Throwable $e) {
   errLog('db: ' . $e->getMessage());
   send(500, ['error' => 'db']);
 }
-function q($sql, $p = []) { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
+function q($sql, $p = []) {
+  global $db, $MYSQL;
+  if ($MYSQL) $sql = preg_replace('/ON CONFLICT\([^)]*\) DO UPDATE SET (\w+)=excluded\.\w+/', 'ON DUPLICATE KEY UPDATE $1=VALUES($1)', $sql);
+  $s = $db->prepare($sql); $s->execute($p); return $s;
+}
 function row($sql, $p = []) { $r = q($sql, $p)->fetch(); return $r === false ? null : $r; }
 function rows($sql, $p = []) { return q($sql, $p)->fetchAll(); }
 function nowms() { return (int)floor(microtime(true) * 1000); }
 
 /* ---------- état partagé G (boutiques, produits, livreurs, colis…) ---------- */
 function emptyG() { return ['seq' => 100, 'shops' => [], 'products' => [], 'drivers' => [], 'partners' => [], 'subs' => [], 'notes' => [], 'subpay' => []]; }
-function loadG() { $r = row('SELECT v FROM kv WHERE k=?', ['G']); $g = $r ? json_decode($r['v'], true) : null; return is_array($g) ? array_merge(emptyG(), $g) : emptyG(); }
+function loadG($lock = false) { global $MYSQL; $r = row('SELECT v FROM kv WHERE k=?' . ($lock && $MYSQL ? ' FOR UPDATE' : ''), ['G']); $g = $r ? json_decode($r['v'], true) : null; return is_array($g) ? array_merge(emptyG(), $g) : emptyG(); }
 function saveG() { global $G; q('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', ['G', J($G)]); }
 /* exécute $fn avec G chargé sous verrou d'écriture, puis enregistre */
 function withG($fn) {
   global $db, $G;
-  $db->exec('BEGIN IMMEDIATE');
-  try { $G = loadG(); $r = $fn(); saveG(); $db->exec('COMMIT'); return $r; }
+  global $MYSQL;
+  $db->exec($MYSQL ? 'START TRANSACTION' : 'BEGIN IMMEDIATE');
+  try { $G = loadG(true); $r = $fn(); saveG(); $db->exec('COMMIT'); return $r; }
   catch (Throwable $e) { if ($db->inTransaction()) $db->exec('ROLLBACK'); throw $e; }
 }
 function logj($who, $action, $detail = '') { q('INSERT INTO journal(at,who,action,detail) VALUES(?,?,?,?)', [nowms(), $who, $action, mb_substr((string)$detail, 0, 300)]); }
@@ -464,7 +488,7 @@ if ($m === 'POST' && $p === '/api/signup') {
       global $G, $db;
       if ($role === 'vendeur') { $ref = nid('s'); $G['shops'][] = ['id' => $ref, 'name' => $name, 'gov' => $gov, 'plan' => 'gratuit', 'period' => 'month', 'trial' => nowms(), 'active' => false, 'about' => '', 'phone' => $ph, 'email' => $em, 'manager' => str(g($e, 'manager'), 80)]; }
       else { $ref = nid('d'); $cin = substr(preg_replace('/\D/', '', str(g($e, 'cin'), 8)), -2); $G['drivers'][] = ['id' => $ref, 'name' => $name, 'zones' => [$gov], 'pickup' => 0, 'delivery' => 0, 'available' => true, 'days' => 2, 'phone' => $ph, 'email' => $em, 'active' => false, 'ready' => false, 'commit' => false, 'cin' => '••••••' . $cin, 'cinOk' => true]; }
-      q('INSERT INTO accounts(role,email,phone,name,hash,status,ref,plan,period,created) VALUES(?,?,?,?,?,?,?,?,?,?)', [$role, $em, $ph, $name, $hash, 'pending', $ref, 'gratuit', 'month', nowms()]);
+      q('INSERT INTO accounts(role,email,phone,name,hash,status,ref,plan,period,extra,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)', [$role, $em, $ph, $name, $hash, 'pending', $ref, 'gratuit', 'month', '{}', nowms()]);
       $aid = (int)$db->lastInsertId();
       foreach (array_slice(is_array(g($b, 'requests')) ? array_values($b['requests']) : [], 0, 20) as $rq) {
         $other = str($rq, 30);
