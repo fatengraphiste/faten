@@ -667,6 +667,27 @@ if (strpos($p, '/api/admin/') === 0) {
     $name = bin2hex(random_bytes(8)) . '.' . $ext; if (!move_uploaded_file($f['tmp_name'], mediaDir() . '/' . $name)) send(500, ['error' => 'server']);
     logj('admin', 'upload', $name); send(200, ['url' => '/uploads/' . $name]);
   }
+  if ($m === 'PUT' && $p === '/api/admin/order') {
+    $B = body(); $oid = (string)g($B, 'id'); $st = (string)g($B, 'status');
+    if (!inList(['new', 'accepted', 'preparing', 'ready', 'delivered', 'failed', 'cancelled'], $st)) send(400, ['error' => 'bad']);
+    $res = withG(function () use ($oid, $st) {
+      global $G;
+      $i = idx($G['subs'], 'id', $oid); if ($i < 0) return ['err' => 'nf'];
+      $c = &$G['subs'][$i]; $was = $c['status'] ?? 'new';
+      if ($was === $st) return ['ok' => 1];
+      $dead = ['cancelled', 'refused', 'failed']; $wasDead = inList($dead, $was); $nowDead = inList($dead, $st);
+      if ($wasDead && !$nowDead) return ['err' => 'closed'];
+      if ($nowDead && !$wasDead && $was !== 'delivered') foreach ($c['items'] as $it) { $pi = idx($G['products'], 'id', $it['pid']); if ($pi >= 0) $G['products'][$pi]['stock'] += (int)$it['qty']; }
+      if ($was === 'delivered') return ['err' => 'closed'];
+      $c['status'] = $st; $c['ts'] = $c['ts'] ?? []; $c['ts'][$st] = nowms();
+      if ($st === 'delivered') { $c['mission'] = 'delivered'; $c['deliveredAt'] = nowms(); }
+      if ($nowDead) { $c['mission'] = null; $c['reason'] = 'admin'; }
+      noteTo('shop:' . $c['shop'], 'n_admin', $c['id']); if (!empty($c['driver'])) noteTo('driver:' . $c['driver'], 'n_admin', $c['id']);
+      return ['ok' => 1];
+    });
+    if (isset($res['err'])) send($res['err'] === 'nf' ? 404 : 409, ['error' => $res['err']]);
+    logj('admin', 'order', $oid . ':' . $st); send(200, ['ok' => 1]);
+  }
   if ($m === 'PUT' && $p === '/api/admin/product') {
     $b = body(); $id = (string)g($b, 'id');
     $r = withG(function () use ($b, $id) {

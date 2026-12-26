@@ -292,10 +292,10 @@ function loginView(){const first=U.setup;
  <div class="fld"><label>Mot de passe</label><input name="pw" type="password" autocomplete="${first?'new-password':'current-password'}" dir="ltr"><span class="sm mt">${first?'12 caractères minimum, avec lettres et chiffres. Il est stocké uniquement sous forme chiffrée (scrypt) sur le serveur.':''}</span></div>
  ${first?'<div class="fld"><label>Confirmer</label><input name="pw2" type="password" autocomplete="new-password" dir="ltr"></div>':''}
  <button class="btn lime" style="width:100%">${first?'Créer et entrer':'Se connecter'}</button></form></div>`}
-const tabs=[['dash','Tableau de bord'],['acc','Comptes à valider'],['shops','Vendeurs'],['drv','Livreurs'],['col','Livraisons'],['pay','Abonnements'],['pages','Pages (éditeur)'],['prod','Catalogue'],['cms','Textes et bannière']];
+const tabs=[['dash','Tableau de bord'],['acc','Comptes à valider'],['shops','Vendeurs'],['drv','Livreurs'],['ord','Commandes'],['col','Livraisons'],['pay','Abonnements'],['pages','Pages (éditeur)'],['prod','Catalogue'],['cms','Textes et bannière']];
 const pend=()=>O?O.accounts.filter(a=>a.status==='pending'):[];
 function view(){if(!U.auth)return loginView();
- const body=({dash,acc,shops,drv,col,pay,cms,pages:()=>PB.pages(),prod:()=>PB.prod()})[U.tab]();
+ const body=({dash,acc,shops,drv,col,pay,cms,pages:()=>PB.pages(),ord:()=>PB.orders(),prod:()=>PB.prod()})[U.tab]();
  return`<div class="top"><svg class="lg" viewBox="0 0 740.26 309.76" aria-label="Racha"><use href="#logo"/></svg><b>Administration</b><span class="sp"></span><a class="btn ghost sm" href="/">Voir le site</a><button class="btn sm" data-a="out">Se déconnecter</button></div>
  <div class="wrap"><div class="tabs">${tabs.map(([k,n])=>`<button class="chip" data-a="tab" data-id="${k}" aria-pressed="${U.tab===k}">${n}${k==='acc'?` (${pend().length})`:''}${k==='pay'&&O?` (${O.subpay.filter(x=>x.status==='declared').length})`:''}</button>`).join('')}</div>${body}</div>`}
 const NODATA=`<div class="card">${GB('citron','excite','Aucune donnée pour le moment : les inscriptions apparaissent ici.',80)}</div>`;
