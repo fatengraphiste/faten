@@ -75,6 +75,7 @@ try {
     $db->exec("CREATE TABLE IF NOT EXISTS journal(id INT AUTO_INCREMENT PRIMARY KEY, at BIGINT NOT NULL, who VARCHAR(190), action VARCHAR(120), detail TEXT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE IF NOT EXISTS rl(k VARCHAR(120) NOT NULL, t BIGINT NOT NULL, INDEX rl_k (k)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE IF NOT EXISTS paiements(ref VARCHAR(60) PRIMARY KEY, provider VARCHAR(20) NOT NULL, pid VARCHAR(120) NOT NULL DEFAULT '', amount BIGINT NOT NULL, status VARCHAR(16) NOT NULL, note VARCHAR(80) NOT NULL DEFAULT '', oid VARCHAR(40) NOT NULL DEFAULT '', payload MEDIUMTEXT NOT NULL, created BIGINT NOT NULL, mockpaid TINYINT NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS avis(k VARCHAR(80) PRIMARY KEY, pid VARCHAR(40) NOT NULL, shop VARCHAR(40) NOT NULL, rating TINYINT NOT NULL, txt VARCHAR(500) NOT NULL DEFAULT '', who VARCHAR(40) NOT NULL DEFAULT '', status VARCHAR(8) NOT NULL DEFAULT 'ok', created BIGINT NOT NULL, KEY avis_pid(pid)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE IF NOT EXISTS pages(slug VARCHAR(80) PRIMARY KEY, title VARCHAR(190) NOT NULL, blocks LONGTEXT NOT NULL, published TINYINT NOT NULL DEFAULT 0, updated BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("INSERT IGNORE INTO kv(k,v) VALUES('G','{}')");
   } else {
@@ -97,6 +98,7 @@ CREATE INDEX IF NOT EXISTS rl_k ON rl(k);
 PRAGMA user_version=1;");
   }
   $db->exec("CREATE TABLE IF NOT EXISTS paiements(ref TEXT PRIMARY KEY, provider TEXT NOT NULL, pid TEXT NOT NULL DEFAULT '', amount INTEGER NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', oid TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL, created INTEGER NOT NULL, mockpaid INTEGER NOT NULL DEFAULT 0)");
+  $db->exec("CREATE TABLE IF NOT EXISTS avis(k TEXT PRIMARY KEY, pid TEXT NOT NULL, shop TEXT NOT NULL, rating INTEGER NOT NULL, txt TEXT NOT NULL DEFAULT '', who TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'ok', created INTEGER NOT NULL)");
   $db->exec("CREATE TABLE IF NOT EXISTS pages(slug TEXT PRIMARY KEY, title TEXT NOT NULL, blocks TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)");
   }
 } catch (Throwable $e) {
@@ -372,6 +374,8 @@ function catalog() {
     foreach (['id', 'shop', 'name', 'brand', 'cat', 'fam', 'price', 'old', 'stock', 'rv', 'ml', 'conc', 'top', 'heart', 'base', 'desc', 'isNew', 'tone', 'imgs'] as $k) $o[$k] = $p[$k] ?? null;
     $products[] = $o;
   }
+  $ra = []; foreach (rows("SELECT pid, COUNT(*) n, AVG(rating) a FROM avis WHERE status='ok' GROUP BY pid") as $x) $ra[$x['pid']] = [round((float)$x['a'], 1), (int)$x['n']];
+  foreach ($products as &$pp) { $pp['ra'] = $ra[$pp['id']][0] ?? 0; $pp['rn'] = $ra[$pp['id']][1] ?? 0; } unset($pp);
   return ['shops' => $shops, 'products' => $products];
 }
 /* ---------- paiement en ligne (serveur uniquement : aucune clé dans le navigateur) ---------- */
@@ -440,7 +444,7 @@ function payFinalize($ref) {
   if (q("UPDATE paiements SET status='processing' WHERE ref=? AND status='pending'", [$ref])->rowCount() !== 1) return payOut(row('SELECT * FROM paiements WHERE ref=?', [$ref]));
   $pl = json_decode($r['payload'], true) ?: [];
   $res = withG(function () use ($pl, $r) {
-    global $G; $x = createOrder($pl['buyer'] ?? [], $pl['groups'] ?? [], $pl['cid'] ?? null);
+    global $G; $x = createOrder($pl['buyer'] ?? [], $pl['groups'] ?? [], $pl['cid'] ?? null, $pl['code'] ?? '');
     if (isset($x['err'])) return $x;
     foreach ($x['made'] as $mm) { $i = idx($G['subs'], 'id', $mm['id']); if ($i >= 0) $G['subs'][$i]['paid'] = ['method' => 'online', 'provider' => $r['provider'], 'ref' => $r['ref'], 'at' => nowms()]; }
     return ['oid' => $x['oid']];
@@ -449,7 +453,7 @@ function payFinalize($ref) {
   else { q("UPDATE paiements SET status='paid', oid=? WHERE ref=?", [$res['oid'], $ref]); logj('pay', 'paid', $ref . ' ' . $res['oid']); }
   return payOut(row('SELECT * FROM paiements WHERE ref=?', [$ref]));
 }
-function createOrder($b, $groups, $cid) {
+function createOrder($b, $groups, $cid, $code = '') {
   global $G, $PLANS;
   $phone = preg_replace('/\s/', '', str(g($b, 'phone'), 12));
   if (trim(str(g($b, 'name'), 80)) === '' || !okPhone($phone) || trim(str(g($b, 'address'), 200)) === '' || !(num(g($b, 'gov'), -1) >= 0 && num(g($b, 'gov'), -1) < 24)) return ['err' => 'bad'];
@@ -473,20 +477,39 @@ function createOrder($b, $groups, $cid) {
     if (!count($lines)) return ['err' => 'bad'];
     $plan[] = [$sh, $d, $lines];
   }
-  foreach ($plan as [$sh, $d, $lines]) {
+  /* code promo : remise à la charge de la marque, ajoutée comme ligne négative (les totaux, factures et règlements restent justes) */
+  $discBy = []; $disc = 0; $pi_ = -1; $code = strtoupper(trim((string)$code));
+  if ($code !== '') {
+    if (!is_array($G['promos'] ?? null)) $G['promos'] = [];
+    foreach ($G['promos'] as $k => $pr) if ($pr['code'] === $code) { $pi_ = $k; break; }
+    if ($pi_ < 0) return ['err' => 'promo'];
+    $pr = $G['promos'][$pi_];
+    if (empty($pr['on']) || (!empty($pr['exp']) && $pr['exp'] < nowms()) || (!empty($pr['max']) && ($pr['used'] ?? 0) >= $pr['max']) || in_array($phone, $pr['phones'] ?? [], true)) return ['err' => 'promo'];
+    $elig = 0; $sub = [];
+    foreach ($plan as $i => [$sh, $d, $lines]) { $t = 0; foreach ($lines as [$pi, $qty]) $t += $G['products'][$pi]['price'] * $qty; if (empty($pr['shop']) || $pr['shop'] === $sh['id']) { $sub[$i] = $t; $elig += $t; } }
+    if ($elig <= 0 || $elig < (int)($pr['min'] ?? 0)) return ['err' => 'promo'];
+    $disc = $pr['kind'] === 'pct' ? (int)floor($elig * $pr['val'] / 100) : min((int)$pr['val'], $elig);
+    $disc = min($disc, $elig); if ($disc <= 0) return ['err' => 'promo'];
+    $left = $disc; $ks = array_keys($sub); $lastk = end($ks);
+    foreach ($sub as $i => $t) { $x = $i === $lastk ? $left : (int)floor($disc * $t / $elig); $x = min($x, $t, $left); $discBy[$i] = $x; $left -= $x; }
+    $G['promos'][$pi_]['used'] = ($pr['used'] ?? 0) + 1;
+    $ph = $G['promos'][$pi_]['phones'] ?? []; $ph[] = $phone; $G['promos'][$pi_]['phones'] = array_slice($ph, -5000);
+  }
+  foreach ($plan as $pk => [$sh, $d, $lines]) {
     $items = [];
     foreach ($lines as [$pi, $qty]) { $G['products'][$pi]['stock'] -= $qty; $G['products'][$pi]['rv'] = ($G['products'][$pi]['rv'] ?? 0) + 1; $p = $G['products'][$pi]; $items[] = ['pid' => $p['id'], 'name' => $p['name'], 'qty' => $qty, 'price' => $p['price']]; }
+    if (!empty($discBy[$pk])) $items[] = ['pid' => '_promo', 'name' => 'Code ' . $code, 'qty' => 1, 'price' => -$discBy[$pk]];
     $s = ['id' => nid('COL-'), 'order' => $oid, 'at' => nowms(), 'shop' => $sh['id'], 'items' => $items, 'driver' => $d['id'], 'fee' => $d['fee'], 'status' => 'new', 'mission' => null, 'settle' => null, 'invoiced' => null,
       'buyer' => ['name' => trim(str($b['name'], 80)), 'phone' => $phone, 'gov' => $gov, 'address' => trim(str($b['address'], 200)), 'cid' => $cid ?: null]];
     $G['subs'][] = $s; $made[] = $s; noteTo('shop:' . $sh['id'], 'n_order', $s['id']);
   }
-  return ['oid' => $oid, 'made' => $made];
+  return ['oid' => $oid, 'made' => $made, 'disc' => $disc];
 }
 function trackView($s) {
   global $G;
   $si = idx($G['shops'], 'id', $s['shop']); $tot = $s['fee'];
   foreach ($s['items'] as $it) $tot += $it['price'] * $it['qty'];
-  return ['id' => $s['id'], 'order' => $s['order'], 'at' => $s['at'], 'status' => $s['status'], 'paid' => !empty($s['paid']), 'mission' => $s['mission'] ?? null, 'ts' => (object)(is_array($s['ts'] ?? null) ? $s['ts'] : []), 'shop' => $si >= 0 ? $G['shops'][$si]['name'] : '', 'total' => $tot];
+  return ['id' => $s['id'], 'order' => $s['order'], 'at' => $s['at'], 'status' => $s['status'], 'paid' => !empty($s['paid']), 'mission' => $s['mission'] ?? null, 'ts' => (object)(is_array($s['ts'] ?? null) ? $s['ts'] : []), 'shop' => $si >= 0 ? $G['shops'][$si]['name'] : '', 'total' => $tot, 'items' => array_values(array_filter(array_map(function ($it) { return ['pid' => $it['pid'], 'name' => $it['name'], 'qty' => $it['qty'], 'price' => $it['price']]; }, $s['items']), function ($it) { return $it['pid'] !== '_promo'; })), 'rev' => $s['status'] === 'delivered' ? array_map(function ($x) use ($s) { return substr($x['k'], strlen($s['id']) + 1); }, rows('SELECT k FROM avis WHERE k LIKE ?', [$s['id'] . '|%'])) : []];
 }
 
 
@@ -594,6 +617,33 @@ if ($m === 'GET' && $p === '/api/cms') {
   send(200, $c);
 }
 if ($m === 'GET' && $p === '/api/site') { header('Cache-Control: public, max-age=60'); send(200, loadSite()); }
+if ($m === 'POST' && $p === '/api/promo/check') {
+  if (!rate('pro' . $ip, 40, 900000)) send(429, ['error' => 'rate']);
+  $b = body();
+  $r = withG(function () use ($b) { global $G; $snap = $G; $x = createOrder(g($b, 'buyer', []), g($b, 'groups'), null, str(g($b, 'code'), 24)); $G = $snap; return isset($x['err']) ? $x : ['disc' => $x['disc']]; });
+  if (isset($r['err'])) send(400, ['error' => $r['err']]);
+  send(200, ['disc' => $r['disc']]);
+}
+if ($m === 'GET' && $p === '/api/reviews') {
+  $pid = str($_GET['pid'] ?? '', 40);
+  $a = row("SELECT COUNT(*) n, AVG(rating) a FROM avis WHERE pid=? AND status='ok'", [$pid]);
+  $l = rows("SELECT rating,txt,who,created FROM avis WHERE pid=? AND status='ok' ORDER BY created DESC LIMIT 20", [$pid]);
+  send(200, ['n' => (int)$a['n'], 'avg' => $a['n'] ? round((float)$a['a'], 1) : 0, 'list' => $l]);
+}
+if ($m === 'POST' && $p === '/api/review') {
+  if (!rate('rev' . $ip, 20, 3600000)) send(429, ['error' => 'rate']);
+  $b = body(); $n = str(g($b, 'n'), 40); $ph = preg_replace('/\s/', '', str(g($b, 'p'), 12)); $pid = str(g($b, 'pid'), 40);
+  $rt = (int)num(g($b, 'rating')); $tx = trim(str(g($b, 'text'), 500));
+  if ($rt < 1 || $rt > 5) send(400, ['error' => 'bad']);
+  $G = loadG(); $sub = null;
+  foreach ($G['subs'] as $s) if (($s['order'] === $n || $s['id'] === $n) && ($s['buyer']['phone'] ?? '') === $ph && $s['status'] === 'delivered') foreach ($s['items'] as $it) if ($it['pid'] === $pid) { $sub = $s; }
+  if (!$sub) send(403, ['error' => 'notdelivered']);
+  $k = $sub['id'] . '|' . $pid;
+  if (row('SELECT k FROM avis WHERE k=?', [$k])) send(409, ['error' => 'already']);
+  $nm = trim(explode(' ', trim($sub['buyer']['name']))[0]);
+  q('INSERT INTO avis(k,pid,shop,rating,txt,who,status,created) VALUES(?,?,?,?,?,?,?,?)', [$k, $pid, $sub['shop'], $rt, $tx, mb_substr($nm, 0, 30), 'ok', nowms()]);
+  send(200, ['ok' => 1]);
+}
 if ($m === 'GET' && $p === '/api/pay/config') send(200, ['online' => (bool)payCfg()]);
 if ($m === 'GET' && $p === '/api/pay/mock') {
   if (getenv('RASHA_PAY_MOCK') !== '1') send(404, ['error' => 'notfound']);
@@ -617,19 +667,19 @@ if ($m === 'POST' && $p === '/api/orders') {
   if (g($b, 'pay') === 'online') {
     $c = payCfg(); if (!$c) send(400, ['error' => 'noonline']);
     $chk = withG(function () use ($b, $cli) {
-      global $G; $snap = $G; $x = createOrder(g($b, 'buyer', []), g($b, 'groups'), $cli ? (int)$cli['s']['uid'] : null); $G = $snap;
+      global $G; $snap = $G; $x = createOrder(g($b, 'buyer', []), g($b, 'groups'), $cli ? (int)$cli['s']['uid'] : null, str(g($b, 'code'), 24)); $G = $snap;
       if (isset($x['err'])) return $x; $amt = 0; foreach ($x['made'] as $mm) { $amt += $mm['fee']; foreach ($mm['items'] as $it) $amt += $it['price'] * $it['qty']; } return ['amount' => $amt];
     });
     if (isset($chk['err'])) send(400, ['error' => $chk['err']]);
     $ref = 'PAY-' . bin2hex(random_bytes(10));
-    $pl = ['buyer' => g($b, 'buyer', []), 'groups' => g($b, 'groups'), 'cid' => $cli ? (int)$cli['s']['uid'] : null];
+    $pl = ['buyer' => g($b, 'buyer', []), 'groups' => g($b, 'groups'), 'code' => str(g($b, 'code'), 24), 'cid' => $cli ? (int)$cli['s']['uid'] : null];
     q('INSERT INTO paiements(ref,provider,pid,amount,status,payload,created) VALUES(?,?,?,?,?,?,?)', [$ref, $c['provider'], '', $chk['amount'], 'pending', json_encode($pl, JSON_UNESCAPED_UNICODE), nowms()]);
     $ini = payInit($c, $ref, $chk['amount'], 'Commande Rasha');
     if (!$ini) { q("UPDATE paiements SET status='failed', note='init' WHERE ref=?", [$ref]); send(502, ['error' => 'payfail']); }
     q('UPDATE paiements SET pid=? WHERE ref=?', [$ini['pid'], $ref]);
     send(200, ['pay' => ['ref' => $ref, 'url' => $ini['url']]]);
   }
-  $r = withG(function () use ($b, $cli) { return createOrder(g($b, 'buyer', []), g($b, 'groups'), $cli ? (int)$cli['s']['uid'] : null); });
+  $r = withG(function () use ($b, $cli) { return createOrder(g($b, 'buyer', []), g($b, 'groups'), $cli ? (int)$cli['s']['uid'] : null, str(g($b, 'code'), 24)); });
   if (isset($r['err'])) send(400, ['error' => $r['err']]);
   send(200, ['oid' => $r['oid'], 'shops' => array_map(function ($s) { return ['id' => $s['id'], 'shop' => $s['shop'], 'status' => $s['status']]; }, $r['made'])]);
 }
@@ -750,7 +800,7 @@ if (strpos($p, '/api/admin/') === 0) {
     foreach ($accs as &$ac) $ac['id'] = (int)$ac['id']; unset($ac);
     $prods = array_map(function ($x) { return ['id' => $x['id'], 'shop' => $x['shop'], 'name' => $x['name'], 'pub' => $x['pub'] ?? false, 'stock' => $x['stock'] ?? 0, 'price' => $x['price'] ?? 0, 'desc' => $x['desc'] ?? '', 'ml' => $x['ml'] ?? 50, 'cat' => $x['cat'] ?? 'mixte', 'img' => (isset($x['imgs'][0]) && strpos($x['imgs'][0], 'data:') !== 0) ? $x['imgs'][0] : '', 'imgs' => array_values(array_filter($x['imgs'] ?? [], function ($u) { return strpos($u, 'data:') !== 0; }))]; }, $G['products']);
     send(200, ['accounts' => $accs, 'shops' => $G['shops'], 'drivers' => $G['drivers'], 'products' => $prods, 'subs' => $G['subs'], 'subpay' => $G['subpay'],
-      'payments' => rows('SELECT ref,provider,amount,status,note,oid,created FROM paiements ORDER BY created DESC LIMIT 200'), 'payOnline' => (bool)payCfg(), 'clients' => (int)q('SELECT COUNT(*) FROM clients')->fetchColumn(), 'journal' => rows('SELECT * FROM journal ORDER BY id DESC LIMIT 50')]);
+      'promos' => array_map(function ($o) { unset($o['phones']); return $o; }, is_array($G['promos'] ?? null) ? $G['promos'] : []), 'reviews' => rows('SELECT k,pid,rating,txt,who,status,created FROM avis ORDER BY created DESC LIMIT 100'), 'payments' => rows('SELECT ref,provider,amount,status,note,oid,created FROM paiements ORDER BY created DESC LIMIT 200'), 'payOnline' => (bool)payCfg(), 'clients' => (int)q('SELECT COUNT(*) FROM clients')->fetchColumn(), 'journal' => rows('SELECT * FROM journal ORDER BY id DESC LIMIT 50')]);
   }
   if ($m === 'POST' && $p === '/api/admin/account') {
     $b = body(); $a = row('SELECT * FROM accounts WHERE id=?', [num(g($b, 'id'))]); if (!$a) send(404, ['error' => 'notfound']);
@@ -811,6 +861,38 @@ if (strpos($p, '/api/admin/') === 0) {
     $b = body(); $ref = (string)g($b, 'ref'); if (g($b, 'action') !== 'handled') send(400, ['error' => 'bad']);
     q("UPDATE paiements SET status='refunded' WHERE ref=? AND status='review'", [$ref]); logj('admin', 'pay_handled', $ref); send(200, ['ok' => 1]);
   }
+  if ($m === 'POST' && $p === '/api/admin/promo') {
+    $b = body(); $code = strtoupper(trim(str(g($b, 'code'), 20)));
+    $kind = g($b, 'kind') === 'fix' ? 'fix' : 'pct'; $val = (int)rnd0(num(g($b, 'val')));
+    if (!preg_match('/^[A-Z0-9]{3,20}\z/', $code) || $val < 1 || ($kind === 'pct' && $val > 100) || $val > 1000000) send(400, ['error' => 'bad']);
+    $min = max(0, (int)rnd0(num(g($b, 'min')))); $max = max(0, (int)rnd0(num(g($b, 'max')))); $exp = max(0, (int)rnd0(num(g($b, 'exp'))));
+    $shop = str(g($b, 'shop'), 40);
+    $r = withG(function () use ($code, $kind, $val, $min, $max, $exp, $shop) {
+      global $G; if ($shop !== '' && idx($G['shops'], 'id', $shop) < 0) return ['err' => 'bad'];
+      if (!is_array($G['promos'] ?? null)) $G['promos'] = [];
+      $new = ['code' => $code, 'kind' => $kind, 'val' => $val, 'min' => $min, 'max' => $max, 'exp' => $exp, 'shop' => $shop, 'on' => true, 'used' => 0, 'phones' => []];
+      foreach ($G['promos'] as $k => $o) if ($o['code'] === $code) { $new['used'] = $o['used'] ?? 0; $new['phones'] = $o['phones'] ?? []; $new['on'] = !empty($o['on']); $G['promos'][$k] = $new; return ['ok' => 1]; }
+      if (count($G['promos']) >= 200) return ['err' => 'bad'];
+      $G['promos'][] = $new; return ['ok' => 1];
+    });
+    if (isset($r['err'])) send(400, ['error' => 'bad']);
+    logj('admin', 'promo', $code); send(200, ['ok' => 1]);
+  }
+  if ($m === 'PUT' && $p === '/api/admin/promo') {
+    $b = body(); $code = strtoupper(str(g($b, 'code'), 20)); $on = !empty(g($b, 'on'));
+    withG(function () use ($code, $on) { global $G; foreach (($G['promos'] ?? []) as $k => $o) if ($o['code'] === $code) $G['promos'][$k]['on'] = $on; });
+    logj('admin', 'promo_toggle', $code . ($on ? ' on' : ' off')); send(200, ['ok' => 1]);
+  }
+  if ($m === 'DELETE' && $p === '/api/admin/promo') {
+    $code = strtoupper(str($_GET['code'] ?? '', 20));
+    withG(function () use ($code) { global $G; $G['promos'] = array_values(array_filter($G['promos'] ?? [], function ($o) use ($code) { return $o['code'] !== $code; })); });
+    logj('admin', 'promo_del', $code); send(200, ['ok' => 1]);
+  }
+  if ($m === 'PUT' && $p === '/api/admin/review') {
+    $b = body(); $st = g($b, 'status') === 'hidden' ? 'hidden' : 'ok';
+    q('UPDATE avis SET status=? WHERE k=?', [$st, str(g($b, 'k'), 80)]); logj('admin', 'review_' . $st, str(g($b, 'k'), 80)); send(200, ['ok' => 1]);
+  }
+  if ($m === 'DELETE' && $p === '/api/admin/review') { q('DELETE FROM avis WHERE k=?', [str($_GET['k'] ?? '', 80)]); logj('admin', 'review_del', str($_GET['k'] ?? '', 80)); send(200, ['ok' => 1]); }
   if ($m === 'GET' && $p === '/api/admin/site') send(200, loadSite());
   if ($m === 'PUT' && $p === '/api/admin/site') {
     $o = cleanSite(body());

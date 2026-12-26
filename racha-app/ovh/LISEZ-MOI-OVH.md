@@ -84,6 +84,11 @@ Le paiement à la livraison reste le choix par défaut. Pour proposer aussi le p
 Sécurité : la commande n'est créée et marquée « payée » qu'après vérification du paiement **auprès du prestataire** (montant compris), jamais sur la seule foi du retour dans le navigateur. Un paiement reçu mais dont la commande est devenue impossible (stock épuisé entre-temps) apparaît « À vérifier » dans le tableau de bord : remboursez-le depuis le tableau de bord du prestataire. Pour un colis payé en ligne, l'application livreur affiche « ne rien encaisser » et le règlement vendeur ne compte pas ces espèces.
 À tester d'abord avec le mode test (« sandbox ») de Konnect ou les clés de test Flouci. Je n'ai pas pu tester avec de vrais comptes Flouci/Konnect.
 
+## 8 quater. Promotions et avis clients
+
+- **Promotions** (menu Boutique) : codes en pourcentage ou en montant fixe, achat minimum, nombre d'utilisations, date de fin, marque concernée. La remise est prélevée sur le prix des parfums de la marque (jamais sur la livraison) et apparaît comme une ligne négative : factures et règlements restent justes. Un même numéro de téléphone ne peut utiliser un code qu'une fois.
+- **Avis clients** : seul un client dont la colis est **livré** peut noter (1 à 5 étoiles + texte), une fois par produit, depuis « Suivre ma commande ». La note moyenne s'affiche sur les fiches et les cartes. Vous pouvez masquer ou supprimer un avis (Avis clients).
+
 ## 8. Gérer le site depuis l'admin (façon WordPress)
 
 Dans `https://rasha-store.com/connexion-admin/` :
