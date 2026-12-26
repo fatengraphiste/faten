@@ -1,0 +1,12 @@
+<?php
+/* À copier dans racha-data/paiement.php (HORS de www) puis remplir. Ne jamais mettre ces clés dans le navigateur ni dans le dépôt.
+   Supprimer le fichier = paiement en ligne désactivé (paiement à la livraison seulement). */
+return [
+  'provider' => 'flouci',            // 'flouci' ou 'konnect'
+  'site_url' => 'https://rasha-store.com',
+  // Flouci : clés du tableau de bord développeur Flouci
+  'app_token' => '',
+  'app_secret' => '',
+  // Konnect : 'api_key' et 'wallet_id' depuis le tableau de bord Konnect ; 'sandbox' => true pour tester
+  // 'api_key' => '', 'wallet_id' => '', 'sandbox' => false,
+];

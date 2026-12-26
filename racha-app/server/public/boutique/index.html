@@ -141,6 +141,8 @@ body.typing .nav{display:none}
 .top .lang button[aria-pressed=true],.top .lang button.on{background:var(--lime)}
 .top .ib{width:46px;height:46px;border-radius:50%;background:#fff;border:0}
 @media(max-width:959px){.top .in{padding:14px var(--pad,16px) 12px}.top .lang{height:40px;padding:3px}.top .lang button{min-width:42px;height:34px;font-size:14px}.top .ib{width:40px;height:40px}}
+
+.payopt{border:1.5px solid var(--line);border-radius:18px;padding:10px 14px;margin:0;display:grid;gap:8px}.payopt legend{font-weight:700;padding:0 6px}.payopt label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.payopt input{margin-top:5px;width:20px;height:20px;flex:none}
 </style>
 </head>
 <body>
@@ -426,7 +428,8 @@ const J=async(m,u,b)=>{try{const r=await fetch(u,{method:m,credentials:'same-ori
 let CAT={shops:[],products:[]},ME={me:null,orders:[]},CMS0={};
 const Store={shops:()=>CAT.shops,products:()=>CAT.products,prod:id=>CAT.products.find(p=>p.id===id),shop:id=>CAT.shops.find(s=>s.id===id),
  options(sid,g){const s=this.shop(sid);if(!s||s.full)return[];if(s.regions&&!s.regions.includes(+g))return[];return s.drivers.filter(d=>d.zones.includes(+g))}};
-async function loadAll(){const [c,m,k]=await Promise.all([J('GET','/api/catalog'),J('GET','/api/client/me'),J('GET','/api/cms')]);if(c.ok&&c.j.shops)CAT=c.j;if(m.ok)ME=m.j.me?m.j:{me:null,orders:[]};if(k.ok)CMS0=k.j||{};return c.ok}
+let PAYON=false;
+async function loadAll(){const [c,m,k,pc]=await Promise.all([J('GET','/api/catalog'),J('GET','/api/client/me'),J('GET','/api/cms'),J('GET','/api/pay/config')]);PAYON=!!(pc.ok&&pc.j.online);if(c.ok&&c.j.shops)CAT=c.j;if(m.ok)ME=m.j.me?m.j:{me:null,orders:[]};if(k.ok)CMS0=k.j||{};return c.ok}
 let S0=(()=>{try{return Object.assign({cart:[],firstDismiss:false,buyer:{name:'',phone:'',gov:0,address:''}},JSON.parse(localStorage.getItem(SK))||{})}catch(e){return{cart:[],buyer:{name:'',phone:'',gov:0,address:''}}}})();
 const saveS=()=>{try{localStorage.setItem(SK,JSON.stringify(S0))}catch(e){}};
 
@@ -468,6 +471,8 @@ const S={
  order:['Commander','اطلب'],co_t:['Votre commande','الطلبية متاعك'],co_x:['Paiement en espèces à la livraison. Aucun paiement en ligne.','الخلاص كاش عند التوصيل. ما فمّاش خلاص أونلاين.'],
  name:['Nom et prénom','الإسم واللقب'],phone:['Téléphone (8 chiffres)','التليفون (8 أرقام)'],govl:['Gouvernorat','الولاية'],addr:['Adresse de livraison','عنوان التوصيل'],
  nodeliv:['Cette marque ne livre pas encore dans ce gouvernorat.','الماركة هاذي ما توصّلش لهالولاية توّا.'],bad:['Complétez le nom, un téléphone à 8 chiffres et l’adresse.','كمّل الإسم وتليفون من 8 أرقام والعنوان.'],stockbad:['Le stock a changé, vérifiez votre panier.','الستوك تبدّل، رجّع شوف الباني.'],
+ co_x2:['Choisissez ensuite : espèces à la livraison ou paiement en ligne.','اختار من بعد: كاش عند التوصيل أو خلاص أونلاين.'],s1x2:['Espèces au livreur, ou paiement en ligne sécurisé','كاش للليفرور، أو خلاص أونلاين آمن'],ok_y2:['La marque prépare votre colis. Notre équipe de suivi clientèle reste à votre disposition.','الماركة تحضّر الكولي. فريق المتابعة موجود معاك.'],
+ pay_how:['Mode de paiement','طريقة الخلاص'],pay_cod:['Payer à la livraison','الخلاص عند التوصيل'],pay_codx:['Espèces au livreur, à la réception.','كاش للليفرور كي توصلك.'],pay_on:['Payer en ligne','الخلاص أونلاين'],pay_onx:['Carte bancaire ou e-DINAR, paiement sécurisé chez notre partenaire.','كارت بنكية أو e-DINAR، خلاص آمن عند الشريك متاعنا.'],payfail:['Le paiement en ligne est indisponible pour le moment. Choisissez le paiement à la livraison.','الخلاص أونلاين موش متوفر توّا. اختار الخلاص عند التوصيل.'],pr_wait:['Vérification du paiement…','نتأكدو من الخلاص…'],pr_wx:['Ne fermez pas cette page, cela prend quelques secondes.','ما تسكّرش الصفحة، ثواني برك.'],pr_fail:['Paiement non abouti. Votre panier est conservé, aucun montant n’est débité.','الخلاص ما تمّش. السلة محفوظة وما تخصمش شي.'],pr_rev:['Paiement reçu mais à vérifier par l’équipe : nous vous contactons rapidement.','الخلاص وصل أما الفريق يراجعو: باش نتصلو بيك بسرعة.'],pr_paid:['Paiement reçu en ligne : vous n’avez rien à régler au livreur.','الخلاص وصل أونلاين: ما عندك شي تخلّص للليفرور.'],
  ok_t:['Bravo, commande reçue !','برافو، الطلبية وصلت!'],ok_x:['Numéro de commande','نمرة الطلبية'],ok_y:['La marque prépare votre colis. Vous payez en espèces au livreur. Notre équipe de suivi clientèle reste à votre disposition.','الماركة تحضّر الكولي. تخلّص كاش للليفرور. فريق متابعة الحرفاء موجود ليك.'],ok_acc:['Créez un compte pour retrouver cette commande.','اعمل كونت باش تلقى الطلبية هاذي.'],
  tr_t:['Suivre ma commande','تابع الطلبية'],tr_x:['Entrez votre numéro de commande et votre téléphone.','اكتب نمرة الطلبية والتليفون.'],tr_n:['Numéro de commande','نمرة الطلبية'],tr_go:['Suivre','تابع'],tr_no:['Aucune commande trouvée.','ما لقينا حتى طلبية.'],
  tk0:['Commande envoyée','الطلبية تبعثت'],tk1:['Confirmée par la marque','الماركة أكّدتها'],tk2:['En préparation','قاعدة تتحضّر'],tk3:['Prête, livreur prévenu','حاضرة، الليفرور تعلّم'],tk4:['Le livreur est en route','الليفرور في الطريق'],tk5:['Livrée','وصلت'],tkh0:['On attend la confirmation de la marque','نستناو الماركة تأكّد'],tkh1:['La marque a confirmé votre commande !','الماركة أكّدت الطلبية متاعك!'],tkh2:['La marque prépare votre parfum','الماركة تحضّر في البارفان متاعك'],tkh3:['Le livreur passe récupérer votre colis','الليفرور باش ياخذ الكولي'],tkh4:['Votre colis est en route !','الكولي في الطريق!'],tkh5:['Livré ! Profitez de votre parfum.','وصل! بالشفا على البارفان.'],tk_live:['Suivi en direct, mis à jour automatiquement','تتبّع مباشر، يتحدّث وحدو'],tk_upd:['Dernière mise à jour','آخر تحديث'],tk_notif:['Me prévenir à chaque étape','نعلّمني في كل مرحلة'],tk_notif_on:['Notifications activées','التنبيهات تفعّلت'],tk_chg:['Votre commande a avancé','الطلبية تقدّمت'],tk_pay:['Paiement en espèces au livreur à la réception.','الخلاص كاش للليفرور كي توصلك.'],st_preparing:['En préparation','قاعدة تتحضّر'],st_new:['Envoyée à la marque','تبعثت للماركة'],st_accepted:['Acceptée, en préparation','تقبلت، قاعدة تتحضّر'],st_refused:['Refusée par la marque','الماركة رفضتها'],st_ready:['Prête, en attente du livreur','حاضرة، تستنّى في الليفرور'],st_cancelled:['Annulée','تلغات'],st_delivered:['Livrée','وصلت'],st_failed:['Livraison échouée','التوصيل ما نجحش'],
@@ -566,14 +571,23 @@ function commande(){const G=cartGroups();if(!G.length)return panier();const b=S0
  const blocks=G.map(g=>{const ops=Store.options(g.sid,gi),pick=ops.find(d=>d.id===(U.pick||{})[g.sid])||ops[0];const fee=pick?pick.fee:0;total+=g.sub+fee;
   return`<div class="parcel"><h3>${t('parcel')} ${esc(g.sh?g.sh.name:'')}</h3>${g.lines.map(({p,qty})=>`<div class="row between sm"><span>${qty} × ${esc(p.name)}</span><b>${money(p.price*qty)}</b></div>`).join('')}${ops.length?`<div class="fld" style="margin-top:10px"><label>${t('dfee')}</label><select data-a2="pick" data-sid="${esc(g.sid)}">${ops.map(d=>`<option value="${esc(d.id)}" ${pick&&pick.id===d.id?'selected':''}>${esc(d.name)} · ${money(d.fee)}</option>`).join('')}</select></div>`:`<p class="err" style="margin-top:8px">${GB('corail','triste',esc(t('oups')),44)}<span>${t('nodeliv')}</span></p>`}</div>`}).join('');
  const blocked=G.some(g=>!Store.options(g.sid,gi).length);
- return`<div class="w"><a class="chip" href="#/panier" style="margin-top:18px">${I('back',16)} ${t('cart')}</a><h1 style="margin-top:14px">${t('co_t')}</h1><div class="cart"><form data-form="order" class="stack" novalidate><p class="mt" style="margin:0">${t('co_x')}</p>
+ return`<div class="w"><a class="chip" href="#/panier" style="margin-top:18px">${I('back',16)} ${t('cart')}</a><h1 style="margin-top:14px">${t('co_t')}</h1><div class="cart"><form data-form="order" class="stack" novalidate><p class="mt" style="margin:0">${PAYON?t('co_x2'):t('co_x')}</p>
  <div class="f2"><div class="fld"><label for="o-n">${t('name')}</label><input id="o-n" name="name" value="${esc(b.name)}" maxlength="60" autocomplete="name"></div><div class="fld"><label for="o-p">${t('phone')}</label><input id="o-p" name="phone" value="${esc(b.phone)}" inputmode="numeric" dir="ltr" maxlength="12" autocomplete="tel"></div></div>
  <div class="fld"><label for="o-g">${t('govl')}</label><select id="o-g" name="gov" data-a2="gov">${GOV[0][0].map((_,i)=>`<option value="${i}" ${i===gi?'selected':''}>${esc(gov(i))}</option>`).join('')}</select></div>
  <div class="fld"><label for="o-a">${t('addr')}</label><textarea id="o-a" name="address" rows="3" maxlength="200">${esc(b.address)}</textarea></div>
- ${blocks}<p class="err" role="alert" data-err hidden></p><button class="btn lime wide" ${blocked?'disabled':''}>${I('check',18)} ${t('order')} · ${money(total)}</button></form>
- <aside class="sum"><div class="gb">${MX('citron','rire',70)}${SAY(t('s1'),'citron')}</div><p class="sm mt" style="margin-top:10px">${t('s1x')}</p><div class="r tot"><span>${t('tot')}</span><b>${money(total)}</b></div></aside></div></div>`}
+ ${blocks}${PAYON?`<fieldset class="payopt"><legend>${t('pay_how')}</legend><label><input type="radio" name="pay" value="cod" checked> <span><b>${t('pay_cod')}</b><br><span class="sm mt">${t('pay_codx')}</span></span></label><label><input type="radio" name="pay" value="online"> <span><b>${t('pay_on')}</b><br><span class="sm mt">${t('pay_onx')}</span></span></label></fieldset>`:''}<p class="err" role="alert" data-err hidden></p><button class="btn lime wide" ${blocked?'disabled':''}>${I('check',18)} ${t('order')} · ${money(total)}</button></form>
+ <aside class="sum"><div class="gb">${MX('citron','rire',70)}${SAY(t('s1'),'citron')}</div><p class="sm mt" style="margin-top:10px">${PAYON?t('s1x2'):t('s1x')}</p><div class="r tot"><span>${t('tot')}</span><b>${money(total)}</b></div></aside></div></div>`}
+const PST={};
+function payret(ref){const st=PST[ref]||'pending';
+ const m={pending:['citron','excite','pr_wait'],failed:['corail','triste','pr_fail'],review:['creme','ouverts','pr_rev'],unknown:['corail','triste','pr_fail'],refunded:['creme','ouverts','pr_rev']}[st]||['citron','excite','pr_wait'];
+ return`<div class="w"><div class="empty">${GB(m[0],m[1],t(m[2]),130,'c')}<h1>${t(m[2])}</h1>${st==='pending'?`<p class="mt">${t('pr_wx')}</p>`:`<div class="ctas c"><a class="btn lime" href="#/panier">${t('cart')}</a></div>`}</div></div>`}
+let PAYT=null;
+function payPoll(ref,n){clearTimeout(PAYT);PAYT=setTimeout(async()=>{const r=await J('GET','/api/pay/status?ref='+encodeURIComponent(ref));const s=r.ok?r.j.status:'pending';
+ if(s==='paid'){let ph='';try{ph=(JSON.parse(localStorage.getItem('rasha-pay')||'{}')).p||''}catch(e){}U.last={oid:r.j.oid,paid:true};U.track={n:r.j.oid,p:ph,res:null};try{localStorage.setItem('rasha-track',JSON.stringify({n:r.j.oid,p:ph}));localStorage.removeItem('rasha-pay')}catch(e){}S0.cart=[];saveS();loadAll();location.hash='#/ok/'+encodeURIComponent(r.j.oid);return}
+ if(s!=='pending'){PST[ref]=s;render();return}
+ if(n<40){render();payPoll(ref,n+1)}else{PST[ref]='review';render()}},n?3000:200)}
 function recu(oid){const o=U.last&&U.last.oid===oid?U.last:null;if(!o)return suivi();
- return`<div class="w"><div class="empty">${GB('citron','rire',t('ok_t'),130,'c')}<h1>${t('ok_t')}</h1><p>${t('ok_x')} <b dir="ltr">${esc(oid)}</b></p><p class="mt" style="max-width:520px">${t('ok_y')}</p>${ME.me?'':`<div class="note">${t('ok_acc')} <a href="#/compte">${t('ac_up')}</a></div>`}<div class="ctas c"><a class="btn lime" href="#/suivi">${t('tr_t')}</a><a class="btn ghost" href="#/parfums">${t('cart_go')}</a></div></div></div>`}
+ return`<div class="w"><div class="empty">${GB('citron','rire',t('ok_t'),130,'c')}<h1>${t('ok_t')}</h1><p>${t('ok_x')} <b dir="ltr">${esc(oid)}</b></p><p class="mt" style="max-width:520px">${U.last&&U.last.paid?t('ok_y2'):t('ok_y')}</p>${U.last&&U.last.paid?`<div class="note" role="status">${t('pr_paid')}</div>`:''}${ME.me?'':`<div class="note">${t('ok_acc')} <a href="#/compte">${t('ac_up')}</a></div>`}<div class="ctas c"><a class="btn lime" href="#/suivi">${t('tr_t')}</a><a class="btn ghost" href="#/parfums">${t('cart_go')}</a></div></div></div>`}
 const ST=['new','accepted','ready','delivered'];
 function tkStep(s){if(s.status==='delivered')return 5;if(s.status==='ready'){return['collected','delivering'].includes(s.mission)?4:3}return({new:0,accepted:1,preparing:2})[s.status]||0}
 const hhmm=ms=>ms?new Date(ms).toLocaleTimeString(L()?'ar-TN':'fr-TN',{hour:'2-digit',minute:'2-digit'}):'';
@@ -617,7 +631,7 @@ function trackLive(r){if(!['suivi','ok'].includes(r))return;
   list.forEach(o=>{const k=o.status+'|'+o.mission;if(TKSEEN[o.id]!==undefined&&TKSEEN[o.id]!==k)tkAlert(o);TKSEEN[o.id]=k});
   if(r==='suivi'&&JSON.stringify(list)!==before&&!document.body.classList.contains('typing'))render()};
  run();H3.t=setInterval(run,6000)}
-const ROUTES={'':()=>{location.replace('#/parfums');return ''},parfums:()=>parfums(),marques,marque,produit,panier,commande,ok:recu,suivi,compte,rejoindre,comment};
+const ROUTES={'':()=>{location.replace('#/parfums');return ''},parfums:()=>parfums(),marques,marque,produit,panier,commande,ok:recu,payret,suivi,compte,rejoindre,comment};
 function render(){clearInterval(H3.t);const h=location.hash.replace(/^#\/?/,''),[path,qs]=h.split('?'),[r,a]=path.split('/');
  if(qs){const q=new URLSearchParams(qs);if(q.get('fam')){U.f={fam:q.get('fam')}}}
  const fn=ROUTES[r]||home;$('#v').innerHTML=fn(a?decodeURIComponent(a):undefined);trackLive(r);
@@ -672,7 +686,8 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
  const E={bad:'bad',stock:'stockbad',nodeliv:'nodeliv',rate:'bad',pwbad:'pwbad',taken:'taken',takenpro:'takenpro',loginbad:'loginbad'};
  if(k==='order'){keepForm();const b=S0.buyer,ph=v('phone').replace(/\s/g,'');if(!v('name')||!/^\d{8}$/.test(ph)||!v('address')){ferr(f,'bad');return}b.phone=ph;
   const G=cartGroups(),groups=[];for(const g of G){const ops=Store.options(g.sid,b.gov),d=ops.find(x=>x.id===U.pick[g.sid])||ops[0];if(!d){ferr(f,'nodeliv');return}groups.push({shop:g.sid,driver:d.id,lines:g.lines.map(x=>({pid:x.p.id,qty:x.qty}))})}
-  const r=await J('POST','/api/orders',{buyer:{name:v('name'),phone:ph,gov:b.gov,address:v('address')},groups});if(!r.ok){ferr(f,E[r.j.error]||'stockbad');if(r.j.error==='stock')loadAll();return}
+  const onl=PAYON&&f.elements.pay&&f.elements.pay.value==='online';const r=await J('POST','/api/orders',{buyer:{name:v('name'),phone:ph,gov:b.gov,address:v('address')},groups,pay:onl?'online':'cod'});if(!r.ok){ferr(f,r.j.error==='payfail'?'payfail':E[r.j.error]||'stockbad');if(r.j.error==='stock')loadAll();return}
+  if(r.j.pay){try{localStorage.setItem('rasha-pay',JSON.stringify({ref:r.j.pay.ref,p:ph}))}catch(e){}location.href=r.j.pay.url;return}
   U.last={oid:r.j.oid};U.track={n:r.j.oid,p:ph,res:null};try{localStorage.setItem('rasha-track',JSON.stringify({n:r.j.oid,p:ph}))}catch(e){}S0.cart=[];saveS();loadAll();location.hash='#/ok/'+encodeURIComponent(r.j.oid);return}
  if(k==='track'){const n=v('n'),p=v('p').replace(/\s/g,'');const r=await J('POST','/api/track',{n,p});U.track={n,p,res:r.ok?r.j.orders:[]};render();return}
  if(k==='cup'){const ph=v('phone').replace(/\s/g,''),em=v('email').toLowerCase(),pw=f.elements.pw.value;
@@ -686,6 +701,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
 addEventListener('hashchange',()=>{scrollTo(0,0);render()});
 setInterval(async()=>{if(document.hidden||document.body.classList.contains('typing'))return;const a=JSON.stringify(CAT);await loadAll();if(JSON.stringify(CAT)!==a)render()},30000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mod').classList.remove('open')});
+(()=>{const q=new URLSearchParams(location.search),ref=q.get('pay');if(ref&&/^PAY-[a-f0-9]{20}$/.test(ref)){history.replaceState(null,'','/boutique/');location.hash='#/payret/'+ref;PST[ref]='pending';payPoll(ref,0)}})();
 loadAll().finally(()=>render());
 </script>
 <script src="/assets/site.js"></script></body>

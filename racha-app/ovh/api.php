@@ -74,6 +74,7 @@ try {
     $db->exec("CREATE TABLE IF NOT EXISTS contenu_site(cle VARCHAR(120) NOT NULL, langue VARCHAR(8) NOT NULL, valeur TEXT NOT NULL, PRIMARY KEY(cle, langue)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE IF NOT EXISTS journal(id INT AUTO_INCREMENT PRIMARY KEY, at BIGINT NOT NULL, who VARCHAR(190), action VARCHAR(120), detail TEXT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE IF NOT EXISTS rl(k VARCHAR(120) NOT NULL, t BIGINT NOT NULL, INDEX rl_k (k)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE IF NOT EXISTS paiements(ref VARCHAR(60) PRIMARY KEY, provider VARCHAR(20) NOT NULL, pid VARCHAR(120) NOT NULL DEFAULT '', amount BIGINT NOT NULL, status VARCHAR(16) NOT NULL, note VARCHAR(80) NOT NULL DEFAULT '', oid VARCHAR(40) NOT NULL DEFAULT '', payload MEDIUMTEXT NOT NULL, created BIGINT NOT NULL, mockpaid TINYINT NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE IF NOT EXISTS pages(slug VARCHAR(80) PRIMARY KEY, title VARCHAR(190) NOT NULL, blocks LONGTEXT NOT NULL, published TINYINT NOT NULL DEFAULT 0, updated BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("INSERT IGNORE INTO kv(k,v) VALUES('G','{}')");
   } else {
@@ -95,6 +96,7 @@ CREATE TABLE IF NOT EXISTS rl(k TEXT NOT NULL, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS rl_k ON rl(k);
 PRAGMA user_version=1;");
   }
+  $db->exec("CREATE TABLE IF NOT EXISTS paiements(ref TEXT PRIMARY KEY, provider TEXT NOT NULL, pid TEXT NOT NULL DEFAULT '', amount INTEGER NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', oid TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL, created INTEGER NOT NULL, mockpaid INTEGER NOT NULL DEFAULT 0)");
   $db->exec("CREATE TABLE IF NOT EXISTS pages(slug TEXT PRIMARY KEY, title TEXT NOT NULL, blocks TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)");
   }
 } catch (Throwable $e) {
@@ -372,6 +374,81 @@ function catalog() {
   }
   return ['shops' => $shops, 'products' => $products];
 }
+/* ---------- paiement en ligne (serveur uniquement : aucune clé dans le navigateur) ---------- */
+function payCfg() {
+  global $DATA;
+  if (getenv('RASHA_PAY_MOCK') === '1') return ['provider' => 'mock'];
+  if (is_file($DATA . '/paiement.php')) { $c = include $DATA . '/paiement.php'; if (is_array($c) && in_array($c['provider'] ?? '', ['flouci', 'konnect'], true)) return $c; }
+  return null;
+}
+function siteUrl($c) { $u = rtrim((string)($c['site_url'] ?? ''), '/'); if ($u !== '') return $u; $h = preg_replace('/[^a-z0-9.\-:]/i', '', $_SERVER['HTTP_HOST'] ?? 'rasha-store.com'); return (preg_match('/^(localhost|127\.)/', $h) ? 'http://' : 'https://') . $h; }
+function httpJson($method, $url, $headers, $body = null) {
+  $h = array_merge(['Accept: application/json'], $headers); if ($body !== null) $h[] = 'Content-Type: application/json';
+  if (function_exists('curl_init')) {
+    $ch = curl_init($url); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_HTTPHEADER => $h, CURLOPT_SSL_VERIFYPEER => true]);
+    if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+    $r = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  } else {
+    $ctx = stream_context_create(['http' => ['method' => $method, 'header' => implode("\r\n", $h), 'content' => $body !== null ? json_encode($body) : '', 'timeout' => 20, 'ignore_errors' => true]]);
+    $r = @file_get_contents($url, false, $ctx); $code = 0; if (isset($http_response_header[0]) && preg_match('/ (\d{3})/', $http_response_header[0], $mm)) $code = (int)$mm[1];
+  }
+  $j = is_string($r) ? json_decode($r, true) : null; return ['code' => $code, 'j' => is_array($j) ? $j : null];
+}
+function payInit($c, $ref, $amount, $desc) {
+  $base = siteUrl($c); $back = $base . '/boutique/?pay=' . rawurlencode($ref);
+  if ($c['provider'] === 'mock') return ['url' => $base . '/api/pay/mock?ref=' . rawurlencode($ref), 'pid' => 'mock-' . $ref];
+  if ($c['provider'] === 'flouci') {
+    $r = httpJson('POST', 'https://developers.flouci.com/api/generate_payment', [], ['app_token' => $c['app_token'], 'app_secret' => $c['app_secret'], 'amount' => (string)$amount, 'accept_url' => $back, 'cancel_url' => $back, 'decline_url' => $back, 'session_timeout_secs' => 1800, 'developer_tracking_id' => $ref]);
+    $res = $r['j']['result'] ?? null; if ($r['code'] === 200 && is_array($res) && !empty($res['link']) && !empty($res['payment_id'])) return ['url' => $res['link'], 'pid' => (string)$res['payment_id']];
+    return null;
+  }
+  if ($c['provider'] === 'konnect') {
+    $host = !empty($c['sandbox']) ? 'api.sandbox.konnect.network' : 'api.konnect.network';
+    $r = httpJson('POST', 'https://' . $host . '/api/v2/payments/init-payment', ['x-api-key: ' . $c['api_key']], ['receiverWalletId' => $c['wallet_id'], 'token' => 'TND', 'amount' => $amount, 'type' => 'immediate', 'description' => $desc, 'acceptedPaymentMethods' => ['wallet', 'bank_card', 'e-DINAR'], 'lifespan' => 30, 'checkoutForm' => false, 'addPaymentFeesToAmount' => false, 'orderId' => $ref, 'webhook' => $base . '/api/pay/webhook', 'silentWebhook' => true, 'successUrl' => $back, 'failUrl' => $back]);
+    if (in_array($r['code'], [200, 201], true) && !empty($r['j']['payUrl']) && !empty($r['j']['paymentRef'])) return ['url' => $r['j']['payUrl'], 'pid' => (string)$r['j']['paymentRef']];
+    return null;
+  }
+  return null;
+}
+/* retourne ['paid'=>bool, 'failed'=>bool, 'amount'=>int|null] ou null si le prestataire ne répond pas */
+function payVerify($c, $row) {
+  if ($c['provider'] === 'mock') return ['paid' => (int)$row['mockpaid'] === 1, 'failed' => false, 'amount' => (int)$row['amount']];
+  if ($c['provider'] === 'flouci') {
+    $r = httpJson('GET', 'https://developers.flouci.com/api/verify_payment/' . rawurlencode($row['pid']), ['apppublic: ' . $c['app_token'], 'appsecret: ' . $c['app_secret']]);
+    if ($r['code'] !== 200 || !is_array($r['j'])) return null;
+    $res = $r['j']['result'] ?? []; $st = strtoupper((string)($res['status'] ?? ''));
+    return ['paid' => $st === 'SUCCESS', 'failed' => in_array($st, ['FAILURE', 'EXPIRED'], true), 'amount' => isset($res['amount']) ? (int)$res['amount'] : null];
+  }
+  if ($c['provider'] === 'konnect') {
+    $host = !empty($c['sandbox']) ? 'api.sandbox.konnect.network' : 'api.konnect.network';
+    $r = httpJson('GET', 'https://' . $host . '/api/v2/payments/' . rawurlencode($row['pid']), []);
+    if ($r['code'] !== 200 || !is_array($r['j'])) return null;
+    $pm = $r['j']['payment'] ?? []; $st = (string)($pm['status'] ?? '');
+    return ['paid' => $st === 'completed', 'failed' => in_array($st, ['expired', 'failed'], true), 'amount' => isset($pm['amount']) ? (int)$pm['amount'] : null];
+  }
+  return null;
+}
+function payOut($r) { return ['status' => $r['status'], 'oid' => $r['oid'], 'note' => $r['note']]; }
+function payFinalize($ref) {
+  $c = payCfg(); $r = row('SELECT * FROM paiements WHERE ref=?', [$ref]);
+  if (!$r || !$c) return ['status' => 'unknown'];
+  if ($r['status'] !== 'pending') return payOut($r);
+  $v = payVerify($c, $r);
+  if ($v === null) return ['status' => 'pending'];
+  if (!$v['paid']) { if ($v['failed']) { q("UPDATE paiements SET status='failed' WHERE ref=? AND status='pending'", [$ref]); return ['status' => 'failed']; } return ['status' => 'pending']; }
+  if ($v['amount'] !== null && $v['amount'] !== (int)$r['amount']) { q("UPDATE paiements SET status='review', note='montant different' WHERE ref=? AND status='pending'", [$ref]); return ['status' => 'review']; }
+  if (q("UPDATE paiements SET status='processing' WHERE ref=? AND status='pending'", [$ref])->rowCount() !== 1) return payOut(row('SELECT * FROM paiements WHERE ref=?', [$ref]));
+  $pl = json_decode($r['payload'], true) ?: [];
+  $res = withG(function () use ($pl, $r) {
+    global $G; $x = createOrder($pl['buyer'] ?? [], $pl['groups'] ?? [], $pl['cid'] ?? null);
+    if (isset($x['err'])) return $x;
+    foreach ($x['made'] as $mm) { $i = idx($G['subs'], 'id', $mm['id']); if ($i >= 0) $G['subs'][$i]['paid'] = ['method' => 'online', 'provider' => $r['provider'], 'ref' => $r['ref'], 'at' => nowms()]; }
+    return ['oid' => $x['oid']];
+  });
+  if (isset($res['err'])) { q("UPDATE paiements SET status='review', note=? WHERE ref=?", ['commande impossible: ' . $res['err'], $ref]); logj('pay', 'review', $ref); }
+  else { q("UPDATE paiements SET status='paid', oid=? WHERE ref=?", [$res['oid'], $ref]); logj('pay', 'paid', $ref . ' ' . $res['oid']); }
+  return payOut(row('SELECT * FROM paiements WHERE ref=?', [$ref]));
+}
 function createOrder($b, $groups, $cid) {
   global $G, $PLANS;
   $phone = preg_replace('/\s/', '', str(g($b, 'phone'), 12));
@@ -409,7 +486,7 @@ function trackView($s) {
   global $G;
   $si = idx($G['shops'], 'id', $s['shop']); $tot = $s['fee'];
   foreach ($s['items'] as $it) $tot += $it['price'] * $it['qty'];
-  return ['id' => $s['id'], 'order' => $s['order'], 'at' => $s['at'], 'status' => $s['status'], 'mission' => $s['mission'] ?? null, 'ts' => (object)(is_array($s['ts'] ?? null) ? $s['ts'] : []), 'shop' => $si >= 0 ? $G['shops'][$si]['name'] : '', 'total' => $tot];
+  return ['id' => $s['id'], 'order' => $s['order'], 'at' => $s['at'], 'status' => $s['status'], 'paid' => !empty($s['paid']), 'mission' => $s['mission'] ?? null, 'ts' => (object)(is_array($s['ts'] ?? null) ? $s['ts'] : []), 'shop' => $si >= 0 ? $G['shops'][$si]['name'] : '', 'total' => $tot];
 }
 
 
@@ -517,9 +594,41 @@ if ($m === 'GET' && $p === '/api/cms') {
   send(200, $c);
 }
 if ($m === 'GET' && $p === '/api/site') { header('Cache-Control: public, max-age=60'); send(200, loadSite()); }
+if ($m === 'GET' && $p === '/api/pay/config') send(200, ['online' => (bool)payCfg()]);
+if ($m === 'GET' && $p === '/api/pay/mock') {
+  if (getenv('RASHA_PAY_MOCK') !== '1') send(404, ['error' => 'notfound']);
+  $ref = (string)($_GET['ref'] ?? ''); q('UPDATE paiements SET mockpaid=1 WHERE ref=?', [$ref]);
+  header('Location: /boutique/?pay=' . rawurlencode($ref)); exit;
+}
+if ($m === 'GET' && $p === '/api/pay/status') {
+  if (!rate('pst' . $ip, 120, 900000)) send(429, ['error' => 'rate']);
+  $ref = (string)($_GET['ref'] ?? ''); if (!preg_match('/^PAY-[a-f0-9]{20}\z/', $ref)) send(404, ['error' => 'notfound']);
+  send(200, payFinalize($ref));
+}
+if (($m === 'GET' || $m === 'POST') && $p === '/api/pay/webhook') {
+  /* on ne fait confiance à rien : on retrouve le paiement puis on le vérifie auprès du prestataire */
+  $pid = (string)($_GET['payment_ref'] ?? $_GET['payment_id'] ?? ''); $b0 = $m === 'POST' ? body() : []; if ($pid === '') $pid = (string)g($b0, 'payment_ref', g($b0, 'payment_id', ''));
+  if ($pid !== '') { $r = row('SELECT ref FROM paiements WHERE pid=?', [$pid]); if ($r) payFinalize($r['ref']); }
+  send(200, ['ok' => 1]);
+}
 if ($m === 'POST' && $p === '/api/orders') {
   if (!rate('ord' . $ip, 30, 3600000)) send(429, ['error' => 'rate']);
   $b = body(); $cli = who('cli');
+  if (g($b, 'pay') === 'online') {
+    $c = payCfg(); if (!$c) send(400, ['error' => 'noonline']);
+    $chk = withG(function () use ($b, $cli) {
+      global $G; $snap = $G; $x = createOrder(g($b, 'buyer', []), g($b, 'groups'), $cli ? (int)$cli['s']['uid'] : null); $G = $snap;
+      if (isset($x['err'])) return $x; $amt = 0; foreach ($x['made'] as $mm) { $amt += $mm['fee']; foreach ($mm['items'] as $it) $amt += $it['price'] * $it['qty']; } return ['amount' => $amt];
+    });
+    if (isset($chk['err'])) send(400, ['error' => $chk['err']]);
+    $ref = 'PAY-' . bin2hex(random_bytes(10));
+    $pl = ['buyer' => g($b, 'buyer', []), 'groups' => g($b, 'groups'), 'cid' => $cli ? (int)$cli['s']['uid'] : null];
+    q('INSERT INTO paiements(ref,provider,pid,amount,status,payload,created) VALUES(?,?,?,?,?,?,?)', [$ref, $c['provider'], '', $chk['amount'], 'pending', json_encode($pl, JSON_UNESCAPED_UNICODE), nowms()]);
+    $ini = payInit($c, $ref, $chk['amount'], 'Commande Rasha');
+    if (!$ini) { q("UPDATE paiements SET status='failed', note='init' WHERE ref=?", [$ref]); send(502, ['error' => 'payfail']); }
+    q('UPDATE paiements SET pid=? WHERE ref=?', [$ini['pid'], $ref]);
+    send(200, ['pay' => ['ref' => $ref, 'url' => $ini['url']]]);
+  }
   $r = withG(function () use ($b, $cli) { return createOrder(g($b, 'buyer', []), g($b, 'groups'), $cli ? (int)$cli['s']['uid'] : null); });
   if (isset($r['err'])) send(400, ['error' => $r['err']]);
   send(200, ['oid' => $r['oid'], 'shops' => array_map(function ($s) { return ['id' => $s['id'], 'shop' => $s['shop'], 'status' => $s['status']]; }, $r['made'])]);
@@ -641,7 +750,7 @@ if (strpos($p, '/api/admin/') === 0) {
     foreach ($accs as &$ac) $ac['id'] = (int)$ac['id']; unset($ac);
     $prods = array_map(function ($x) { return ['id' => $x['id'], 'shop' => $x['shop'], 'name' => $x['name'], 'pub' => $x['pub'] ?? false, 'stock' => $x['stock'] ?? 0, 'price' => $x['price'] ?? 0, 'desc' => $x['desc'] ?? '', 'ml' => $x['ml'] ?? 50, 'cat' => $x['cat'] ?? 'mixte', 'img' => (isset($x['imgs'][0]) && strpos($x['imgs'][0], 'data:') !== 0) ? $x['imgs'][0] : '', 'imgs' => array_values(array_filter($x['imgs'] ?? [], function ($u) { return strpos($u, 'data:') !== 0; }))]; }, $G['products']);
     send(200, ['accounts' => $accs, 'shops' => $G['shops'], 'drivers' => $G['drivers'], 'products' => $prods, 'subs' => $G['subs'], 'subpay' => $G['subpay'],
-      'clients' => (int)q('SELECT COUNT(*) FROM clients')->fetchColumn(), 'journal' => rows('SELECT * FROM journal ORDER BY id DESC LIMIT 50')]);
+      'payments' => rows('SELECT ref,provider,amount,status,note,oid,created FROM paiements ORDER BY created DESC LIMIT 200'), 'payOnline' => (bool)payCfg(), 'clients' => (int)q('SELECT COUNT(*) FROM clients')->fetchColumn(), 'journal' => rows('SELECT * FROM journal ORDER BY id DESC LIMIT 50')]);
   }
   if ($m === 'POST' && $p === '/api/admin/account') {
     $b = body(); $a = row('SELECT * FROM accounts WHERE id=?', [num(g($b, 'id'))]); if (!$a) send(404, ['error' => 'notfound']);
@@ -697,6 +806,10 @@ if (strpos($p, '/api/admin/') === 0) {
     if (!$ext || $info[0] > 6000 || $info[1] > 6000) send(400, ['error' => 'type']);
     $name = bin2hex(random_bytes(8)) . '.' . $ext; if (!move_uploaded_file($f['tmp_name'], mediaDir() . '/' . $name)) send(500, ['error' => 'server']);
     logj('admin', 'upload', $name); send(200, ['url' => '/uploads/' . $name]);
+  }
+  if ($m === 'POST' && $p === '/api/admin/payment') {
+    $b = body(); $ref = (string)g($b, 'ref'); if (g($b, 'action') !== 'handled') send(400, ['error' => 'bad']);
+    q("UPDATE paiements SET status='refunded' WHERE ref=? AND status='review'", [$ref]); logj('admin', 'pay_handled', $ref); send(200, ['ok' => 1]);
   }
   if ($m === 'GET' && $p === '/api/admin/site') send(200, loadSite());
   if ($m === 'PUT' && $p === '/api/admin/site') {

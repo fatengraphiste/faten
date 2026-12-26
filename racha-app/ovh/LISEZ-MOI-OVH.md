@@ -72,6 +72,18 @@ Rubriques : **Tableau de bord** (chiffres, graphique des colis, à traiter, stoc
 - **Apparence** : logo, logo clair, icône du site, 7 couleurs, liens de menu supplémentaires, texte de pied de page, liens, réseaux sociaux, 4 widgets de texte. Les changements s'appliquent à l'accueil, à la boutique et aux pages.
 - **Réglages** : nom du site, slogan, contact (affiché en pied de page), changement d'e-mail et de mot de passe de l'administrateur.
 
+## 8 ter. Paiement en ligne (Flouci ou Konnect)
+
+Le paiement à la livraison reste le choix par défaut. Pour proposer aussi le paiement en ligne :
+
+1. Créez un compte marchand chez **Flouci** (developers.flouci.com) ou **Konnect** et récupérez vos clés.
+2. Dans `racha-data/` (hors de `www`), copiez `paiement.php.example` sous le nom **`paiement.php`** et remplissez-le (fournisseur, adresse du site, clés). Ces clés restent sur le serveur, jamais dans le navigateur.
+3. Konnect : indiquez aussi l'adresse `https://votre-site/api/pay/webhook` dans leur tableau de bord (Flouci : rien de plus).
+4. C'est tout : le choix « Payer en ligne » apparaît à la commande. Supprimez `paiement.php` pour le désactiver.
+
+Sécurité : la commande n'est créée et marquée « payée » qu'après vérification du paiement **auprès du prestataire** (montant compris), jamais sur la seule foi du retour dans le navigateur. Un paiement reçu mais dont la commande est devenue impossible (stock épuisé entre-temps) apparaît « À vérifier » dans le tableau de bord : remboursez-le depuis le tableau de bord du prestataire. Pour un colis payé en ligne, l'application livreur affiche « ne rien encaisser » et le règlement vendeur ne compte pas ces espèces.
+À tester d'abord avec le mode test (« sandbox ») de Konnect ou les clés de test Flouci. Je n'ai pas pu tester avec de vrais comptes Flouci/Konnect.
+
 ## 8. Gérer le site depuis l'admin (façon WordPress)
 
 Dans `https://rasha-store.com/connexion-admin/` :
