@@ -66,7 +66,7 @@ Ouvrez `www/.htaccess` (clic droit → Voir/Modifier dans FileZilla) et retirez 
 ## 8. Gérer le site depuis l'admin (façon WordPress)
 
 Dans `https://rasha-store.com/connexion-admin/` :
-- **Pages (éditeur)** : créez une page (adresse + titre), ajoutez des blocs (bandeau, titre, paragraphe, image, bouton, cartes colorées, parfums de la boutique, mascotte, espace), réordonnez avec ↑ ↓ ou en glissant, dupliquez, supprimez. Chaque texte existe en français et en arabe/derja. Un aperçu s'affiche à côté ; cochez **Publiée** puis **Enregistrer**. La page est visible sur `https://rasha-store.com/p/?s=adresse-de-la-page`.
+- **Pages (éditeur)** : créez une page (adresse + titre), ajoutez des blocs (bandeau, titre, paragraphe, image, image + texte, bannière photo, bouton, cartes colorées, citation / avis, questions fréquentes, chiffres clés, galerie, liste à puces, contact appel/WhatsApp/e-mail, parfums de la boutique, mascotte, séparateur, espace), réordonnez avec ↑ ↓ ou en glissant, dupliquez, supprimez. Chaque texte existe en français et en arabe/derja. Un aperçu s'affiche à côté ; cochez **Publiée** puis **Enregistrer**. La page est visible sur `https://rasha-store.com/p/?s=adresse-de-la-page`.
 - **Images** : bouton « Téléverser » (JPG, PNG, WebP, GIF, 3 Mo max) ou « Médiathèque ». Les fichiers vont dans `www/uploads/` (dossier créé automatiquement : si OVH refuse, créez-le par FTP avec les droits 755).
 - **Catalogue** : tous les parfums de toutes les marques : modifier le nom, le prix (DT), le stock, publier/masquer, supprimer. Enregistrement automatique.
 - **Textes et bannière** : textes de l'accueil de la boutique et bandeau d'annonce.

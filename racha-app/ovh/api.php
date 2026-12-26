@@ -427,16 +427,27 @@ $BLK = [
   'produits' => ['title' => 't', 'count' => 'n:1:12'],
   'mascotte' => ['color' => 'm', 'pose' => 'p', 'text' => 't'],
   'espace' => ['h' => 'n:10:200'],
+  'colonnes' => ['src' => 'u', 'title' => 't', 'text' => 't', 'cta' => 't', 'href' => 'u', 'side' => 'e:left:right', 'bg' => 'c'],
+  'banniere' => ['src' => 'u', 'title' => 't', 'sub' => 't', 'cta' => 't', 'href' => 'u'],
+  'citation' => ['text' => 't', 'author' => 't', 'bg' => 'c'],
+  'faq' => ['items' => ['title' => 't', 'text' => 't']],
+  'chiffres' => ['items' => ['title' => 't', 'text' => 't', 'bg' => 'c']],
+  'galerie' => ['items' => ['src' => 'u', 'alt' => 't']],
+  'liste' => ['title' => 't', 'items' => ['text' => 't']],
+  'contact' => ['title' => 't', 'phone' => 'x', 'whatsapp' => 'x', 'email' => 'x'],
+  'separateur' => [],
 ];
 function cleanUrl($v) { $v = trim((string)$v); return preg_match('#^(https?://[^\s"\'<>]{1,300}|/[^\s"\'<>]{0,300}|\#[\w-]{0,60}|\.\.?/[^\s"\'<>]{0,300})$#', $v) ? $v : ''; }
 function cleanField($kind, $v) {
   global $BLK_COL, $BLK_MAS, $BLK_POSE;
-  if (is_array($kind)) { $out = []; if (is_array($v)) foreach (array_slice(array_values($v), 0, 12) as $it) { $o = []; foreach ($kind as $k => $kk) $o[$k] = cleanField($kk, is_array($it) ? ($it[$k] ?? null) : null); $out[] = $o; } return $out; }
+  if (is_array($kind)) { $out = []; if (is_array($v)) foreach (array_slice(array_values($v), 0, 20) as $it) { $o = []; foreach ($kind as $k => $kk) $o[$k] = cleanField($kk, is_array($it) ? ($it[$k] ?? null) : null); $out[] = $o; } return $out; }
   if ($kind === 't') { $o = []; foreach (['fr', 'ar'] as $l) $o[$l] = str(is_array($v) ? ($v[$l] ?? '') : '', 1500); return $o; }
   if ($kind === 'u') return cleanUrl(is_scalar($v) ? $v : '');
   if ($kind === 'c') return in_array($v, $BLK_COL, true) ? $v : 'ivoire';
   if ($kind === 'm') return in_array($v, $BLK_MAS, true) ? $v : 'citron';
   if ($kind === 'p') return in_array($v, $BLK_POSE, true) ? $v : 'ouverts';
+  if ($kind === 'x') return preg_replace('/[^\w+@.\-]/', '', str(is_scalar($v) ? $v : '', 80));
+  if (strpos($kind, 'e:') === 0) { $o = explode(':', $kind); array_shift($o); return in_array($v, $o, true) ? $v : $o[0]; }
   if (strpos($kind, 'n:') === 0) { [, $lo, $hi] = explode(':', $kind); return max((int)$lo, min((int)$hi, (int)$v)); }
   return '';
 }

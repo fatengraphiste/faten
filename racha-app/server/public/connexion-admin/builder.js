@@ -8,7 +8,16 @@ var TYPES={
  texte:{n:'Paragraphe',f:[['text','T','Texte (ligne vide = nouveau paragraphe)']],d:{text:{fr:'Votre texte…',ar:''}}},
  image:{n:'Image',f:[['src','img','Image'],['alt','t','Description (accessibilité)']],d:{src:'',alt:{fr:'',ar:''}}},
  bouton:{n:'Bouton',f:[['label','t','Texte'],['href','u','Lien'],['bg','c','Couleur']],d:{label:{fr:'En savoir plus',ar:''},href:'/',bg:'lime'}},
- cartes:{n:'Cartes colorées',f:[['items','list','Cartes']],d:{items:[{title:{fr:'Carte',ar:''},text:{fr:'',ar:''},bg:'menthe'},{title:{fr:'Carte',ar:''},text:{fr:'',ar:''},bg:'lilas'},{title:{fr:'Carte',ar:''},text:{fr:'',ar:''},bg:'creme'}]}},
+ cartes:{n:'Cartes colorées',f:[['items','list','Cartes',[['title','t','Titre'],['text','T','Texte'],['bg','c','Couleur']],{title:{fr:'Carte',ar:''},text:{fr:'',ar:''},bg:'menthe'},6]],d:{items:[{title:{fr:'Carte',ar:''},text:{fr:'',ar:''},bg:'menthe'},{title:{fr:'Carte',ar:''},text:{fr:'',ar:''},bg:'lilas'},{title:{fr:'Carte',ar:''},text:{fr:'',ar:''},bg:'creme'}]}},
+ colonnes:{n:'Image + texte',f:[['src','img','Image'],['title','t','Titre'],['text','T','Texte'],['cta','t','Texte du bouton'],['href','u','Lien du bouton'],['side','e','Image à gauche ou à droite'],['bg','c','Couleur de fond']],d:{src:'',title:{fr:'Titre',ar:''},text:{fr:'Votre texte…',ar:''},cta:{fr:'',ar:''},href:'',side:'left',bg:'ivoire'}},
+ banniere:{n:'Bannière photo',f:[['src','img','Image de fond'],['title','t','Titre'],['sub','t','Sous-titre'],['cta','t','Texte du bouton'],['href','u','Lien du bouton']],d:{src:'',title:{fr:'Titre',ar:''},sub:{fr:'',ar:''},cta:{fr:'',ar:''},href:''}},
+ citation:{n:'Citation / avis client',f:[['text','T','Citation'],['author','t','Auteur'],['bg','c','Couleur']],d:{text:{fr:'Un super parfum, livré vite !',ar:''},author:{fr:'Une cliente',ar:''},bg:'lilas'}},
+ faq:{n:'Questions fréquentes',f:[['items','list','Questions',[['title','t','Question'],['text','T','Réponse']],{title:{fr:'Question ?',ar:''},text:{fr:'Réponse.',ar:''}},12]],d:{items:[{title:{fr:'Comment payer ?',ar:''},text:{fr:'En espèces au livreur, à la réception.',ar:''}}]}},
+ chiffres:{n:'Chiffres clés',f:[['items','list','Chiffres',[['title','t','Chiffre (ex. 24)'],['text','t','Légende'],['bg','c','Couleur']],{title:{fr:'24',ar:''},text:{fr:'gouvernorats',ar:''},bg:'creme'},4]],d:{items:[{title:{fr:'24',ar:''},text:{fr:'gouvernorats livrés',ar:''},bg:'menthe'},{title:{fr:'100%',ar:''},text:{fr:'paiement à la livraison',ar:''},bg:'lilas'}]}},
+ galerie:{n:'Galerie d’images',f:[['items','list','Images',[['src','img','Image'],['alt','t','Description']],{src:'',alt:{fr:'',ar:''}},12]],d:{items:[{src:'',alt:{fr:'',ar:''}}]}},
+ liste:{n:'Liste à puces',f:[['title','t','Titre'],['items','list','Éléments',[['text','t','Texte']],{text:{fr:'Élément',ar:''}},12]],d:{title:{fr:'Pourquoi Rasha ?',ar:''},items:[{text:{fr:'Marques tunisiennes vérifiées',ar:''}},{text:{fr:'Paiement à la livraison',ar:''}}]}},
+ contact:{n:'Contact (appel, WhatsApp, e-mail)',f:[['title','t','Titre'],['phone','x','Téléphone (ex. +21612345678)'],['whatsapp','x','WhatsApp (chiffres, ex. 21612345678)'],['email','x','E-mail']],d:{title:{fr:'Contactez-nous',ar:''},phone:'',whatsapp:'',email:''}},
+ separateur:{n:'Séparateur',f:[],d:{}},
  produits:{n:'Parfums de la boutique',f:[['title','t','Titre'],['count','n','Nombre de produits (1 à 12)']],d:{title:{fr:'Nos parfums',ar:''},count:4}},
  mascotte:{n:'Mascotte et bulle',f:[['color','m','Mascotte'],['pose','p','Expression'],['text','t','Message']],d:{color:'citron',pose:'rire',text:{fr:'Coucou !',ar:''}}},
  espace:{n:'Espace vide',f:[['h','n','Hauteur (px)']],d:{h:40}}
@@ -32,6 +41,8 @@ function field(kind,label,path,val){
     h+='<div class="pb2"><div><span class="sm mt">Français</span>'+mk('fr','')+'</div><div><span class="sm mt">عربي / derja</span>'+mk('ar','dir="rtl"')+'</div></div>'}
   else if(kind==='u')h+='<input dir="ltr" data-pb="'+path+'" maxlength="300" placeholder="/boutique/#/parfums ou https://…" value="'+e(val||'')+'">';
   else if(kind==='img')h+='<div class="row"><input dir="ltr" data-pb="'+path+'" maxlength="300" placeholder="/uploads/… ou https://…" value="'+e(val||'')+'" style="flex:1"><label class="btn ghost sm" style="cursor:pointer">Téléverser<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-up="'+path+'" hidden></label><button type="button" class="btn ghost sm" data-a="pb-media" data-id="'+path+'">Médiathèque</button></div>';
+  else if(kind==='x')h+='<input dir="ltr" data-pb="'+path+'" maxlength="80" value="'+e(val||'')+'">';
+  else if(kind==='e')h+=sel('e',[['left','À gauche'],['right','À droite']],val,path);
   else if(kind==='c')h+=sel('c',COLS,val,path);
   else if(kind==='m')h+=sel('m',MCOL,val,path);
   else if(kind==='p')h+=sel('p',POSES,val,path);
@@ -40,9 +51,9 @@ function field(kind,label,path,val){
 function blockForm(b,i){var T0=TYPES[b.type];
   return T0.f.map(function(f){
     if(f[1]==='list'){return '<h4 style="margin:10px 0 4px">'+f[2]+'</h4>'+(b.items||[]).map(function(it,j){
-      return '<div class="card" style="background:#faf8f3"><div class="row between"><b>Carte '+(j+1)+'</b><button type="button" class="btn bad sm" data-a="pb-delitem" data-id="'+j+'">Retirer</button></div>'+
-        field('t','Titre','blocks.'+i+'.items.'+j+'.title',it.title)+field('T','Texte','blocks.'+i+'.items.'+j+'.text',it.text)+field('c','Couleur','blocks.'+i+'.items.'+j+'.bg',it.bg)+'</div>'}).join('')+
-      ((b.items||[]).length<6?'<button type="button" class="btn ghost sm" data-a="pb-additem">+ Ajouter une carte</button>':'')}
+      return '<div class="card" style="background:#faf8f3"><div class="row between"><b>#'+(j+1)+'</b><button type="button" class="btn bad sm" data-a="pb-delitem" data-id="'+j+'">Retirer</button></div>'+
+        f[3].map(function(sf){return field(sf[1],sf[2],'blocks.'+i+'.items.'+j+'.'+sf[0],it[sf[0]])}).join('')+'</div>'}).join('')+
+      ((b.items||[]).length<f[5]?'<button type="button" class="btn ghost sm" data-a="pb-additem">+ Ajouter</button>':'')}
     return field(f[1],f[2],'blocks.'+i+'.'+f[0],b[f[0]])}).join('')}
 function listView(){
   if(!PS.list){load();return '<div class="card"><p class="mt">Chargement…</p></div>'}
@@ -63,7 +74,7 @@ function style(){if(document.getElementById('pbcss'))return;var s=document.creat
  '.pbsticky{position:sticky;top:70px}.pbprev{border:1px solid var(--line);border-radius:18px;padding:12px;max-height:75vh;overflow:auto;background:linear-gradient(180deg,#fff6ec,#fff 300px);font-family:"Source Sans 3",system-ui,sans-serif}'+
  '.pbprev .b-hero{border-radius:22px;padding:24px;text-align:center;margin:8px 0}.pbprev .b-hero h1{font-size:24px;margin:0 0 8px}.pbprev .b-btn{display:inline-block;margin-top:8px;padding:10px 20px;border-radius:999px;background:#151515;color:#fff;text-decoration:none;font-weight:700;font-size:12px;text-transform:uppercase}.pbprev .b-c{text-align:center}'+
  '.pbprev .b-img{width:100%;border-radius:18px}.pbprev .b-cards{display:grid;gap:10px;margin:10px 0}.pbprev .b-cards article{border-radius:18px;padding:14px}.pbprev .b-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.pbprev .b-p{display:flex;flex-direction:column;color:inherit;text-decoration:none;font-size:13px}.pbprev .b-p img,.pbprev .b-ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:#F5EDA2}'+
- '.pbprev .b-mas{display:flex;align-items:center;gap:10px}.pbprev .b-bub{margin:0;padding:8px 12px;border-radius:16px;font-weight:700}.pbmed{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}.pbmed button{border:2px solid var(--line);border-radius:12px;padding:0;background:#fff;overflow:hidden}.pbmed img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.pcat input{min-height:38px;padding:4px 10px}';
+ '.pbprev .b-mas{display:flex;align-items:center;gap:10px}.pbprev .b-bub{margin:0;padding:8px 12px;border-radius:16px;font-weight:700}.pbprev .b-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-radius:18px;padding:12px;margin:8px 0;align-items:center}.pbprev .b-cols.rev .b-img{order:2}.pbprev .b-ban{border-radius:18px;padding:30px 16px;color:#fff;text-align:center;background-size:cover;background-position:center;margin:8px 0}.pbprev .b-quote{border-radius:18px;padding:16px;margin:8px 0;font-weight:700}.pbprev .b-quote cite{display:block;font-weight:400;margin-top:6px}.pbprev .b-faq details{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:6px 0;background:#fff}.pbprev .b-nums{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.pbprev .b-nums div{border-radius:16px;padding:12px;text-align:center}.pbprev .b-nums b{display:block;font-size:24px}.pbprev .b-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pbprev .b-gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}.pbprev .b-hr{border:0;border-top:2px solid #151515;opacity:.15;margin:14px 0}.pbmed{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}.pbmed button{border:2px solid var(--line);border-radius:12px;padding:0;background:#fff;overflow:hidden}.pbmed img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.pcat input{min-height:38px;padding:4px 10px}';
  document.head.appendChild(s)}
 async function load(){var r=await J('GET','/api/admin/pages');PS.list=r.ok?r.j.pages:[];if(U.tab==='pages'&&!PS.cur)redraw()}
 window.PB.pages=function(){style();return PS.cur?editView():listView()};
@@ -104,7 +115,7 @@ document.addEventListener('click',async function(ev){var b=ev.target.closest&&ev
   else if(a==='pb-dup'){c.blocks.splice(+id+1,0,clone(c.blocks[+id]));PS.sel=+id+1;redraw()}
   else if(a==='pb-up'&&+id>0){c.blocks.splice(+id-1,0,c.blocks.splice(+id,1)[0]);PS.sel=+id-1;redraw()}
   else if(a==='pb-down'&&+id<c.blocks.length-1){c.blocks.splice(+id+1,0,c.blocks.splice(+id,1)[0]);PS.sel=+id+1;redraw()}
-  else if(a==='pb-additem'){c.blocks[PS.sel].items.push({title:{fr:'Carte',ar:''},text:{fr:'',ar:''},bg:'menthe'});redraw()}
+  else if(a==='pb-additem'){var lf=TYPES[c.blocks[PS.sel].type].f.filter(function(x){return x[1]==='list'})[0];c.blocks[PS.sel].items.push(clone(lf[4]));redraw()}
   else if(a==='pb-delitem'){c.blocks[PS.sel].items.splice(+id,1);redraw()}
   else if(a==='pb-lang'){var pv=document.getElementById('pbprev');pv.dataset.lang=id;document.querySelectorAll('[data-a=pb-lang]').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.id===id)});preview()}
   else if(a==='pb-media'){var m=await J('GET','/api/admin/media');var box=document.getElementById('pbmedia');box.innerHTML='<div class="card"><h3>Médiathèque</h3>'+((m.j&&m.j.files||[]).length?'<div class="pbmed">'+m.j.files.map(function(f){return '<button type="button" data-a="pb-pick" data-id="'+e(id)+'" data-url="'+e(f.url)+'"><img src="'+e(f.url)+'" alt=""></button>'}).join('')+'</div>':'<p class="mt sm">Aucune image téléversée.</p>')+'</div>'}
