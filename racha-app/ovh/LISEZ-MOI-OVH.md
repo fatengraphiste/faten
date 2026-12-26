@@ -130,6 +130,18 @@ L'envoi utilise la fonction `mail()` de PHP de l'hébergement OVH (expéditeur `
 
 Sur « Mon compte > Connexion », le lien « Mot de passe oublié ? » envoie un e-mail avec un lien valable 1 heure (usage unique) vers `/boutique/?reset=…`. Le message de confirmation est identique que le compte existe ou non. Les comptes clients sans e-mail ne peuvent pas utiliser cette voie. L'envoi passe par `mail()` de PHP (voir 8 octies).
 
+## 8 decies. Connexion avec Google et mot de passe oublié (vendeurs et livreurs)
+
+**Mot de passe oublié** : l'application Rasha Pro a un lien « Mot de passe oublié ? » sur l'écran de connexion. Un e-mail contient un lien valable 1 heure (`/app/?reset=…`, usage unique). Les sessions ouvertes du compte sont fermées après le changement.
+
+**Connexion avec Google** (clients, vendeurs, livreurs) : les boutons n'apparaissent qu'une fois configurés.
+1. Console Google Cloud > APIs et services > Identifiants > « Créer des identifiants » > **ID client OAuth**, type « Application Web ».
+2. « Origines JavaScript autorisées » : `https://rasha-store.com` (et `https://www.rasha-store.com` si utilisé). Aucune URI de redirection n'est nécessaire.
+3. Écran de consentement : nom Rasha, e-mail d'assistance, publier l'application (sinon seuls les testeurs peuvent se connecter).
+4. Copiez `google.php.example` en `racha-data/google.php` et collez l'ID client. L'ID client est public ; il n'y a **aucun secret** à stocker.
+Fonctionnement : le jeton Google est vérifié côté serveur (application, e-mail vérifié, expiration). Un compte existant avec la même adresse e-mail est connecté ; sinon un client est créé (le téléphone est demandé), et un vendeur ou livreur crée son compte avec e-mail et nom préremplis, sans mot de passe. Les règles restent : un e-mail = un seul rôle ; les comptes vendeur et livreur restent à valider par l'administration.
+Limite : Google refuse la connexion dans les WebView ; elle fonctionne dans le navigateur (site et `/app/`), mais peut échouer dans l'APK Android. Utilisez alors l'e-mail et le mot de passe. Non testé avec un vrai compte Google (test simulé seulement).
+
 ## 8. Gérer le site depuis l'admin (façon WordPress)
 
 Dans `https://rasha-store.com/connexion-admin/` :

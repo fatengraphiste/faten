@@ -1,0 +1,6 @@
+<?php
+/* À copier dans racha-data/google.php (HORS de www). L'identifiant client est PUBLIC (il apparaît dans la page) : aucun secret ici.
+   Supprimer le fichier = boutons Google masqués. */
+return [
+  'client_id' => '', // ex. 1234567890-abcdef.apps.googleusercontent.com
+];

@@ -18,7 +18,7 @@ function secHeaders() {
   header('X-Content-Type-Options: nosniff');
   header('Referrer-Policy: strict-origin-when-cross-origin');
   header('X-Frame-Options: DENY');
-  header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'");
+  header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; frame-ancestors 'none'");
 }
 function J($v) { return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR); }
 function send($code, $obj) {
@@ -423,6 +423,25 @@ function mailFlush() {
   }
 }
 register_shutdown_function(function () { try { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); mailFlush(); } catch (Throwable $e) {} });
+
+
+/* ---------- connexion avec Google (Google Identity Services) ---------- */
+function googleId() { global $DATA; if (getenv('RASHA_GOOGLE_MOCK') === '1') return 'mock'; $f = $DATA . '/google.php'; $c = is_file($f) ? include $f : []; $id = is_array($c) ? trim((string)($c['client_id'] ?? '')) : ''; return preg_match('/^[\w\-.]+\.apps\.googleusercontent\.com\z/', $id) ? $id : ''; }
+/* retourne ['email'=>…, 'name'=>…] si le jeton Google est valide pour NOTRE application, sinon null */
+function googleVerify($cred) {
+  $cid = googleId(); if ($cid === '' || !is_string($cred) || strlen($cred) > 4096) return null;
+  if ($cid === 'mock') { if (!preg_match('/^mock:([^:]+):(.*)\z/', $cred, $m) || !okEmail($m[1])) return null; return ['email' => strtolower($m[1]), 'name' => trim($m[2])]; }
+  if (!preg_match('/^[\w\-]+\.[\w\-]+\.[\w\-]+\z/', $cred)) return null;
+  $r = httpJson('GET', 'https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($cred), []);
+  $j = is_array($r['json'] ?? null) ? $r['json'] : (is_array($r) ? $r : []);
+  if (($j['aud'] ?? '') !== $cid || !in_array($j['iss'] ?? '', ['accounts.google.com', 'https://accounts.google.com'], true)) return null;
+  if (($j['email_verified'] ?? '') !== 'true' && ($j['email_verified'] ?? false) !== true) return null;
+  if ((int)($j['exp'] ?? 0) < time() || !okEmail($j['email'] ?? '')) return null;
+  return ['email' => strtolower($j['email']), 'name' => trim((string)($j['name'] ?? ''))];
+}
+function resetMail($to, $name, $path, $tok) {
+  $GLOBALS['MAILRAW'][] = [$to, 'Rasha : nouveau mot de passe', "Bonjour " . $name . ",\n\nPour choisir un nouveau mot de passe (lien valable 1 heure) :\n" . seoBase() . $path . $tok . "\n\nشكون طلب تبديل الكلمة السرية؟ كان ماكش إنت، تجاهل الرسالة.\nSi vous n'avez rien demandé, ignorez ce message.\n\nRasha رشّة"];
+}
 
 /* ---------- WhatsApp Business (API Cloud de Meta) : messages de suivi, uniquement avec l'accord du client ---------- */
 function waCfg() {
@@ -857,13 +876,61 @@ if ($m === 'POST' && $p === '/api/client/login') {
   if (!$c || (!verifyPw($pw0, $c['hash']) && (trim($pw0) === $pw0 || !verifyPw(trim($pw0), $c['hash'])))) send(401, ['error' => 'loginbad']);
   newSession('cli', (int)$c['id']); send(200, ['ok' => 1]);
 }
+if ($m === 'GET' && $p === '/api/auth/config') send(200, ['google' => googleId()]);
+if ($m === 'POST' && $p === '/api/google/verify') {
+  if (!rate('gv' . $ip, 20, 3600000)) send(429, ['error' => 'rate']);
+  $gu = googleVerify(g(body(), 'cred')); if (!$gu) send(401, ['error' => 'googlebad']);
+  send(200, ['email' => $gu['email'], 'name' => $gu['name'], 'exists' => (bool)(row('SELECT 1 FROM accounts WHERE email=?', [$gu['email']]) || row('SELECT 1 FROM clients WHERE email=?', [$gu['email']]))]);
+}
+if ($m === 'POST' && $p === '/api/google') {
+  if (!rate('gl' . $ip, 20, 3600000)) send(429, ['error' => 'rate']);
+  $gu = googleVerify(g(body(), 'cred')); if (!$gu) send(401, ['error' => 'googlebad']);
+  $a = row('SELECT id FROM accounts WHERE email=?', [$gu['email']]);
+  if (!$a) send(404, ['error' => 'noacct', 'email' => $gu['email']]);
+  newSession('pro', (int)$a['id']); send(200, ['ok' => 1]);
+}
+if ($m === 'POST' && $p === '/api/client/google') {
+  if (!rate('gc' . $ip, 20, 3600000)) send(429, ['error' => 'rate']);
+  $b = body(); $gu = googleVerify(g($b, 'cred')); if (!$gu) send(401, ['error' => 'googlebad']);
+  if (row('SELECT 1 FROM accounts WHERE email=?', [$gu['email']])) send(409, ['error' => 'takenpro']);
+  $c = row('SELECT id FROM clients WHERE email=?', [$gu['email']]);
+  if ($c) { newSession('cli', (int)$c['id']); send(200, ['ok' => 1]); }
+  $ph = preg_replace('/\s/', '', str(g($b, 'phone'), 12));
+  if ($ph === '') send(200, ['need' => 'phone', 'name' => $gu['name']]);
+  if (!okPhone($ph)) send(400, ['error' => 'bad']);
+  if (row('SELECT 1 FROM clients WHERE phone=?', [$ph]) || row('SELECT 1 FROM accounts WHERE phone=?', [$ph])) send(409, ['error' => 'taken']);
+  $nm = trim(str(g($b, 'name'), 80)) ?: ($gu['name'] ?: 'Client');
+  try { q('INSERT INTO clients(name,phone,email,hash,created) VALUES(?,?,?,?,?)', [$nm, $ph, $gu['email'], hashPw(bin2hex(random_bytes(16)) . 'aA1'), nowms()]); } catch (PDOException $e) { send(409, ['error' => 'taken']); }
+  newSession('cli', (int)$db->lastInsertId()); send(200, ['ok' => 1]);
+}
+if ($m === 'POST' && $p === '/api/forgot') {
+  $b = body(); $id = preg_replace('/\s/', '', strtolower(str(g($b, 'id'), 120)));
+  if (!rate('pf' . $ip, 5, 3600000)) send(429, ['error' => 'rate']);
+  $a = $id !== '' ? row('SELECT id,name,email FROM accounts WHERE phone=? OR email=?', [$id, $id]) : null;
+  if ($a && okEmail($a['email'] ?? '')) {
+    $tok = bin2hex(random_bytes(24)); tfaPut('pr:' . substr(hash('sha256', $tok), 0, 32), ['c' => (int)$a['id'], 'k' => 'pro', 'exp' => nowms() + 3600000]);
+    resetMail($a['email'], $a['name'], '/app/?reset=', $tok);
+  }
+  send(200, ['ok' => 1]);
+}
+if ($m === 'POST' && $p === '/api/reset') {
+  $b = body(); $tok = (string)g($b, 'token');
+  if (!rate('pr' . $ip, 10, 3600000)) send(429, ['error' => 'rate']);
+  if (!preg_match('/^[a-f0-9]{48}\z/', $tok)) send(400, ['error' => 'resetbad']);
+  if (!okPw(g($b, 'pw'))) send(400, ['error' => 'pwbad']);
+  $k = 'pr:' . substr(hash('sha256', $tok), 0, 32); $r = row('SELECT v FROM kv WHERE k=?', [$k]); $v = $r ? json_decode($r['v'], true) : null;
+  if (!is_array($v) || ($v['exp'] ?? 0) < nowms() || ($v['k'] ?? '') !== 'pro') send(400, ['error' => 'resetbad']);
+  q('UPDATE accounts SET hash=? WHERE id=?', [hashPw($b['pw']), (int)$v['c']]); q('DELETE FROM kv WHERE k=?', [$k]);
+  q("DELETE FROM sessions WHERE kind='pro' AND uid=?", [(int)$v['c']]);
+  send(200, ['ok' => 1]);
+}
 if ($m === 'POST' && $p === '/api/client/forgot') {
   $b = body(); $id = preg_replace('/\s/', '', strtolower(str(g($b, 'id'), 120)));
   if (!rate('cf' . $ip, 5, 3600000)) send(429, ['error' => 'rate']);
   $c = $id !== '' ? row('SELECT id,name,email FROM clients WHERE phone=? OR email=?', [$id, $id]) : null;
   if ($c && okEmail($c['email'] ?? '')) {
     $tok = bin2hex(random_bytes(24)); tfaPut('pr:' . substr(hash('sha256', $tok), 0, 32), ['c' => (int)$c['id'], 'exp' => nowms() + 3600000]);
-    $GLOBALS['MAILRAW'][] = [$c['email'], 'Rasha : nouveau mot de passe', "Bonjour " . $c['name'] . ",\n\nPour choisir un nouveau mot de passe (lien valable 1 heure) :\n" . seoBase() . '/boutique/?reset=' . $tok . "\n\nشكون طلب تبديل الكلمة السرية؟ كان ماكش إنت، تجاهل الرسالة.\nSi vous n'avez rien demandé, ignorez ce message.\n\nRasha رشّة"];
+    resetMail($c['email'], $c['name'], '/boutique/?reset=', $tok);
   }
   send(200, ['ok' => 1]);
 }
@@ -873,7 +940,7 @@ if ($m === 'POST' && $p === '/api/client/reset') {
   if (!preg_match('/^[a-f0-9]{48}\z/', $tok)) send(400, ['error' => 'resetbad']);
   if (!okPw(g($b, 'pw'))) send(400, ['error' => 'pwbad']);
   $k = 'pr:' . substr(hash('sha256', $tok), 0, 32); $r = row('SELECT v FROM kv WHERE k=?', [$k]); $v = $r ? json_decode($r['v'], true) : null;
-  if (!is_array($v) || ($v['exp'] ?? 0) < nowms()) send(400, ['error' => 'resetbad']);
+  if (!is_array($v) || ($v['exp'] ?? 0) < nowms() || ($v['k'] ?? 'cli') !== 'cli') send(400, ['error' => 'resetbad']);
   q('UPDATE clients SET hash=? WHERE id=?', [hashPw($b['pw']), (int)$v['c']]); q('DELETE FROM kv WHERE k=?', [$k]);
   q("DELETE FROM sessions WHERE kind='cli' AND uid=?", [(int)$v['c']]);
   newSession('cli', (int)$v['c']); send(200, ['ok' => 1]);
@@ -893,6 +960,9 @@ if ($m === 'POST' && $p === '/api/signup') {
   if (!rate('su' . $ip, 10, 3600000)) send(429, ['error' => 'rate']);
   $b = body(); $role = g($b, 'role'); $ph = preg_replace('/\s/', '', str(g($b, 'phone'), 12)); $em = strtolower(trim(str(g($b, 'email'), 120))); $e = is_array(g($b, 'entity')) ? $b['entity'] : [];
   if (!inList(['vendeur', 'livreur'], $role) || trim(str(g($e, 'name'))) === '' || !okPhone($ph) || !okEmail($em)) send(400, ['error' => 'acctbad']);
+  $gu = g($b, 'gcred') ? googleVerify($b['gcred']) : null; $viaG = $gu && $gu['email'] === $em;
+  if (g($b, 'gcred') && !$viaG) send(401, ['error' => 'googlebad']);
+  if ($viaG) $b['pw'] = bin2hex(random_bytes(16)) . 'aA1';
   if (!okPw(g($b, 'pw'))) send(400, ['error' => 'pwbad']);
   if (row('SELECT 1 FROM accounts WHERE phone=? OR email=?', [$ph, $em]) || row('SELECT 1 FROM clients WHERE phone=? OR email=?', [$ph, $em])) send(409, ['error' => 'taken']);
   $hash = hashPw($b['pw']); $name = trim(str($e['name'], 80)); $gov = max(0, min(23, rnd0(num(g($e, 'gov')))));
