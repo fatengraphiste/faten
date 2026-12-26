@@ -607,7 +607,7 @@ if ($m !== 'GET') {
 
 /* --- SEO : pages produit / marque indexables, sitemap --- */
 function seoH($v) { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-function seoBase() { return siteUrl(payCfg() ?: []); }
+function seoBase() { global $DATA; $c = is_file($DATA . '/site.php') ? include $DATA . '/site.php' : []; return siteUrl(is_array($c) ? $c : []); }
 function seoImg($p, $base) { foreach (($p['imgs'] ?? []) as $u) if (is_string($u) && strpos($u, 'data:') !== 0 && $u !== '') return strpos($u, 'http') === 0 ? $u : $base . '/' . ltrim($u, '/'); return $base . '/icon-512.png'; }
 function seoPage($code, $title, $desc, $canon, $img, $ld, $body) {
   $site = loadSite(); $name = $site['name'] ?: 'Rasha'; $base = seoBase();

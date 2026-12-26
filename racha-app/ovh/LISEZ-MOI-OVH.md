@@ -94,7 +94,7 @@ Sécurité : la commande n'est créée et marquée « payée » qu'après vérif
 - Chaque parfum a une **page indexable** `https://rasha-store.com/produit/<id>` (titre, description, prix, photo, note, données structurées Google « Product ») et chaque marque `/marque/<id>`. Ces adresses sont celles que le bouton **Partager** (WhatsApp, Facebook, copier le lien) de la fiche produit envoie : l'aperçu du lien affiche la photo, le nom et le prix.
 - **`/sitemap.xml`** est généré automatiquement (accueil, boutique, marques, produits, pages publiées). `robots.txt` le déclare déjà.
 - À faire une fois : créez un compte **Google Search Console**, ajoutez `rasha-store.com`, puis envoyez `https://rasha-store.com/sitemap.xml`. Activez aussi la redirection HTTPS dans `.htaccess` (lignes commentées en haut) et choisissez une seule adresse (avec ou sans www) pour éviter les doublons.
-- Pour que les liens et le sitemap portent toujours le bon domaine, ajoutez `'site_url' => 'https://rasha-store.com'` dans `racha-data/paiement.php` (même sans paiement en ligne, ce fichier peut ne contenir que cette valeur et un `provider` valide ; à défaut le domaine de la requête est utilisé).
+- Pour que les liens et le sitemap portent toujours le bon domaine, créez `racha-data/site.php` contenant `<?php return ['site_url' => 'https://rasha-store.com'];` (à défaut, le domaine de la requête est utilisé).
 - Ajoutez une photo à chaque parfum : sans photo, l'aperçu de partage affiche le logo.
 
 ## 8. Gérer le site depuis l'admin (façon WordPress)
