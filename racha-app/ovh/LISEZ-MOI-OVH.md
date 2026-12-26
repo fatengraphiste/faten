@@ -121,6 +121,11 @@ Ensuite, chaque connexion demande le mot de passe **puis** le code. Un code déj
 **Téléphone perdu et plus de codes de secours ?** Dans phpMyAdmin, ouvrez la table `kv` et supprimez la ligne dont `k` vaut `admin2fa` : la 2FA est désactivée, reconnectez-vous avec le mot de passe puis réactivez-la.
 Limites : pas de QR code (saisie manuelle de la clé) ; la clé est stockée dans la base, protégez l'accès à phpMyAdmin.
 
+## 8 octies. Alertes par e-mail (vendeurs et livreurs)
+
+Si le téléphone refuse les notifications, l'application ne bloque plus : un bouton « Continuer » apparaît et les alertes (nouvelle commande, compte activé, colis modifié, partenariat) arrivent **par e-mail** à l'adresse du compte, en français et en derja. Elles restent aussi visibles dans l'application.
+L'envoi utilise la fonction `mail()` de PHP de l'hébergement OVH (expéditeur `noreply@votre-domaine`). Si les e-mails n'arrivent pas, vérifiez les courriers indésirables, puis demandez à OVH l'activation de l'envoi de mails depuis PHP ou configurez un SMTP. Je n'ai pas pu tester l'envoi réel depuis ce serveur de test.
+
 ## 8. Gérer le site depuis l'admin (façon WordPress)
 
 Dans `https://rasha-store.com/connexion-admin/` :

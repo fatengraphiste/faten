@@ -347,7 +347,7 @@ function mergeFrom($a, $D) {
       array_unshift($G['subpay'], ['id' => $p['id'], 'shop' => $o['shop'], 'pack' => isset($PLANS[g($p, 'pack')]) ? $p['pack'] : 'essence', 'period' => g($p, 'period') === 'quarter' ? 'quarter' : 'month', 'amount' => rnd0(num(g($p, 'amount'))), 'ref' => str(g($p, 'ref'), 60), 'mode' => 'virement', 'status' => 'declared', 'at' => nowms()]);
   }
 }
-function noteTo($to, $key, $ref) { global $G; array_unshift($G['notes'], ['id' => nid('n'), 'to' => $to, 'key' => $key, 'ref' => $ref, 'at' => nowms(), 'read' => false]); }
+function noteTo($to, $key, $ref) { global $G, $MAILQ; if (!is_array($MAILQ)) $MAILQ = []; $MAILQ[] = [$to, $key, (string)$ref]; array_unshift($G['notes'], ['id' => nid('n'), 'to' => $to, 'key' => $key, 'ref' => $ref, 'at' => nowms(), 'read' => false]); }
 
 /* ---------- catalogue public ---------- */
 function monthCount($sid) {
@@ -400,6 +400,23 @@ function tfaVerify($tf, $code) {
   if (preg_match('/^[a-f0-9]{8}\z/', $n)) { $h = hash('sha256', $n); foreach (($tf['rec'] ?? []) as $i => $x) if (hash_equals($x, $h)) { unset($tf['rec'][$i]); $tf['rec'] = array_values($tf['rec']); tfaPut('admin2fa', $tf); return true; } }
   return false;
 }
+
+
+/* ---------- alertes par e-mail (canal de secours, toujours actif pour vendeurs et livreurs) ---------- */
+function mailFlush() {
+  global $MAILQ; if (empty($MAILQ) || getenv('RASHA_MAIL_OFF')) return;
+  $T = ['n_order' => ['Nouvelle commande', 'طلبية جديدة'], 'n_admin' => ['Colis mis à jour par l’administration', 'الإدارة بدّلت حالة الكولي'], 'n_partner' => ['Demande de partenariat', 'طلب شراكة'], 'n_acct' => ['Votre compte est activé', 'الكونت متاعك تفعّل']];
+  $host = parse_url(siteUrl(), PHP_URL_HOST) ?: 'rasha-store.com'; $site = siteUrl(); $seen = [];
+  foreach ($MAILQ as $m) {
+    [$to, $key, $ref] = $m; if (!isset($T[$key]) || isset($seen[$to . $key . $ref])) continue; $seen[$to . $key . $ref] = 1;
+    [$kind, $id] = array_pad(explode(':', $to, 2), 2, ''); $role = $kind === 'shop' ? 'vendeur' : ($kind === 'driver' ? 'livreur' : '');
+    if (!$role) continue; $a = row('SELECT email FROM accounts WHERE role=? AND ref=?', [$role, $id]); if (!$a || !okEmail($a['email'])) continue;
+    $sub = $T[$key][0]; $body = $T[$key][0] . ($ref !== '' ? ' : ' . $ref : '') . "\n" . $T[$key][1] . "\n\n" . 'Ouvrir Rasha Pro : ' . $site . '/app/' . "\n\nRasha رشّة";
+    $hd = "From: Rasha <noreply@$host>\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Auto-Response-Suppress: All";
+    try { @mail($a['email'], '=?UTF-8?B?' . base64_encode('Rasha : ' . $sub) . '?=', $body, $hd); } catch (Throwable $e) {}
+  }
+}
+register_shutdown_function(function () { try { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); mailFlush(); } catch (Throwable $e) {} });
 
 /* ---------- WhatsApp Business (API Cloud de Meta) : messages de suivi, uniquement avec l'accord du client ---------- */
 function waCfg() {
