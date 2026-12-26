@@ -384,6 +384,23 @@ function catalog() {
   foreach ($products as &$pp) { $pp['ra'] = $ra[$pp['id']][0] ?? 0; $pp['rn'] = $ra[$pp['id']][1] ?? 0; } unset($pp);
   return ['shops' => $shops, 'products' => $products];
 }
+/* ---------- double authentification de l'administrateur (TOTP, RFC 6238) ---------- */
+function b32enc($bin) { $a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; $b = ''; foreach (str_split($bin) as $ch) $b .= str_pad(decbin(ord($ch)), 8, '0', STR_PAD_LEFT); $o = ''; foreach (str_split($b, 5) as $c) $o .= $a[bindec(str_pad($c, 5, '0'))]; return $o; }
+function b32dec($s) { $a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; $b = ''; foreach (str_split(strtoupper($s)) as $ch) { $i = strpos($a, $ch); if ($i === false) continue; $b .= str_pad(decbin($i), 5, '0', STR_PAD_LEFT); } $o = ''; foreach (str_split($b, 8) as $c) if (strlen($c) === 8) $o .= chr(bindec($c)); return $o; }
+function totpAt($secret, $ctr) { $h = hash_hmac('sha1', pack('N*', 0, $ctr), b32dec($secret), true); $o = ord($h[19]) & 15; $v = ((ord($h[$o]) & 0x7f) << 24) | (ord($h[$o + 1]) << 16) | (ord($h[$o + 2]) << 8) | ord($h[$o + 3]); return str_pad((string)($v % 1000000), 6, '0', STR_PAD_LEFT); }
+/* retourne le compteur validé (> $last) ou 0 */
+function totpCheck($secret, $code, $last = 0) { $code = preg_replace('/\s/', '', (string)$code); if (!preg_match('/^\d{6}\z/', $code)) return 0; $t = (int)floor(time() / 30); for ($i = -1; $i <= 1; $i++) { $c = $t + $i; if ($c > $last && hash_equals(totpAt($secret, $c), $code)) return $c; } return 0; }
+function tfaGet() { $r = row('SELECT v FROM kv WHERE k=?', ['admin2fa']); $v = $r ? json_decode($r['v'], true) : null; return is_array($v) && !empty($v['secret']) ? $v : null; }
+function tfaPut($k, $v) { q('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', [$k, J($v)]); }
+/* vérifie un code TOTP ou un code de secours (usage unique) ; met à jour l'état */
+function tfaVerify($tf, $code) {
+  $c = totpCheck($tf['secret'], $code, (int)($tf['last'] ?? 0));
+  if ($c) { $tf['last'] = $c; tfaPut('admin2fa', $tf); return true; }
+  $n = strtolower(preg_replace('/[\s-]/', '', (string)$code));
+  if (preg_match('/^[a-f0-9]{8}\z/', $n)) { $h = hash('sha256', $n); foreach (($tf['rec'] ?? []) as $i => $x) if (hash_equals($x, $h)) { unset($tf['rec'][$i]); $tf['rec'] = array_values($tf['rec']); tfaPut('admin2fa', $tf); return true; } }
+  return false;
+}
+
 /* ---------- WhatsApp Business (API Cloud de Meta) : messages de suivi, uniquement avec l'accord du client ---------- */
 function waCfg() {
   global $DATA; static $c = false; if ($c !== false) return $c;
@@ -889,11 +906,45 @@ if (strpos($p, '/api/admin/') === 0) {
       try { q('INSERT INTO admins(id,email,hash) VALUES(1,?,?)', [$em, hashPw($b['pw'])]); } catch (PDOException $e) { send(409, ['error' => 'taken']); }
       logj($em, 'admin_setup', $ip); newSession('adm', 1); send(200, ['ok' => 1]);
     }
-    if (!rate('ad' . $ip, 6)) send(429, ['error' => 'rate']);
+    if (!rate('ad' . $ip, 10)) send(429, ['error' => 'rate']);
     if ($em !== $A['email'] || !verifyPw(str(g($b, 'pw'), 200), $A['hash'])) { logj('?', 'admin_fail', $ip); send(401, ['error' => 'loginbad']); }
+    $tf = tfaGet();
+    if ($tf) {
+      $code = str(g($b, 'code'), 20); if ($code === '') send(200, ['need2fa' => 1]);
+      if (!tfaVerify($tf, $code)) { logj('?', 'admin_2fa_fail', $ip); send(401, ['error' => 'code2fa']); }
+    }
     newSession('adm', 1); logj($em, 'admin_login', $ip); send(200, ['ok' => 1]);
   }
   if (!who('adm')) send(401, ['error' => 'auth']);
+  if ($p === '/api/admin/2fa') {
+    $tf = tfaGet();
+    if ($m === 'GET') send(200, ['on' => (bool)$tf, 'recovery' => $tf ? count($tf['rec'] ?? []) : 0]);
+    if ($m === 'POST') {
+      $b = body(); $act = (string)g($b, 'action');
+      if ($act === 'setup') {
+        if ($tf) send(409, ['error' => 'already']);
+        $sec = b32enc(random_bytes(20)); tfaPut('admin2fa_pending', ['secret' => $sec, 'at' => nowms()]);
+        send(200, ['secret' => $sec, 'uri' => 'otpauth://totp/Rasha:' . rawurlencode($A['email']) . '?secret=' . $sec . '&issuer=Rasha&digits=6&period=30']);
+      }
+      if ($act === 'enable') {
+        if ($tf) send(409, ['error' => 'already']);
+        $r = row('SELECT v FROM kv WHERE k=?', ['admin2fa_pending']); $pd = $r ? json_decode($r['v'], true) : null;
+        if (!is_array($pd) || ($pd['at'] ?? 0) < nowms() - 1800000) send(400, ['error' => 'expired']);
+        if (!rate('tfa' . $ip, 10)) send(429, ['error' => 'rate']);
+        $c = totpCheck($pd['secret'], g($b, 'code')); if (!$c) send(401, ['error' => 'code2fa']);
+        $codes = []; $hs = []; for ($i = 0; $i < 8; $i++) { $x = bin2hex(random_bytes(4)); $codes[] = substr($x, 0, 4) . '-' . substr($x, 4); $hs[] = hash('sha256', $x); }
+        tfaPut('admin2fa', ['secret' => $pd['secret'], 'last' => $c, 'rec' => $hs]); q('DELETE FROM kv WHERE k=?', ['admin2fa_pending']);
+        logj('admin', '2fa_on', $ip); send(200, ['ok' => 1, 'codes' => $codes]);
+      }
+      if ($act === 'disable') {
+        if (!$tf) send(200, ['ok' => 1]);
+        if (!rate('tfa' . $ip, 10)) send(429, ['error' => 'rate']);
+        if (!verifyPw(str(g($b, 'pw'), 200), $A['hash']) || !tfaVerify($tf, g($b, 'code'))) send(401, ['error' => 'loginbad']);
+        q('DELETE FROM kv WHERE k=?', ['admin2fa']); logj('admin', '2fa_off', $ip); send(200, ['ok' => 1]);
+      }
+    }
+    send(400, ['error' => 'bad']);
+  }
   if ($m === 'POST' && $p === '/api/admin/logout') { endSession('adm'); send(200, ['ok' => 1]); }
   if ($m === 'GET' && $p === '/api/admin/overview') {
     $G = loadG();

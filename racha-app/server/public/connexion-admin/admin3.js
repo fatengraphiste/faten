@@ -39,4 +39,21 @@ document.addEventListener('click',async function(ev){var b=ev.target.closest&&ev
   if(a==='y-rhide'){await J('PUT','/api/admin/review',{k:id,status:b.dataset.st});await refresh();redraw();return}
   if(a==='y-rdel'){if(!confirm('Supprimer cet avis ?'))return;await J('DELETE','/api/admin/review?k='+encodeURIComponent(id));await refresh();redraw();return}
 });
+
+/* ---------- double authentification ---------- */
+var TF={on:null,rec:0,setup:null,codes:null,loading:false};
+function tfLoad(){if(TF.loading||TF.on!==null)return;TF.loading=true;J('GET','/api/admin/2fa').then(function(r){TF.loading=false;if(r.ok){TF.on=!!r.j.on;TF.rec=r.j.recovery||0}if(U.tab==='set')redraw()})}
+A2.tfa=function(){tfLoad();var h='<div class="card"><h2>Double authentification (2FA)</h2>';
+  if(TF.on===null)return h+'<p class="mt">Chargement…</p></div>';
+  if(TF.codes)return h+'<p><b>2FA activée.</b> Notez ces codes de secours dans un endroit sûr : chacun ne sert qu’une fois et ils ne seront plus affichés.</p><div class="pb2" style="font-family:monospace;font-size:1.1rem" dir="ltr">'+TF.codes.map(function(c){return '<div>'+e(c)+'</div>'}).join('')+'</div><button class="btn lime" data-a="y-tfdone" style="margin-top:10px">J’ai noté mes codes</button></div>';
+  if(TF.on)return h+'<p>La 2FA est <b>activée</b> ('+TF.rec+' code(s) de secours restant(s)). Pour la désactiver, confirmez avec votre mot de passe et un code.</p><form id="tfoff" class="pb2" autocomplete="off"><div class="fld"><label>Mot de passe</label><input name="pw" type="password" dir="ltr"></div><div class="fld"><label>Code à 6 chiffres ou code de secours</label><input name="code" dir="ltr" inputmode="numeric"></div><div><button class="btn bad sm" data-a="y-tfoff">Désactiver la 2FA</button></div></form></div>';
+  if(TF.setup)return h+'<p>1. Dans une application d’authentification (Google Authenticator, Microsoft Authenticator, Authy…), ajoutez un compte <b>par saisie manuelle</b> avec cette clé :</p><p dir="ltr" style="font-family:monospace;font-size:1.2rem;word-break:break-all"><b>'+e(TF.setup.secret.replace(/(.{4})/g,'$1 ').trim())+'</b></p><p class="sm"><a href="'+e(TF.setup.uri)+'">Ouvrir directement dans l’application (téléphone)</a></p><p>2. Saisissez le code à 6 chiffres affiché :</p><form id="tfon" class="row" autocomplete="off"><input name="code" inputmode="numeric" dir="ltr" maxlength="7" style="max-width:160px"><button class="btn lime" data-a="y-tfon">Activer</button><button type="button" class="btn ghost" data-a="y-tfcancel">Annuler</button></form></div>';
+  return h+'<p>Protégez l’administration : en plus du mot de passe, un code à 6 chiffres sera demandé à chaque connexion. <b>Recommandé</b>.</p><button class="btn lime" data-a="y-tfsetup">Activer la 2FA</button></div>'};
+document.addEventListener('click',async function(ev){var b=ev.target.closest&&ev.target.closest('[data-a^=y-tf]');if(!b)return;var a=b.dataset.a,r;ev.preventDefault();
+  if(a==='y-tfsetup'){r=await J('POST','/api/admin/2fa',{action:'setup'});if(r.ok){TF.setup=r.j;redraw()}else toast('Erreur')}
+  else if(a==='y-tfcancel'){TF.setup=null;redraw()}
+  else if(a==='y-tfon'){var c=document.querySelector('#tfon [name=code]').value;r=await J('POST','/api/admin/2fa',{action:'enable',code:c});if(r.ok){TF.codes=r.j.codes;TF.on=true;TF.rec=r.j.codes.length;TF.setup=null;redraw()}else toast(r.status===429?'Trop d’essais':'Code incorrect')}
+  else if(a==='y-tfdone'){TF.codes=null;redraw()}
+  else if(a==='y-tfoff'){var f=document.getElementById('tfoff');r=await J('POST','/api/admin/2fa',{action:'disable',pw:f.pw.value,code:f.code.value});if(r.ok){TF.on=false;toast('2FA désactivée');redraw()}else toast('Mot de passe ou code incorrect')}
+});
 })();

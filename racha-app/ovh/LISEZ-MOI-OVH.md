@@ -114,6 +114,13 @@ Sécurité : la commande n'est créée et marquée « payée » qu'après vérif
 
 Les messages partent après la réponse au client (jusqu'à 3 essais). Je n'ai pas pu tester avec l'API réelle de Meta : essayez d'abord avec votre propre numéro.
 
+## 8 septies. Double authentification de l'administrateur (2FA)
+
+Réglages et profil > **Double authentification** > « Activer la 2FA » : ajoutez le compte dans Google Authenticator, Microsoft Authenticator ou Authy en **saisie manuelle** avec la clé affichée (ou via le lien sur téléphone), saisissez le code à 6 chiffres, puis **notez les 8 codes de secours** (affichés une seule fois, chacun ne sert qu'une fois).
+Ensuite, chaque connexion demande le mot de passe **puis** le code. Un code déjà utilisé est refusé. Pour désactiver : mot de passe + code (ou code de secours).
+**Téléphone perdu et plus de codes de secours ?** Dans phpMyAdmin, ouvrez la table `kv` et supprimez la ligne dont `k` vaut `admin2fa` : la 2FA est désactivée, reconnectez-vous avec le mot de passe puis réactivez-la.
+Limites : pas de QR code (saisie manuelle de la clé) ; la clé est stockée dans la base, protégez l'accès à phpMyAdmin.
+
 ## 8. Gérer le site depuis l'admin (façon WordPress)
 
 Dans `https://rasha-store.com/connexion-admin/` :
