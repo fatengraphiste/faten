@@ -605,6 +605,68 @@ if ($m !== 'GET') {
   if (!preg_match('#application/json#', $_SERVER['CONTENT_TYPE'] ?? '') && $p !== '/api/logout' && !($p === '/api/admin/upload' && strpos($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/form-data') === 0)) send(415, ['error' => 'json']);
 }
 
+/* --- SEO : pages produit / marque indexables, sitemap --- */
+function seoH($v) { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function seoBase() { return siteUrl(payCfg() ?: []); }
+function seoImg($p, $base) { foreach (($p['imgs'] ?? []) as $u) if (is_string($u) && strpos($u, 'data:') !== 0 && $u !== '') return strpos($u, 'http') === 0 ? $u : $base . '/' . ltrim($u, '/'); return $base . '/icon-512.png'; }
+function seoPage($code, $title, $desc, $canon, $img, $ld, $body) {
+  $site = loadSite(); $name = $site['name'] ?: 'Rasha'; $base = seoBase();
+  http_response_code($code); header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: public, max-age=300'); secHeaders();
+  $t = seoH($title); $d = seoH(mb_substr(trim(preg_replace('/\s+/', ' ', $desc)), 0, 200));
+  echo '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $t . '</title><meta name="description" content="' . $d . '">'
+    . '<link rel="canonical" href="' . seoH($canon) . '"><meta name="theme-color" content="#fff6ec"><link rel="icon" href="/icon-192.png">'
+    . '<meta property="og:type" content="' . ($ld && ($ld['@type'] ?? '') === 'Product' ? 'product' : 'website') . '"><meta property="og:site_name" content="' . seoH($name) . '"><meta property="og:locale" content="fr_TN"><meta property="og:title" content="' . $t . '"><meta property="og:description" content="' . $d . '"><meta property="og:url" content="' . seoH($canon) . '"><meta property="og:image" content="' . seoH($img) . '">'
+    . '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' . $t . '"><meta name="twitter:description" content="' . $d . '"><meta name="twitter:image" content="' . seoH($img) . '">'
+    . ($ld ? '<script type="application/ld+json">' . str_replace('</', '<\/', J($ld)) . '</script>' : '')
+    . '<style>body{margin:0;font:16px/1.55 "Source Sans 3",system-ui,sans-serif;background:#f5f4f0;color:#151515}a{color:inherit}header{display:flex;justify-content:space-between;align-items:center;padding:14px 5vw;background:#fff6ec}header a.lg{font-weight:900;font-size:1.3rem;text-decoration:none}main{max-width:1000px;margin:0 auto;padding:22px 5vw 60px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}@media(max-width:720px){.grid{grid-template-columns:1fr}}img.pi{width:100%;border-radius:22px;background:#fff;aspect-ratio:1;object-fit:cover}h1{margin:.2em 0}.pr{font-size:1.6rem;font-weight:900}.btn{display:inline-block;background:#d9e021;border-radius:999px;padding:14px 26px;font-weight:900;text-decoration:none;margin:8px 8px 8px 0}.btn.g{background:#fff;border:2px solid #151515}.sm{color:#5a5a5a;font-size:.9rem}.st{color:#E0A100}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}.c{background:#fff;border-radius:18px;padding:12px;text-decoration:none}.c img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}footer{padding:24px 5vw;background:#151515;color:#ddd;text-align:center}</style></head><body>'
+    . '<header><a class="lg" href="/">' . seoH($name) . ' رشّة</a><nav><a href="/boutique/#/parfums">Parfums</a> · <a href="/boutique/#/marques">Les marques</a></nav></header><main>' . $body . '</main><footer>© ' . seoH($name) . ' · Parfums de marques tunisiennes, livrés partout en Tunisie</footer></body></html>';
+  exit;
+}
+if ($m === 'GET' && isset($_GET['_seo'])) {
+  $kind = (string)$_GET['_seo']; $id = (string)($_GET['id'] ?? ''); $base = seoBase(); $G = loadG(); $cat = catalog(); $name = loadSite()['name'] ?: 'Rasha';
+  if ($kind === 'produit') {
+    $pr = null; foreach ($cat['products'] as $x) if ($x['id'] === $id) $pr = $x;
+    if (!$pr) seoPage(404, 'Parfum introuvable | ' . $name, 'Ce parfum n’est plus disponible.', $base . '/boutique/#/parfums', $base . '/icon-512.png', null, '<h1>Ce parfum n’est plus disponible</h1><p><a class="btn" href="/boutique/#/parfums">Voir tous les parfums</a></p>');
+    $sh = null; foreach ($cat['shops'] as $x) if ($x['id'] === $pr['shop']) $sh = $x;
+    $img = seoImg($pr, $base); $url = $base . '/produit/' . rawurlencode($pr['id']); $brand = $sh ? $sh['name'] : $pr['brand'];
+    $price = number_format($pr['price'] / 1000, 3, '.', ''); $in = $pr['stock'] > 0;
+    $desc = ($pr['desc'] ?: ($pr['name'] . ' de ' . $brand . ', parfum tunisien')) . ' — ' . $price . ' DT, paiement à la livraison.';
+    $ld = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $pr['name'], 'image' => [$img], 'description' => $pr['desc'] ?: $pr['name'], 'brand' => ['@type' => 'Brand', 'name' => $brand], 'sku' => $pr['id'], 'url' => $url,
+      'offers' => ['@type' => 'Offer', 'priceCurrency' => 'TND', 'price' => $price, 'availability' => $in ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', 'url' => $url]];
+    if (!empty($pr['rn'])) $ld['aggregateRating'] = ['@type' => 'AggregateRating', 'ratingValue' => $pr['ra'], 'reviewCount' => $pr['rn']];
+    $notes = ''; foreach (['top' => 'Notes de tête', 'heart' => 'Notes de cœur', 'base' => 'Notes de fond'] as $k => $lb) if (!empty($pr[$k])) $notes .= '<li><b>' . $lb . ' :</b> ' . seoH($pr[$k]) . '</li>';
+    $rv = rows("SELECT rating,txt,who FROM avis WHERE pid=? AND status='ok' ORDER BY created DESC LIMIT 5", [$pr['id']]);
+    $body = '<div class="grid"><img class="pi" src="' . seoH($img) . '" alt="' . seoH($pr['name']) . '"><div><p class="sm">' . seoH($brand) . ' · ' . (int)($pr['ml'] ?: 50) . ' ml</p><h1>' . seoH($pr['name']) . '</h1>'
+      . (!empty($pr['rn']) ? '<p><span class="st">' . str_repeat('★', (int)round($pr['ra'])) . '</span> ' . seoH($pr['ra']) . '/5 (' . (int)$pr['rn'] . ' avis)</p>' : '')
+      . '<p class="pr">' . number_format($pr['price'] / 1000, 3, ',', ' ') . ' DT</p><p>' . seoH($pr['desc']) . '</p>' . ($notes ? '<ul>' . $notes . '</ul>' : '')
+      . '<p class="sm">' . ($in ? 'En stock' : 'Épuisé') . ' · Paiement à la livraison · Livraison partout en Tunisie</p>'
+      . '<a class="btn" href="/boutique/#/produit/' . seoH(rawurlencode($pr['id'])) . '">Commander ce parfum</a><a class="btn g" href="https://wa.me/?text=' . seoH(rawurlencode($pr['name'] . ' – ' . $url)) . '" rel="noopener">Partager sur WhatsApp</a>'
+      . ($sh ? '<p><a href="/marque/' . seoH(rawurlencode($sh['id'])) . '">Tous les parfums de ' . seoH($brand) . '</a></p>' : '') . '</div></div>'
+      . ($rv ? '<h2>Avis des clients</h2>' . implode('', array_map(function ($r) { return '<p><span class="st">' . str_repeat('★', (int)$r['rating']) . '</span> <b>' . seoH($r['who']) . '</b><br>' . seoH($r['txt']) . '</p>'; }, $rv)) : '');
+    seoPage(200, $pr['name'] . ' – ' . $brand . ' | ' . $name, $desc, $url, $img, $ld, $body);
+  }
+  if ($kind === 'marque') {
+    $sh = null; foreach ($cat['shops'] as $x) if ($x['id'] === $id) $sh = $x;
+    if (!$sh) seoPage(404, 'Marque introuvable | ' . $name, 'Cette marque n’est plus disponible.', $base . '/boutique/#/marques', $base . '/icon-512.png', null, '<h1>Marque introuvable</h1><p><a class="btn" href="/boutique/#/marques">Voir les marques</a></p>');
+    $ps = array_values(array_filter($cat['products'], function ($x) use ($id) { return $x['shop'] === $id; }));
+    $url = $base . '/marque/' . rawurlencode($id); $img = (!empty($sh['logo']) && strpos($sh['logo'], 'data:') !== 0) ? (strpos($sh['logo'], 'http') === 0 ? $sh['logo'] : $base . '/' . ltrim($sh['logo'], '/')) : ($ps ? seoImg($ps[0], $base) : $base . '/icon-512.png');
+    $cards = implode('', array_map(function ($x) use ($base) { return '<a class="c" href="/produit/' . seoH(rawurlencode($x['id'])) . '"><img src="' . seoH(seoImg($x, $base)) . '" alt="' . seoH($x['name']) . '" loading="lazy"><b>' . seoH($x['name']) . '</b><br><span class="sm">' . number_format($x['price'] / 1000, 3, ',', ' ') . ' DT</span></a>'; }, $ps));
+    $ld = ['@context' => 'https://schema.org', '@type' => 'Brand', 'name' => $sh['name'], 'url' => $url, 'logo' => $img];
+    seoPage(200, $sh['name'] . ' : parfums tunisiens | ' . $name, ($sh['about'] ?: 'Découvrez les parfums de ' . $sh['name']) . ' — livraison partout en Tunisie, paiement à la livraison.', $url, $img, $ld, '<h1>' . seoH($sh['name']) . '</h1><p>' . seoH($sh['about']) . '</p><div class="cards">' . $cards . '</div>');
+  }
+  if ($kind === 'sitemap') {
+    header('Content-Type: application/xml; charset=utf-8'); header('Cache-Control: public, max-age=3600');
+    $u = [[$base . '/', 1.0], [$base . '/boutique/', 0.9]];
+    foreach ($cat['shops'] as $x) $u[] = [$base . '/marque/' . rawurlencode($x['id']), 0.7];
+    foreach ($cat['products'] as $x) $u[] = [$base . '/produit/' . rawurlencode($x['id']), 0.8];
+    foreach (rows('SELECT slug FROM pages WHERE published=1') as $x) $u[] = [$base . '/p/?s=' . rawurlencode($x['slug']), 0.5];
+    echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+    foreach ($u as [$l, $pri]) echo '<url><loc>' . seoH($l) . '</loc><priority>' . $pri . '</priority></url>';
+    echo '</urlset>'; exit;
+  }
+  http_response_code(404); exit;
+}
+
 /* --- public --- */
 if ($m === 'GET' && $p === '/api/catalog') { $G = loadG(); send(200, catalog()); }
 if ($m === 'GET' && $p === '/api/cms') {

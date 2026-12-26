@@ -10,6 +10,10 @@ RewriteEngine On
 # RewriteCond %{HTTPS} !=on
 # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+# Pages produit / marque indexables (SEO) et sitemap
+RewriteRule ^produit/([A-Za-z0-9_-]+)/?$ api.php?_seo=produit&id=$1 [L,QSA]
+RewriteRule ^marque/([A-Za-z0-9_-]+)/?$ api.php?_seo=marque&id=$1 [L,QSA]
+RewriteRule ^sitemap\.xml$ api.php?_seo=sitemap [L]
 # Toutes les requêtes /api/... passent par api.php
 RewriteRule ^api(/.*)?$ api.php [L,QSA]
 # Jamais d'accès direct aux données
