@@ -16,7 +16,7 @@ function applyLogo(){
   if(!O.logo)return;
   document.querySelectorAll('header .logo, header.top>a:first-child').forEach(function(a){
     if(a.dataset.siteLogo)return;a.dataset.siteLogo='1';
-    var big=window.innerWidth>=960;a.textContent='';a.appendChild(el('img',{src:O.logo,alt:O.name||'Rasha',style:'height:'+(big?55:36)+'px;width:auto;display:block'}))});
+    var big=window.innerWidth>=960,old=a._o||(a._o=a.innerHTML),im=el('img',{src:O.logo,alt:O.name||'Rasha',style:'height:'+(big?55:36)+'px;width:auto;display:block'});im.onerror=function(){a.innerHTML=old};a.textContent='';a.appendChild(im)});
   document.querySelectorAll('footer img.fl').forEach(function(i){var s=O.logoLight||O.logo;if(s)i.src=s})
 }
 function applyMenu(){

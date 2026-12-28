@@ -66,6 +66,19 @@ p{margin:0 0 10px}.mt{color:var(--muted)}.sm{font-size:13px}
 /* produits */
 .gr{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 .pc{background:#fff;border-radius:26px;padding:12px;border:1px solid #efece6;box-shadow:0 5px 16px rgba(18,18,18,.05);display:flex;flex-direction:column;gap:8px;text-decoration:none}
+.bt{display:block;margin:auto;width:auto;height:84%;max-width:80%;filter:drop-shadow(0 14px 12px rgba(0,0,0,.22))}.pdv .bt{height:440px;max-width:100%}
+.locbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px}.locchip{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--ink);border-radius:99px;padding:8px 8px 8px 16px;font-weight:700;min-height:44px}.locchip button{border:0;background:var(--lime);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;min-height:34px;cursor:pointer}
+.gate{max-width:820px;margin:34px auto 20px;text-align:center}.gate h1{margin:10px 0 6px}.govg{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin-top:22px}.govg button{border:1.5px solid var(--ink);background:#fff;border-radius:99px;min-height:48px;padding:10px 14px;font:600 15px inherit;cursor:pointer}.govg button:hover,.govg button:focus-visible{background:var(--lime)}
+.pcar{position:relative;border-radius:34px;overflow:hidden;margin-top:16px;min-height:560px;padding:30px 18px 24px;background:var(--bgc,#F5EDA2);transition:background .6s;isolation:isolate}
+.pbig{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);text-align:center;font:800 clamp(52px,12vw,180px)/.92 Montserrat,sans-serif;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;pointer-events:none;z-index:-1;letter-spacing:-.02em;padding:0 10px}
+.pstage{position:relative;height:410px}
+.ps{position:absolute;left:50%;top:50%;width:min(270px,60vw);height:370px;border:0;padding:0;border-radius:30px;display:grid;place-items:center;cursor:pointer;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.14);transform:translate(-50%,-50%) translateX(calc(var(--o,0)*104%)) scale(calc(1 - var(--a,0)*.16));opacity:calc(1 - var(--a,0)*.3);z-index:calc(10 - var(--a,0)*3);transition:transform .6s cubic-bezier(.2,.7,.2,1),opacity .6s}
+.ps[data-far]{opacity:0;pointer-events:none}.ps img{width:100%;height:100%;object-fit:contain}.ps .bt{height:80%}
+.ps .psn{position:absolute;left:14px;bottom:12px;right:14px;text-align:start;font-weight:700;font-size:14px;background:rgba(255,255,255,.86);border-radius:14px;padding:8px 12px}
+.pctl{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:6px}.pctl .ar{background:rgba(255,255,255,.55)}
+.precap{position:absolute;z-index:30;right:20px;bottom:20px;background:#fff;border-radius:22px;padding:14px 16px;max-width:290px;box-shadow:0 10px 28px rgba(0,0,0,.14);display:grid;gap:4px}.precap b{font-size:17px}.precap .pr{font-weight:700;font-size:20px}.precap .row{gap:8px;margin-top:6px;flex-wrap:wrap}.precap .btn{padding:10px 14px;font-size:13px;min-height:44px;white-space:nowrap}
+@media(max-width:760px){.pcar{min-height:0;padding-bottom:16px}.pstage{height:350px}.ps{height:310px}.precap{position:static;max-width:none;margin-top:14px}}
+@media(prefers-reduced-motion:reduce){.ps{transition:none}}
 .pc .im{height:210px;border-radius:20px;display:grid;place-items:center;overflow:hidden;position:relative}.pc .im img{width:100%;height:100%;object-fit:contain;display:block}
 .pc .tg{position:absolute;top:10px;inset-inline-start:10px;background:var(--ink);color:#fff;font-size:11px;border-radius:99px;padding:2px 10px}
 .pc .pr{font-weight:700;font-size:17px}.pc .by{font-size:13px;color:var(--muted)}
@@ -470,7 +483,7 @@ const S={
  p_prod:['produits','منتوج'],p_del:['livraisons par mois','توصيلة في الشهر'],p_drv:['livreur(s) partenaire(s)','ليفرور شريك'],p_mo:['/ mois','/ الشهر'],p_cta:['Commencer','نبدأ'],
  live_k:['Parfums du moment','بارفانات الوقت'],see:['Découvrir le parfum','شوف البارفان'],add:['Ajouter au panier','زيد للباني'],buy:['Achat direct','اشري مباشرة'],added:['Ajouté au panier','تزاد للباني'],
  fam:['Familles olfactives','العائلات العطرية'],brandsh:['Marques à la une','ماركات مميّزة'],newp:['Derniers parfums','آخر البارفانات'],all:['Tout voir','شوف الكل'],
- q:['Rechercher un parfum','لوّج على بارفان'],allc:['Tous','الكل'],f_f:['Pour elle','للنساء'],f_h:['Pour lui','للرجال'],f_u:['Mixte','للجميع'],f_c:['Coffrets','كوفريات'],
+ q:['Rechercher un parfum','لوّج على بارفان'],loc_t:['Où livrons-nous ?','وين نوصّلو؟'],loc_x:['Choisissez votre gouvernorat : nous affichons les parfums livrables chez vous.','اختار الولاية متاعك : باش نوريولك البارفانات اللي تتوصّل عندك.'],loc_in:['Livraison à','التوصيل لـ'],loc_ch:['Changer','بدّل'],loc_only:['Livrables chez moi','اللي يتوصّل عندي'],loc_none:['Aucun parfum n’est livrable dans cette zone pour l’instant. Voyez tous les parfums ou changez de zone.','ما فما حتى بارفان يتوصّل للجهة هذي توّا. شوف الكل ولا بدّل الجهة.'],loc_out:['Non livrable dans votre zone','ما يتوصّلش لجهتك'],rc_t:['Votre sélection','اختيارك'],ca_prev:['Précédent','اللي قبل'],ca_next:['Suivant','اللي بعد'],allc:['Tous','الكل'],f_f:['Pour elle','للنساء'],f_h:['Pour lui','للرجال'],f_u:['Mixte','للجميع'],f_c:['Coffrets','كوفريات'],
  nores:['Aucun parfum ne correspond. Retirez un filtre.','ما لقينا شي. نحّي فيلتر.'],soldby:['Vendu par','يباعو من'],stock:['en stock','متوفّر'],out:['Épuisé','خلص'],last:['Plus que','باقي برك'],
  notes_t:['Notes','النوتات'],top:['Tête','الراس'],heart:['Cœur','القلب'],base:['Fond','القاع'],ml:['Contenance','الحجم'],conc:['Type','النوع'],
  cart_t:['Votre panier','الباني متاعك'],cart0:['Votre panier est vide','الباني فارغ'],cart0x:['Ajoutez un parfum pour commencer.','زيد بارفان باش تبدا.'],cart_go:['Voir les parfums','شوف البارفانات'],
@@ -511,7 +524,8 @@ const TG={mint:['#E6F4EC','#B2DCC4','#6FA88A'],coral:['#FBD0D0','#F49090','#B855
 const tone=p=>TG[p.tone]||TG.cream;
 const bg=p=>{const c=tone(p);return`radial-gradient(120% 90% at 70% 40%,${c[0]} 0%,${c[1]} 55%,${c[2]} 130%)`};
 const okImg=u=>typeof u==='string'&&/^data:image\/(png|jpe?g|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(u);
-const img=(p,i=0)=>{const u=(p.imgs||[])[i];return okImg(u)?`<img src="${u}" alt="${esc(p.name)}" loading="lazy">`:`<img src="produit-defaut.jpg" alt="" onerror="this.onerror=null;this.style.opacity=.25;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 160%22%3E%3Crect x=%2230%22 y=%2220%22 width=%2240%22 height=%22120%22 rx=%2212%22 fill=%22%23999%22/%3E%3C/svg%3E'">`};
+const bottle=p=>{const c=tone(p),id='gb'+String(p.id||'x').replace(/\W/g,'').slice(0,12);return`<svg class="bt" viewBox="0 0 100 160" role="img" aria-label="${esc(p.name)}"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${c[1]}"/><stop offset=".45" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs><rect x="37" y="6" width="26" height="22" rx="6" fill="#151515"/><rect x="43" y="27" width="14" height="9" fill="#d8d3c4" stroke="#151515" stroke-width="1.5"/><rect x="14" y="35" width="72" height="118" rx="22" fill="url(#${id})" stroke="#151515" stroke-width="2.5"/><rect x="27" y="72" width="46" height="40" rx="8" fill="#F5F4F0" stroke="#151515" stroke-width="1.5"/><text x="50" y="96" text-anchor="middle" font-size="10" font-weight="800" font-family="Montserrat,sans-serif" fill="#151515">${esc(String(p.brand||p.name).slice(0,8).toUpperCase())}</text><path d="M24 50q-4 38 0 78" stroke="#fff" stroke-width="3.5" stroke-opacity=".65" fill="none" stroke-linecap="round"/></svg>`};
+const img=(p,i=0)=>{const u=(p.imgs||[])[i];return okImg(u)?`<img src="${u}" alt="${esc(p.name)}" loading="lazy">`:bottle(p)}
 const cartN=()=>S0.cart.reduce((a,c)=>a+c.qty,0);
 const toast=x=>{const e=$('#toast');e.textContent=x;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2800)};
 
@@ -539,7 +553,7 @@ function emptyHome(){const B=CMS0.banner;
  <section class="sec"><div class="head"><div><h2>${X('w_t')}</h2></div></div><div class="gb">${MX('menthe','ouverts',90)}${SAY(X('w_x'),'menthe')}</div></section>
  <div class="strip"><div>${I('card',22)}<p><b>${t('s1')}</b>${t('s1x')}</p></div><div>${I('truck',22)}<p><b>${t('s2')}</b>${t('s2x')}</p></div><div>${I('shield',22)}<p><b>${t('s3')}</b>${t('s3x')}</p></div></div>
  ${howBlock()}${plansBlock()}${joinBlock()}`}
-function card(p){const sh=Store.shop(p.shop),c=tone(p);return`<a class="pc" href="#/produit/${esc(p.id)}"><div class="im" style="background:${bg(p)}">${p.isNew?`<span class="tg">${L()?'جديد':'Nouveau'}</span>`:''}${img(p)}</div><div><h3 style="margin:0">${esc(p.name)}</h3><div class="by">${esc(sh?sh.name:p.brand)} · ${p.ml||50} ml${p.rn?` · <span class="stars" aria-label="${p.ra}/5">★ ${p.ra}</span> <span class="sm">(${p.rn})</span>`:''}</div></div><div class="row between"><span class="pr">${money(p.price)}${p.old?`<span class="old">${money(p.old)}</span>`:''}</span>${p.stock<=0?`<span class="sm mt">${t('out')}</span>`:''}</div></a>`}
+function card(p){const sh=Store.shop(p.shop),c=tone(p);return`<a class="pc" href="#/produit/${esc(p.id)}"><div class="im" style="background:${bg(p)}">${p.isNew?`<span class="tg">${L()?'جديد':'Nouveau'}</span>`:''}${img(p)}</div><div><h3 style="margin:0">${esc(p.name)}</h3><div class="by">${esc(sh?sh.name:p.brand)} · ${p.ml||50} ml${p.rn?` · <span class="stars" aria-label="${p.ra}/5">★ ${p.ra}</span> <span class="sm">(${p.rn})</span>`:''}</div></div><div class="row between"><span class="pr">${money(p.price)}${p.old?`<span class="old">${money(p.old)}</span>`:''}</span>${p.stock<=0?`<span class="sm mt">${t('out')}</span>`:(deliv(p)?'':`<span class="sm mt">${t('loc_out')}</span>`)}</div></a>`}
 let H3={i:0,t:null};
 function liveHome(){const ps=Store.products().filter(p=>p.stock>0),hero=ps.slice(0,6),shops=Store.shops(),B=CMS0.banner;
  const fams=[...new Set(Store.products().map(p=>p.fam).filter(Boolean))];
@@ -557,14 +571,31 @@ function liveHome(){const ps=Store.products().filter(p=>p.stock>0),hero=ps.slice
 const BC=['mint','lilac','cream','coral','lime'];const BM=['corail','creme','lilas','menthe','lilas'];
 function brandCard(s,i){const n=Store.products().filter(p=>p.shop===s.id).length,c=BC[i%5],m=BM[i%5];return`<a class="bc tile c-${c}" href="#/marque/${esc(s.id)}">${MX(m,'rire',74)}<div><h3>${esc(s.name)}</h3><div class="sm" style="color:#333">${esc(gov(s.gov))} · ${n} ${t('perf').toLowerCase()}</div></div></a>`}
 function home(){return '<div class="w">'+(Store.products().length?liveHome():emptyHome())+'</div>'}
-function parfums(q){const D=Store.products(),f=U.f||{};let ps=D.filter(p=>(!f.cat||p.cat===f.cat)&&(!f.fam||p.fam===f.fam)&&(!f.q||(p.name+' '+p.brand).toLowerCase().includes(f.q.toLowerCase())));
+const deliv=p=>S0.loc==null||Store.options(p.shop,S0.loc).length>0;
+function locBar(h){return`<div class="locbar">${h?`<h1 style="margin:0">${h}</h1>`:'<span></span>'}<span class="locchip">${I('truck',18)} ${t('loc_in')} ${esc(gov(S0.loc))}<button type="button" data-a="chloc">${t('loc_ch')}</button></span></div>`}
+function locGate(){return`<div class="w"><div class="gate">${MX('menthe','ouverts',110)}<h1>${t('loc_t')}</h1><p class="mt">${t('loc_x')}</p><div class="govg" role="group" aria-label="${t('govl')}">${GOV[0][0].map((_,i)=>`<button type="button" data-a="setloc" data-id="${i}">${esc(gov(i))}</button>`).join('')}</div></div></div>`}
+let P3={i:0,items:[]};
+function pcarHTML(items){P3.items=items;if(!items.length)return'';
+ return`<section class="pcar" id="pcar" aria-roledescription="carrousel" aria-label="${t('perf')}"><div class="pbig" id="pbig" aria-hidden="true"></div><div class="pstage">${items.map((p,i)=>`<button type="button" class="ps" data-a="pslide" data-id="${i}" style="background:${bg(p)}" aria-label="${esc(p.name)}">${img(p)}<span class="psn">${esc(p.name)}</span></button>`).join('')}</div>
+ <div class="pctl"><button class="ar" data-a="pprev" aria-label="${t('ca_prev')}">${I('back',20).replace('<svg','<svg class="ic flip"')}</button><div class="dots">${items.map((p,i)=>`<button type="button" data-a="pgo" data-id="${i}" aria-label="${esc(p.name)}"></button>`).join('')}</div><button class="ar" data-a="pnext" aria-label="${t('ca_next')}" style="transform:scaleX(-1)">${I('back',20)}</button></div>
+ <aside class="precap" id="precap" aria-live="polite"></aside></section>`}
+function pcar(){const el=$('#pcar'),n=P3.items.length;if(!el||!n)return;P3.i=Math.min(P3.i,n-1);
+ const set=()=>{$$('#pcar .ps').forEach((s,k)=>{let o=k-P3.i;if(o>n/2)o-=n;if(o<-n/2)o+=n;s.style.setProperty('--o',o);s.style.setProperty('--a',Math.min(Math.abs(o),2));if(Math.abs(o)>1)s.setAttribute('data-far','');else s.removeAttribute('data-far');s.tabIndex=o===0?0:-1});
+  $$('#pcar .dots button').forEach((b,k)=>b.classList.toggle('on',k===P3.i));
+  const p=P3.items[P3.i],sh=Store.shop(p.shop);el.style.setProperty('--bgc',tone(p)[1]);$('#pbig').textContent=p.name;
+  $('#precap').innerHTML=`<span class="sm" style="color:#555">${t('rc_t')} · ${famn(p.fam)} · ${p.ml||50} ml</span><b>${esc(p.name)}</b><span class="sm">${t('soldby')} ${esc(sh?sh.name:p.brand)}</span><span class="pr">${money(p.price)}</span><div class="row"><a class="btn ghost" href="#/produit/${esc(p.id)}">${t('see')}</a><button class="btn" data-a="add" data-id="${esc(p.id)}">${I('bag',18)} ${t('add')}</button></div>`};
+ P3.go=i=>{P3.i=(i+n)%n;set()};set()}
+function parfums(q){const D=Store.products(),f=U.f||{};
+ if(!D.length)return`<div class="w">${locBar(t('perf'))}${emptyShelf()}</div>`;
+ const all=D.filter(p=>(!f.cat||p.cat===f.cat)&&(!f.fam||p.fam===f.fam)&&(!f.q||(p.name+' '+p.brand).toLowerCase().includes(f.q.toLowerCase())));
+ const dl=all.filter(deliv),ps=f.all?all:dl,feat=ps.filter(p=>p.stock>0).slice(0,8);
  const fams=[...new Set(D.map(p=>p.fam).filter(Boolean))];
- return`<div class="w"><div class="head" style="margin-top:22px"><h1>${t('perf')}</h1></div>${D.length?`<div class="filters"><input id="fq" type="search" value="${esc(f.q||'')}" placeholder="${t('q')}" aria-label="${t('q')}" data-a2="fq"><select data-a2="ff" aria-label="${t('fam')}"><option value="">${t('fam')}</option>${fams.map(x=>`<option value="${esc(x)}" ${f.fam===x?'selected':''}>${famn(x)}</option>`).join('')}</select></div><div class="tabs"><button class="chip" data-a="cat" data-id="" aria-pressed="${!f.cat}">${t('allc')}</button>${Object.keys(CATN).map(k=>`<button class="chip" data-a="cat" data-id="${k}" aria-pressed="${f.cat===k}">${t(CATN[k])}</button>`).join('')}</div>${ps.length?`<div class="gr">${ps.map(card).join('')}</div>`:`<div class="empty">${GB('corail','triste',t('oups'),70)}<p>${t('nores')}</p></div>`}`:emptyShelf()}</div>`}
+ return`<div class="w">${locBar(t('perf'))}${pcarHTML(feat)}<div class="filters" style="margin-top:20px"><input id="fq" type="search" value="${esc(f.q||'')}" placeholder="${t('q')}" aria-label="${t('q')}" data-a2="fq"><select data-a2="ff" aria-label="${t('fam')}"><option value="">${t('fam')}</option>${fams.map(x=>`<option value="${esc(x)}" ${f.fam===x?'selected':''}>${famn(x)}</option>`).join('')}</select></div><div class="tabs"><button class="chip" data-a="cat" data-id="" aria-pressed="${!f.cat}">${t('allc')}</button>${Object.keys(CATN).map(k=>`<button class="chip" data-a="cat" data-id="${k}" aria-pressed="${f.cat===k}">${t(CATN[k])}</button>`).join('')}<button class="chip" data-a="dall" aria-pressed="${!f.all}">${t('loc_only')}</button></div>${ps.length?`<div class="gr">${ps.map(card).join('')}</div>`:`<div class="empty">${GB('corail','triste',t('oups'),70)}<p>${t(all.length&&!f.all?'loc_none':'nores')}</p>${all.length&&!f.all?`<button class="btn ghost" data-a="dall">${t('allc')}</button>`:''}</div>`}</div>`}
 function emptyShelf(){return`<div class="empty">${GB('citron','excite',t('go'),110,'c')}<h2>${X('e_t')}</h2><p class="mt" style="max-width:520px">${X('e_x')}</p><div class="ctas"><a class="btn" href="${joinHref('vendeur')}">${t('b_sell')}</a><a class="btn ghost" href="${joinHref('livreur')}">${t('b_deliv')}</a></div></div>`}
-function marques(){const s=Store.shops();return`<div class="w"><h1 style="margin-top:22px">${t('brands')}</h1>${s.length?`<div class="cards3" style="margin-top:14px">${s.map(brandCard).join('')}</div>`:emptyShelf()}</div>`}
-function marque(id){const s=Store.shop(id);if(!s)return marques();const ps=Store.products().filter(p=>p.shop===id);return`<div class="w"><a class="chip" href="#/marques" style="margin-top:18px">${I('back',16)} ${t('brands')}</a><div class="tile c-mint" style="margin-top:14px;padding:26px"><div class="gb">${MX('corail','excite',84)}<div><h1 style="margin:0">${esc(s.name)}</h1><p class="mt" style="margin:0;color:#333">${esc(gov(s.gov))}${s.about?' · '+esc(s.about):''}</p></div></div></div><div class="gr" style="margin-top:18px">${ps.map(card).join('')}</div></div>`}
+function marques(){const s=Store.shops();return`<div class="w">${locBar(t('brands'))}${s.length?`<div class="cards3" style="margin-top:14px">${s.map(brandCard).join('')}</div>`:emptyShelf()}</div>`}
+function marque(id){const s=Store.shop(id);if(!s)return marques();const ps=Store.products().filter(p=>p.shop===id);return`<div class="w">${locBar()}<a class="chip" href="#/marques" style="margin-top:18px">${I('back',16)} ${t('brands')}</a><div class="tile c-mint" style="margin-top:14px;padding:26px"><div class="gb">${MX('corail','excite',84)}<div><h1 style="margin:0">${esc(s.name)}</h1><p class="mt" style="margin:0;color:#333">${esc(gov(s.gov))}${s.about?' · '+esc(s.about):''}</p></div></div></div><div class="gr" style="margin-top:18px">${ps.map(card).join('')}</div></div>`}
 function produit(id){const p=Store.prod(id);if(!p)return parfums();const sh=Store.shop(p.shop),n=U.q||1;
- return`<div class="w"><a class="chip" href="#/parfums" style="margin-top:18px">${I('back',16)} ${t('perf')}</a><div class="pdp"><div class="pdv" style="background:${bg(p)}">${(p.imgs&&okImg(p.imgs[U.img||0]))?`<img src="${p.imgs[U.img||0]}" alt="${esc(p.name)}">`:img(p)}</div>
+ return`<div class="w">${locBar()}<a class="chip" href="#/parfums" style="margin-top:18px">${I('back',16)} ${t('perf')}</a><div class="pdp"><div class="pdv" style="background:${bg(p)}">${(p.imgs&&okImg(p.imgs[U.img||0]))?`<img src="${p.imgs[U.img||0]}" alt="${esc(p.name)}">`:img(p)}</div>
  <div><p class="sm mt">${esc(famn(p.fam))} · ${t(CATN[p.cat]||'f_u')}</p><h1>${esc(p.name)}</h1><p class="mt">${t('soldby')} <a href="#/marque/${esc(p.shop)}">${esc(sh?sh.name:p.brand)}</a></p>
  <div class="price">${money(p.price)}${p.old?`<span class="old">${money(p.old)}</span>`:''}</div><p>${esc(p.desc||'')}</p>
  <dl class="notes"><div><dt>${t('top')}</dt><dd>${esc(p.top||'—')}</dd></div><div><dt>${t('heart')}</dt><dd>${esc(p.heart||'—')}</dd></div><div><dt>${t('base')}</dt><dd>${esc(p.base||'—')}</dd></div><div><dt>${t('ml')}</dt><dd>${p.ml||50} ml · ${esc(p.conc||'')}</dd></div></dl>
@@ -657,9 +688,9 @@ function trackLive(r){if(!['suivi','ok'].includes(r))return;
 const ROUTES={'':()=>{location.replace('#/parfums');return ''},parfums:()=>parfums(),marques,marque,produit,panier,commande,ok:recu,payret,suivi,compte,rejoindre,comment};
 function render(){clearInterval(H3.t);const h=location.hash.replace(/^#\/?/,''),[path,qs]=h.split('?'),[r,a]=path.split('/');
  if(qs){const q=new URLSearchParams(qs);if(q.get('fam')){U.f={fam:q.get('fam')}}}
- const fn=ROUTES[r]||home;$('#v').innerHTML=fn(a?decodeURIComponent(a):undefined);trackLive(r);if(r==='produit'&&a)loadReviews(decodeURIComponent(a));
+ const gated=['parfums','marques','marque','produit'].includes(r)&&S0.loc==null;const fn=gated?locGate:(ROUTES[r]||home);$('#v').innerHTML=fn(a?decodeURIComponent(a):undefined);trackLive(r);if(r==='produit'&&a)loadReviews(decodeURIComponent(a));
  document.title='Rasha رشّة – '+(r?t(({parfums:'perf',marques:'brands',marque:'brands',produit:'perf',panier:'cart',commande:'cart',ok:'cart',suivi:'track',compte:'acct',rejoindre:'join',comment:'how'})[r]||'home'):'Parfums des marques tunisiennes');
- chrome(r);if(r==='')hero();try{if(GOK)gMount()}catch(e){}}
+ chrome(r);if(r==='')hero();if(r==='parfums'&&!gated)pcar();try{if(GOK)gMount()}catch(e){}}
 function chrome(r){const cl=ME.me;
  $('#mnav').innerHTML=[['parfums','perf'],['marques','brands'],['comment','how']].map(([k,n])=>`<a href="${k==='comment'?'../#comment':'#/'+k}" class="l ${r===k||(k==='parfums'&&r==='produit')||(k==='marques'&&r==='marque')?'on':''}">${t(n)}${k==='parfums'?' <span class="star" aria-hidden="true">*</span>':''}</a>`).join('')+`<a class="join ${r==='rejoindre'?'on':''}" href="#/rejoindre">${t('join')}</a>`;
  $('#cartb').innerHTML=I('bag',20)+(cartN()?`<b>${cartN()}</b>`:'');$('#acc').innerHTML=I('user',20);$('#acc').setAttribute('aria-label',cl?cl.name:t('acct'));
@@ -687,6 +718,11 @@ document.addEventListener('click',async e=>{const m=e.target.closest('svg.mas');
  if(a==='firstx'){S0.firstDismiss=true;saveS();const f=$('#first');if(f)f.remove();return}
  if(a==='how'){U.how=id;render();return}
  if(a==='hprev'){clearInterval(H3.t);H3.go(H3.i-1);return}if(a==='hnext'){clearInterval(H3.t);H3.go(H3.i+1);return}if(a==='hgo'){clearInterval(H3.t);H3.go(+id);return}
+ if(a==='setloc'){S0.loc=+id;S0.buyer.gov=+id;saveS();render();scrollTo(0,0);return}
+ if(a==='chloc'){S0.loc=null;saveS();render();scrollTo(0,0);return}
+ if(a==='dall'){U.f=Object.assign({},U.f,{all:!(U.f||{}).all});render();return}
+ if(a==='pprev'){P3.go&&P3.go(P3.i-1);return}if(a==='pnext'){P3.go&&P3.go(P3.i+1);return}if(a==='pgo'){P3.go&&P3.go(+id);return}
+ if(a==='pslide'){if(+id===P3.i){location.hash='#/produit/'+encodeURIComponent(P3.items[+id].id)}else P3.go&&P3.go(+id);return}
  if(a==='cat'){U.f=Object.assign({},U.f,{cat:id});render();return}
  if(a==='q'){U.q=Math.max(1,(U.q||1)+ +id);render();return}
  if(a==='add'){if(addCart(id,+(b.dataset.q||1))){toast(t('added'));chrome(location.hash.replace(/^#\/?/,'').split('/')[0])}return}
@@ -706,7 +742,7 @@ document.addEventListener('click',async e=>{const m=e.target.closest('svg.mas');
 document.addEventListener('input',e=>{if(e.target.dataset.a2==='fq'){U.f=Object.assign({},U.f,{q:e.target.value});clearTimeout(U.qt);U.qt=setTimeout(()=>{const pos=e.target.selectionStart;render();const i=$('#fq');if(i){i.focus();i.setSelectionRange(pos,pos)}},250)}});
 document.addEventListener('change',e=>{const a=e.target.dataset.a2;if(a==='ff'){U.f=Object.assign({},U.f,{fam:e.target.value});render()}
  if(a==='pick'){U.pick[e.target.dataset.sid]=e.target.value;keepForm();render()}
- if(a==='gov'){keepForm();S0.buyer.gov=+e.target.value;saveS();render()}});
+ if(a==='gov'){keepForm();S0.buyer.gov=+e.target.value;S0.loc=S0.buyer.gov;saveS();render()}});
 function ordGroups(gov){const out=[];for(const g of cartGroups()){const ops=Store.options(g.sid,gov),d=ops.find(x=>x.id===U.pick[g.sid])||ops[0];if(!d)return null;out.push({shop:g.sid,driver:d.id,lines:g.lines.map(x=>({pid:x.p.id,qty:x.qty}))})}return out}
 function keepForm(){const f=$('form[data-form=order]');if(!f)return;S0.buyer.name=f.elements.name.value;S0.buyer.phone=f.elements.phone.value;S0.buyer.address=f.elements.address.value;S0.buyer.gov=+f.elements.gov.value;saveS()}
 document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,select'))document.body.classList.add('typing')});

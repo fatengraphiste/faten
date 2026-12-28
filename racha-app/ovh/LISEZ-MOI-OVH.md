@@ -170,3 +170,12 @@ Le fichier **`racha-data/racha.db`** contient tout (comptes, produits, commandes
 - Pas de photo de CIN envoyée ; pas de double authentification pour l'admin.
 - La photo de flacon par défaut (`produit-defaut.jpg`) n'est pas fournie : un flacon gris s'affiche à la place. Envoyez-la dans `www/` quand vous l'avez.
 - L'hébergement mutualisé convient **pour tester** et pour démarrer avec peu de trafic. Quand l'activité grandit, passer sur un petit VPS avec la version Node (`racha-site-rasha-store.zip`) sera plus solide.
+
+## 8 undecies. Nouvelle navigation (accueil, pages partenaires, applications par rôle, boutique par zone)
+
+- **Accueil** : fond sobre avec les mascottes qui flottent, titre et deux boutons (Découvrir les parfums / Comment ça marche). Plus de vidéo : le dossier `hero/` n'existe plus.
+- **Deux pages dédiées** : `/devenir-marque/` et `/devenir-livreur/` (avantages, étapes, téléchargement de l'application Android, version web, questions fréquentes, « Postuler en ligne »). Le formulaire de candidature n'est donc plus mélangé à la connexion : « Postuler en ligne » ouvre l'inscription, « J'ai déjà un compte » ouvre la connexion.
+- **Une application par rôle** : `/app/?only=vendeur` (Rasha Marque) et `/app/?only=livreur` (Rasha Livreur). Le rôle est mémorisé, l'inscription est verrouillée sur ce rôle, un compte de l'autre type est refusé avec un message clair, et chaque version a son propre manifeste (`manifest-vendeur.webmanifest`, `manifest-livreur.webmanifest`) pour s'installer sur l'écran d'accueil. Les deux utilisent la même base de données et le super admin gère tout.
+- **Boutique** : à l'entrée on choisit son gouvernorat ; il est mémorisé, affiché en haut (« Livraison à … / Changer ») et sert à n'afficher que les parfums livrables chez le client (case « Livrables chez moi », désactivable). La zone est aussi pré-remplie à la commande.
+- **Rubrique Parfums** : carrousel (grande carte centrale, cartes latérales, flèches, points, titre géant, encart « Votre sélection »). Sans photo, un flacon aux couleurs de la carte est dessiné automatiquement.
+- Limite : les fichiers APK séparés (marque / livreur) doivent être construits avec Android Studio ; en attendant, l'APK existant ouvre l'application et les versions web ci-dessus s'installent comme des applications.
