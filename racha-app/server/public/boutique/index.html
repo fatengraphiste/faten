@@ -19,7 +19,7 @@ a{color:inherit}h1,h2,h3{margin:0 0 6px;line-height:1.2;font-weight:700;font-fam
 p{margin:0 0 10px}.mt{color:var(--muted)}.sm{font-size:13px}
 :focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.w{width:min(1180px,100% - 32px);margin:0 auto}
+.w{width:calc(100% - 10vw);max-width:none;margin:0 auto}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1}
 .stack{display:grid;gap:14px}
@@ -133,28 +133,31 @@ body.typing .nav{display:none}
 .box{background:var(--bg);border-radius:30px;padding:24px;width:520px;max-width:100%;max-height:92vh;overflow:auto;position:relative}.box .close{position:absolute;top:10px;inset-inline-end:12px;border:0;background:none;font-size:22px;padding:8px}
 .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#D9E021;color:#111;font-weight:600;border-radius:99px;padding:10px 22px;display:none;z-index:80;max-width:92vw;text-align:center}
 @media(min-width:960px){body{padding-bottom:0}.nav{display:none}}
-@media(max-width:959px){.mnav{display:none}.top .in{gap:10px}.lg{width:78px;height:33px}.hide-m{display:none!important}}
+@media(max-width:1100px){.mnav:not(.on){display:none}.top .in{gap:10px}.lg{width:78px;height:33px}.hide-m{display:none!important}}
 @media(max-width:900px){.hero0,.pdp,.cart,.h3in{grid-template-columns:1fr}.cards3,.cards4,.plans{grid-template-columns:1fr 1fr}.pdv{position:static;min-height:300px}.sum{position:static}.stage{order:-1;height:min(44svh,340px);min-height:240px;--bw:min(190px,50vw)}.strip{grid-template-columns:1fr}.foot .cols{grid-template-columns:1fr}.cards2{grid-template-columns:1fr}}
 @media(max-width:560px){.cards3,.cards4,.plans,.f2{grid-template-columns:1fr}.gr{grid-template-columns:1fr 1fr;gap:10px}.pc .im{height:150px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .m1{fill:#521c34}.m2{fill:#9acd8c}.m3{fill:#d9e021}.m4{fill:#b2dcc4}.m5{fill:#fff}.m6{fill:#fbc8a8}.m7{fill:#f49090}.m8{fill:#fbc3b6}.m9{fill:#b48ebe}.m10{fill:#c6c61e}.m11{fill:#ff7bac}.m12{fill:#f5eda2}.m13{fill:#cfb4d5}.m14{fill:#f1768c}
 
+.locm{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:rgba(21,21,21,.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}.locm .bx{background:#fff;border-radius:28px;padding:26px 22px;max-width:440px;width:100%;text-align:center;display:grid;gap:12px;justify-items:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}.locm select{min-height:46px;border-radius:99px;border:1.5px solid var(--ink);padding:0 14px;background:#fff;font:inherit;max-width:60vw}
+.burger{display:none}@media(max-width:1100px){.burger{display:grid!important}.top{position:sticky}.mnav.on{display:flex;flex-direction:column;align-items:stretch;gap:2px;position:absolute;left:0;right:0;top:100%;background:rgba(255,246,236,.98);padding:6px 5vw 18px;box-shadow:0 14px 24px rgba(0,0,0,.08)}.mnav.on a.l{padding:12px 4px!important;font-size:18px!important;font-weight:700!important;text-transform:uppercase;border-bottom:1px solid rgba(0,0,0,.08)}.mnav.on a.join{justify-content:center;text-align:center;margin-top:8px}.top .in{padding:14px 5vw 12px!important}}
 /* en-tête identique à l'accueil */
-@media(min-width:960px){.top .lg{width:131px;height:55px}}
+@media(min-width:1101px){.top .lg{width:131px;height:55px}}
 .top{background:rgba(255,246,236,.88)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:0!important;box-shadow:none!important}
-.top .in{display:flex;align-items:center;gap:16px;max-width:1440px;padding:30px var(--pad,24px) 22px}
-.top .logo{flex:1}.top .sp{display:none}
-.mnav{margin:0;gap:clamp(18px,2.2vw,30px);align-items:center}
-.mnav a.l{padding:0;border-radius:0;font-family:"Source Sans 3",sans-serif;font-size:16px;font-weight:400;letter-spacing:.01em;background:none!important;color:var(--ink)!important}
+.top .in{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;width:100%;max-width:none;box-sizing:border-box;padding:30px 5vw 22px;height:auto;min-height:0}
+.mnav a.join{height:46px;padding:0 clamp(16px,1.6vw,26px)!important;font-size:clamp(13.5px,1.15vw,16px)!important;display:inline-flex;align-items:center}
+.top .logo{flex:none;justify-self:start}.top .sp{display:none}.mnav{justify-content:center}
+.mnav{margin:0;gap:clamp(14px,1.5vw,28px);align-items:center;white-space:nowrap}.mnav a{white-space:nowrap}
+.mnav a.l{padding:0;border-radius:0;font-family:"Source Sans 3",sans-serif;font-size:clamp(13.5px,1.15vw,16px);font-weight:400;letter-spacing:.01em;text-transform:uppercase;background:none!important;color:var(--ink)!important}
 .mnav a.l:hover,.mnav a.l.on{text-decoration:underline;text-underline-offset:6px}
 .mnav .star{font-weight:900;color:var(--lime)}
 .mnav a.join{padding:16px 26px;font-family:"Source Sans 3",sans-serif;font-weight:700;font-size:16px;border-radius:50px;background:var(--lime)!important;color:var(--ink)!important}
-.top .acts{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:7px}
+.top .acts{display:flex;justify-self:end;align-items:center;gap:7px}
 .top .lang{display:flex;background:#fff;border-radius:50px;height:46px;padding:5px;gap:0;border:0}
 .top .lang button{border:0;background:none;border-radius:50px;min-width:54px;padding:0 10px;font-weight:700;font-size:16px;height:36px;color:var(--ink)}
 .top .lang button[aria-pressed=true],.top .lang button.on{background:var(--lime)}
 .top .ib{width:46px;height:46px;border-radius:50%;background:#fff;border:0}
-@media(max-width:959px){.top .in{padding:14px var(--pad,16px) 12px}.top .lang{height:40px;padding:3px}.top .lang button{min-width:42px;height:34px;font-size:14px}.top .ib{width:40px;height:40px}}
+@media(max-width:1100px){.top .in{padding:14px var(--pad,16px) 12px}.top .lang{height:40px;padding:3px}.top .lang button{min-width:42px;height:34px;font-size:14px}.top .ib{width:40px;height:40px}}
 
 .payopt{border:1.5px solid var(--line);border-radius:18px;padding:10px 14px;margin:0;display:grid;gap:8px}.payopt legend{font-weight:700;padding:0 6px}.payopt label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.payopt input{margin-top:5px;width:20px;height:20px;flex:none}
 
@@ -424,7 +427,8 @@ body.typing .nav{display:none}
  <nav class="mnav" id="mnav" aria-label="Navigation"></nav><div class="sp"></div>
  <div class="acts"><div class="lang" id="lang" role="group" aria-label="Langue"><button data-lang="fr">Fr</button><button data-lang="tn" lang="ar">Tn</button></div>
  <a class="ib hide-m" id="acc" href="#/compte" aria-label="Compte"></a>
- <a class="ib" id="cartb" href="#/panier" aria-label="Panier"></a></div>
+ <a class="ib" id="cartb" href="#/panier" aria-label="Panier"></a>
+ <button class="ib burger" type="button" id="burger" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button></div>
 </div></header>
 <main id="v" tabindex="-1"></main>
 <footer class="foot"><div class="w cols" id="foot"></div></footer>
@@ -483,7 +487,7 @@ const S={
  p_prod:['produits','منتوج'],p_del:['livraisons par mois','توصيلة في الشهر'],p_drv:['livreur(s) partenaire(s)','ليفرور شريك'],p_mo:['/ mois','/ الشهر'],p_cta:['Commencer','نبدأ'],
  live_k:['Parfums du moment','بارفانات الوقت'],see:['Découvrir le parfum','شوف البارفان'],add:['Ajouter au panier','زيد للباني'],buy:['Achat direct','اشري مباشرة'],added:['Ajouté au panier','تزاد للباني'],
  fam:['Familles olfactives','العائلات العطرية'],brandsh:['Marques à la une','ماركات مميّزة'],newp:['Derniers parfums','آخر البارفانات'],all:['Tout voir','شوف الكل'],
- q:['Rechercher un parfum','لوّج على بارفان'],loc_t:['Où livrons-nous ?','وين نوصّلو؟'],loc_x:['Choisissez votre gouvernorat : nous affichons les parfums livrables chez vous.','اختار الولاية متاعك : باش نوريولك البارفانات اللي تتوصّل عندك.'],loc_in:['Livraison à','التوصيل لـ'],loc_ch:['Changer','بدّل'],loc_only:['Livrables chez moi','اللي يتوصّل عندي'],loc_none:['Aucun parfum n’est livrable dans cette zone pour l’instant. Voyez tous les parfums ou changez de zone.','ما فما حتى بارفان يتوصّل للجهة هذي توّا. شوف الكل ولا بدّل الجهة.'],loc_out:['Non livrable dans votre zone','ما يتوصّلش لجهتك'],rc_t:['Votre sélection','اختيارك'],ca_prev:['Précédent','اللي قبل'],ca_next:['Suivant','اللي بعد'],allc:['Tous','الكل'],f_f:['Pour elle','للنساء'],f_h:['Pour lui','للرجال'],f_u:['Mixte','للجميع'],f_c:['Coffrets','كوفريات'],
+ q:['Rechercher un parfum','لوّج على بارفان'],nav_brands:['Les marques','الماركات'],nav_b:['Pour les marques','للماركات'],nav_d:['Devenir livreur','نولّي موصّل'],loc_geo:['Utiliser ma position','استعمل موقعي'],loc_or:['ou choisissez votre gouvernorat','ولا اختار الولاية متاعك'],loc_ok:['Valider','أكّد'],loc_later:['Plus tard','من بعد'],loc_wait:['Recherche de votre position…','نلوّج على موقعك…'],loc_denied:['Localisation refusée : choisissez votre gouvernorat ci-dessous.','رفضت الموقع : اختار الولاية من تحت.'],loc_fail:['Position introuvable : choisissez votre gouvernorat ci-dessous.','ما لقيناش موقعك : اختار الولاية من تحت.'],loc_far:['Votre position est hors de Tunisie : choisissez votre gouvernorat.','موقعك برّا تونس : اختار الولاية.'],loc_priv:['Votre position reste dans votre navigateur et n’est jamais enregistrée.','موقعك يبقى في المتصفح متاعك وما يتسجّلش.'],loc_t:['Où livrons-nous ?','وين نوصّلو؟'],loc_x:['Choisissez votre gouvernorat : nous affichons les parfums livrables chez vous.','اختار الولاية متاعك : باش نوريولك البارفانات اللي تتوصّل عندك.'],loc_in:['Livraison à','التوصيل لـ'],loc_ch:['Changer','بدّل'],loc_only:['Livrables chez moi','اللي يتوصّل عندي'],loc_none:['Aucun parfum n’est livrable dans cette zone pour l’instant. Voyez tous les parfums ou changez de zone.','ما فما حتى بارفان يتوصّل للجهة هذي توّا. شوف الكل ولا بدّل الجهة.'],loc_out:['Non livrable dans votre zone','ما يتوصّلش لجهتك'],rc_t:['Votre sélection','اختيارك'],ca_prev:['Précédent','اللي قبل'],ca_next:['Suivant','اللي بعد'],allc:['Tous','الكل'],f_f:['Pour elle','للنساء'],f_h:['Pour lui','للرجال'],f_u:['Mixte','للجميع'],f_c:['Coffrets','كوفريات'],
  nores:['Aucun parfum ne correspond. Retirez un filtre.','ما لقينا شي. نحّي فيلتر.'],soldby:['Vendu par','يباعو من'],stock:['en stock','متوفّر'],out:['Épuisé','خلص'],last:['Plus que','باقي برك'],
  notes_t:['Notes','النوتات'],top:['Tête','الراس'],heart:['Cœur','القلب'],base:['Fond','القاع'],ml:['Contenance','الحجم'],conc:['Type','النوع'],
  cart_t:['Votre panier','الباني متاعك'],cart0:['Votre panier est vide','الباني فارغ'],cart0x:['Ajoutez un parfum pour commencer.','زيد بارفان باش تبدا.'],cart_go:['Voir les parfums','شوف البارفانات'],
@@ -543,7 +547,7 @@ function howBlock(){const T=U.how||'c',D={c:[['c1','c1x'],['c2','c2x'],['c3','c3
 function joinBlock(){return`<section class="sec" id="join"><div class="head"><div><h2>${t('j_t')}</h2><p class="mt">${t('j_x')}</p></div></div><div class="cards2">
  <div class="tile c-mint" style="padding:26px"><div class="gb">${MX('corail','excite',78)}<h3 style="margin:0">${X('jv_t')}</h3></div><p style="margin:6px 0 10px">${X('jv_x')}</p><a class="btn" style="align-self:flex-start" href="${joinHref('vendeur')}">${t('b_sell')}</a></div>
  <div class="tile c-lilac" style="padding:26px"><div class="gb">${MX('creme','rire',78)}<h3 style="margin:0">${X('jl_t')}</h3></div><p style="margin:6px 0 10px">${X('jl_x')}</p><a class="btn" style="align-self:flex-start" href="${joinHref('livreur')}">${t('b_deliv')}</a></div></div>
- <p class="mt sm" style="margin-top:12px"><a href="${APP}?login=1&lang=${LANG}">${t('b_login')}</a></p></section>`}
+ <p class="mt sm" style="margin-top:12px"><a href="${APP}connexion?lang=${LANG}">${t('b_login')}</a></p></section>`}
 function emptyHome(){const B=CMS0.banner;
  return`${B&&B.on&&(B[LANG==='tn'?'ar':'fr']||'').trim()?`<div class="note" style="margin-top:14px;background:var(--lime);font-weight:600">${esc(B[LANG==='tn'?'ar':'fr'])}</div>`:''}
  <section class="hero0"><div><p class="sm" style="font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px">${X('e_kick')}</p><h1>${X('e_t')}</h1><p class="lead">${X('e_x')}</p>
@@ -574,6 +578,13 @@ function home(){return '<div class="w">'+(Store.products().length?liveHome():emp
 const deliv=p=>S0.loc==null||Store.options(p.shop,S0.loc).length>0;
 function locBar(h){return`<div class="locbar">${h?`<h1 style="margin:0">${h}</h1>`:'<span></span>'}<span class="locchip">${I('truck',18)} ${t('loc_in')} ${esc(gov(S0.loc))}<button type="button" data-a="chloc">${t('loc_ch')}</button></span></div>`}
 function locGate(){return`<div class="w"><div class="gate">${MX('menthe','ouverts',110)}<h1>${t('loc_t')}</h1><p class="mt">${t('loc_x')}</p><div class="govg" role="group" aria-label="${t('govl')}">${GOV[0][0].map((_,i)=>`<button type="button" data-a="setloc" data-id="${i}">${esc(gov(i))}</button>`).join('')}</div></div></div>`}
+const GC=[[36.80,10.18],[36.86,10.19],[36.75,10.23],[36.81,10.10],[36.45,10.74],[36.40,10.14],[37.27,9.87],[36.73,9.18],[36.50,8.78],[36.17,8.71],[36.08,9.37],[35.83,10.64],[35.78,10.83],[35.50,11.06],[34.74,10.76],[35.68,10.10],[35.17,8.84],[35.04,9.49],[33.88,10.10],[33.35,10.50],[32.93,10.45],[34.43,8.78],[33.92,8.13],[33.70,8.97]];
+function nearestGov(la,lo){let b=-1,d=1e9;GC.forEach((c,i)=>{const dy=la-c[0],dx=(lo-c[1])*Math.cos(la*Math.PI/180),x=dx*dx+dy*dy;if(x<d){d=x;b=i}});return d<2.25?b:-1}
+function locPop(on){const old=$('#locm');if(old)old.remove();document.body.style.overflow='';if(!on||U.locSkip)return;
+ const d=document.createElement('div');d.id='locm';d.className='locm';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','loct');
+ d.innerHTML=`<div class="bx">${MX('menthe','ouverts',90)}<h2 id="loct" style="margin:0">${t('loc_t')}</h2><p style="margin:0">${t('loc_x')}</p><button class="btn" type="button" data-a="geo">${I('truck',18)} ${t('loc_geo')}</button><p class="sm" id="geost" role="status" aria-live="polite" style="margin:0;color:var(--muted)">${t('loc_priv')}</p><p class="sm" style="margin:6px 0 0">${t('loc_or')}</p><div class="row" style="justify-content:center"><select id="locsel" aria-label="${t('govl')}">${GOV[0][0].map((_,i)=>`<option value="${i}">${esc(gov(i))}</option>`).join('')}</select><button class="btn ghost" type="button" data-a="locok">${t('loc_ok')}</button></div><button class="link" type="button" data-a="locskip">${t('loc_later')}</button></div>`;
+ document.body.appendChild(d);document.body.style.overflow='hidden';const b=d.querySelector('[data-a=geo]');if(b)b.focus()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#locm')){U.locSkip=true;render()}});
 let P3={i:0,items:[]};
 function pcarHTML(items){P3.items=items;if(!items.length)return'';
  return`<section class="pcar" id="pcar" aria-roledescription="carrousel" aria-label="${t('perf')}"><div class="pbig" id="pbig" aria-hidden="true"></div><div class="pstage">${items.map((p,i)=>`<button type="button" class="ps" data-a="pslide" data-id="${i}" style="background:${bg(p)}" aria-label="${esc(p.name)}">${img(p)}<span class="psn">${esc(p.name)}</span></button>`).join('')}</div>
@@ -688,16 +699,16 @@ function trackLive(r){if(!['suivi','ok'].includes(r))return;
 const ROUTES={'':()=>{location.replace('#/parfums');return ''},parfums:()=>parfums(),marques,marque,produit,panier,commande,ok:recu,payret,suivi,compte,rejoindre,comment};
 function render(){clearInterval(H3.t);const h=location.hash.replace(/^#\/?/,''),[path,qs]=h.split('?'),[r,a]=path.split('/');
  if(qs){const q=new URLSearchParams(qs);if(q.get('fam')){U.f={fam:q.get('fam')}}}
- const gated=['parfums','marques','marque','produit'].includes(r)&&S0.loc==null;const fn=gated?locGate:(ROUTES[r]||home);$('#v').innerHTML=fn(a?decodeURIComponent(a):undefined);trackLive(r);if(r==='produit'&&a)loadReviews(decodeURIComponent(a));
+ const gated=['parfums','marques','marque','produit'].includes(r)&&S0.loc==null;const fn=ROUTES[r]||home;$('#v').innerHTML=fn(a?decodeURIComponent(a):undefined);trackLive(r);if(r==='produit'&&a)loadReviews(decodeURIComponent(a));
  document.title='Rasha رشّة – '+(r?t(({parfums:'perf',marques:'brands',marque:'brands',produit:'perf',panier:'cart',commande:'cart',ok:'cart',suivi:'track',compte:'acct',rejoindre:'join',comment:'how'})[r]||'home'):'Parfums des marques tunisiennes');
- chrome(r);if(r==='')hero();if(r==='parfums'&&!gated)pcar();try{if(GOK)gMount()}catch(e){}}
+ chrome(r);if(r==='')hero();if(r==='parfums')pcar();locPop(gated);try{if(GOK)gMount()}catch(e){}}
 function chrome(r){const cl=ME.me;
- $('#mnav').innerHTML=[['parfums','perf'],['marques','brands'],['comment','how']].map(([k,n])=>`<a href="${k==='comment'?'../#comment':'#/'+k}" class="l ${r===k||(k==='parfums'&&r==='produit')||(k==='marques'&&r==='marque')?'on':''}">${t(n)}${k==='parfums'?' <span class="star" aria-hidden="true">*</span>':''}</a>`).join('')+`<a class="join ${r==='rejoindre'?'on':''}" href="#/rejoindre">${t('join')}</a>`;
- $('#cartb').innerHTML=I('bag',20)+(cartN()?`<b>${cartN()}</b>`:'');$('#acc').innerHTML=I('user',20);$('#acc').setAttribute('aria-label',cl?cl.name:t('acct'));
+ $('#mnav').innerHTML=[['parfums','perf'],['marques','nav_brands']].map(([k,n])=>`<a href="#/${k}" class="l ${r===k||(k==='parfums'&&r==='produit')||(k==='marques'&&r==='marque')?'on':''}">${t(n)}${k==='parfums'?' <span class="star" aria-hidden="true">*</span>':''}</a>`).join('')+`<a class="l" href="../#comment">${t('how')}</a><a class="l" href="../devenir-marque/">${t('nav_b')}</a><a class="join" href="../devenir-livreur/">${t('nav_d')}</a>`;
+ $('#cartb').innerHTML='<img src="../assets/icon-bag.svg" alt="" width="21" height="21">'+(cartN()?`<b>${cartN()}</b>`:'');$('#acc').innerHTML='<img src="../assets/icon-person.svg" alt="" width="24" height="24">';$('#acc').setAttribute('aria-label',cl?cl.name:t('acct'));
  $$('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
  const cur=k=>(r===k||(k==='parfums'&&['produit','marque','marques'].includes(r)))?'aria-current="page"':'';
  $('#nav').innerHTML=`<a href="#/" ${r===''?'aria-current="page"':''}>${I('home',22)}<span>${t('home')}</span></a><a href="#/parfums" ${cur('parfums')}>${I('grid',22)}<span>${t('perf')}</span></a><a href="#/panier" ${cur('panier')||(r==='commande'?'aria-current="page"':'')}>${I('bag',22)}<span>${t('cart')}</span>${cartN()?`<span class="badge">${cartN()}</span>`:''}</a><a href="#/compte" ${cur('compte')||(r==='suivi'?'aria-current="page"':'')}>${I('user',22)}<span>${t('nacct')}</span></a><a href="#/rejoindre" ${cur('rejoindre')}>${I('users',22)}<span>${t('njoin')}</span></a>`;
- $('#foot').innerHTML=`<div><b>Rasha رشّة</b><p class="mt">${t('ft_t')}</p><p class="mt sm">${t('ft_sup')}</p></div><div><b>${t('ft_c')}</b><a href="${joinHref('vendeur')}">${t('b_sell')}</a><a href="${joinHref('livreur')}">${t('b_deliv')}</a><a href="${APP}?login=1&lang=${LANG}">${t('b_login')}</a></div><div><b>${t('ft_l')}</b><a href="#/suivi">${t('tr_t')}</a><a href="#/comment">${t('how')}</a><span class="mt sm" style="display:block;padding:4px 0">${t('cgu')}</span><span class="mt sm" style="display:block;padding:4px 0">${t('priv')}</span></div>`;
+ $('#foot').innerHTML=`<div><b>Rasha رشّة</b><p class="mt">${t('ft_t')}</p><p class="mt sm">${t('ft_sup')}</p></div><div><b>${t('ft_c')}</b><a href="${joinHref('vendeur')}">${t('b_sell')}</a><a href="${joinHref('livreur')}">${t('b_deliv')}</a><a href="${APP}connexion?lang=${LANG}">${t('b_login')}</a></div><div><b>${t('ft_l')}</b><a href="#/suivi">${t('tr_t')}</a><a href="#/comment">${t('how')}</a><span class="mt sm" style="display:block;padding:4px 0">${t('cgu')}</span><span class="mt sm" style="display:block;padding:4px 0">${t('priv')}</span></div>`;
  document.documentElement.lang=L()?'ar-TN':'fr';document.documentElement.dir=L()?'rtl':'ltr'}
 /* héros 3D */
 function hero(){const st=$('#stage');if(!st)return;const n=$$('#stage .slot').length;if(!n)return;H3.i=Math.min(H3.i,n-1);
@@ -710,6 +721,7 @@ let TI=0;const TOUR=[['citron','excite','t1','t1x'],['menthe','ouverts','t2','t2
 function tour(){const s=TOUR[TI];$('#box').innerHTML=`<button class="close" data-a="mclose" aria-label="×">×</button><div class="stack" style="text-align:center;justify-items:center;padding-top:10px"><div class="gb c">${MX(s[0],s[1],120)}</div>${SAY(t(s[2]),s[0])}<p class="mt" style="max-width:380px">${t(s[3])}</p><div class="dots" aria-hidden="true">${TOUR.map((_,i)=>`<button style="width:18px" class="${i===TI?'on':''}" tabindex="-1"></button>`).join('')}</div><div class="row">${TI?`<button class="btn ghost" data-a="tprev">${t('tour_p')}</button>`:''}<button class="btn lime" data-a="${TI<TOUR.length-1?'tnext':'mclose'}">${TI<TOUR.length-1?t('tour_n'):t('tour_x')}</button></div></div>`;$('#mod').classList.add('open')}
 /* actions */
 const addCart=(id,q=1)=>{const p=Store.prod(id);if(!p||p.stock<=0)return false;const c=S0.cart.find(x=>x.pid===id);if(c)c.qty=Math.min(p.stock,c.qty+q);else S0.cart.push({pid:id,qty:Math.min(p.stock,q)});saveS();return true};
+document.addEventListener('click',e=>{const bg=e.target.closest('#burger'),mn=$('#mnav');if(bg&&mn){const o=mn.classList.toggle('on');bg.setAttribute('aria-expanded',o);return}if(mn&&mn.classList.contains('on')&&e.target.closest('#mnav a'))mn.classList.remove('on')});
 document.addEventListener('click',async e=>{const m=e.target.closest('svg.mas');const b=e.target.closest('[data-a]');
  if(m&&!b){m.classList.remove('jump');void m.getBoundingClientRect();m.classList.add('jump');return}
  const lg=e.target.closest('[data-lang]');if(lg){LANG=lg.dataset.lang;localStorage.setItem('racha-shop-lang',LANG);render();return}
@@ -718,6 +730,9 @@ document.addEventListener('click',async e=>{const m=e.target.closest('svg.mas');
  if(a==='firstx'){S0.firstDismiss=true;saveS();const f=$('#first');if(f)f.remove();return}
  if(a==='how'){U.how=id;render();return}
  if(a==='hprev'){clearInterval(H3.t);H3.go(H3.i-1);return}if(a==='hnext'){clearInterval(H3.t);H3.go(H3.i+1);return}if(a==='hgo'){clearInterval(H3.t);H3.go(+id);return}
+ if(a==='geo'){const st=$('#geost'),say=k=>{if(st)st.textContent=t(k)};if(!navigator.geolocation){say('loc_fail');return}say('loc_wait');navigator.geolocation.getCurrentPosition(p=>{const g=nearestGov(p.coords.latitude,p.coords.longitude);if(g<0){say('loc_far');return}S0.loc=g;S0.buyer.gov=g;saveS();render()},er=>say(er&&er.code===1?'loc_denied':'loc_fail'),{timeout:10000,maximumAge:600000});return}
+ if(a==='locok'){const g=+(($('#locsel')||{}).value||0);S0.loc=g;S0.buyer.gov=g;saveS();render();return}
+ if(a==='locskip'){U.locSkip=true;render();return}
  if(a==='setloc'){S0.loc=+id;S0.buyer.gov=+id;saveS();render();scrollTo(0,0);return}
  if(a==='chloc'){S0.loc=null;saveS();render();scrollTo(0,0);return}
  if(a==='dall'){U.f=Object.assign({},U.f,{all:!(U.f||{}).all});render();return}

@@ -909,7 +909,7 @@ if ($m === 'POST' && $p === '/api/forgot') {
   $a = $id !== '' ? row('SELECT id,name,email FROM accounts WHERE phone=? OR email=?', [$id, $id]) : null;
   if ($a && okEmail($a['email'] ?? '')) {
     $tok = bin2hex(random_bytes(24)); tfaPut('pr:' . substr(hash('sha256', $tok), 0, 32), ['c' => (int)$a['id'], 'k' => 'pro', 'exp' => nowms() + 3600000]);
-    resetMail($a['email'], $a['name'], '/app/?reset=', $tok);
+    resetMail($a['email'], $a['name'], '/app/connexion?reset=', $tok);
   }
   send(200, ['ok' => 1]);
 }

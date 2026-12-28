@@ -14,6 +14,9 @@ RewriteEngine On
 RewriteRule ^produit/([A-Za-z0-9_-]+)/?$ api.php?_seo=produit&id=$1 [L,QSA]
 RewriteRule ^marque/([A-Za-z0-9_-]+)/?$ api.php?_seo=marque&id=$1 [L,QSA]
 RewriteRule ^sitemap\.xml$ api.php?_seo=sitemap [L]
+# Page de connexion de l'application
+RewriteRule ^app/connexion/$ /app/connexion [R=301,L]
+RewriteRule ^app/connexion$ app/index.html [L]
 # Toutes les requêtes /api/... passent par api.php
 RewriteRule ^api(/.*)?$ api.php [L,QSA]
 # Jamais d'accès direct aux données
@@ -33,7 +36,7 @@ RewriteRule ^(data|racha-data)(/|$) - [F,L]
 Header always set X-Content-Type-Options "nosniff"
 Header always set X-Frame-Options "DENY"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
-Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
 Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; frame-ancestors 'none'"
 <FilesMatch "\.(html)$|^sw\.js$">
   Header set Cache-Control "no-cache"

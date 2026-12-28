@@ -179,3 +179,11 @@ Le fichier **`racha-data/racha.db`** contient tout (comptes, produits, commandes
 - **Boutique** : à l'entrée on choisit son gouvernorat ; il est mémorisé, affiché en haut (« Livraison à … / Changer ») et sert à n'afficher que les parfums livrables chez le client (case « Livrables chez moi », désactivable). La zone est aussi pré-remplie à la commande.
 - **Rubrique Parfums** : carrousel (grande carte centrale, cartes latérales, flèches, points, titre géant, encart « Votre sélection »). Sans photo, un flacon aux couleurs de la carte est dessiné automatiquement.
 - Limite : les fichiers APK séparés (marque / livreur) doivent être construits avec Android Studio ; en attendant, l'APK existant ouvre l'application et les versions web ci-dessus s'installent comme des applications.
+
+## 8 duodecies. Connexion de l'application, en-tête commun, localisation
+
+- **`/app`** : écran « Vous êtes… » avec, pour chaque rubrique (Vendeur, Livreur), deux boutons : **Connexion** et **S'inscrire**.
+- **`/app/connexion`** : page de connexion (règle ajoutée dans `.htaccess` : `RewriteRule ^app/connexion$ app/index.html`). La **déconnexion** renvoie vers cette page. Les e-mails « mot de passe oublié » des vendeurs/livreurs pointent désormais vers `/app/connexion?reset=…`.
+- **En-tête** : même en-tête (logo, menu, bouton Devenir livreur, langue, compte, panier, menu mobile) sur l'accueil, la boutique et les deux pages partenaires. Les pages sont en pleine largeur avec 5 % de marge à gauche et à droite.
+- **Localisation** : sur Parfums et Marques, une fenêtre au fond flouté propose « Utiliser ma position » (le navigateur demande l'autorisation ; la position est convertie en gouvernorat dans le navigateur et n'est jamais envoyée ni enregistrée) ou le choix manuel du gouvernorat. L'en-tête `Permissions-Policy` autorise maintenant la géolocalisation du site (`geolocation=(self)`).
+- Après la mise en ligne, videz le cache du navigateur ou rouvrez l'app une fois : l'ancienne version peut rester en mémoire (le service worker passe en v24).
