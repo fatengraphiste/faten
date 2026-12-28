@@ -198,3 +198,12 @@ Le fichier **`racha-data/racha.db`** contient tout (comptes, produits, commandes
 - **SEO** : chaque page produit et marque existe en français et en arabe (`?lang=ar`, balises `hreflang`, `og:locale`, `dir="rtl"`), et `/sitemap.xml` déclare les deux versions.
 - **Cloudflare** (règles dans `.htaccess`) : pas de cache sur `/api/`, `/connexion-admin/`, `/admin/`, `/checkout` et `/vendor/` (`Cache-Control: private, no-store` et `CDN-Cache-Control: no-store`) ; `/app/` n'est jamais mis en cache par Cloudflare ; images et polices en cache 30 jours. Dans Cloudflare, ne créez aucune règle « Cache Everything » sur ces chemins.
 - Test automatique : `sh tests/orders-flow.sh` (22 vérifications).
+
+## 8 quaterdecies. Commission Rasha : 2 mois gratuits, puis 1,750 DT
+
+- **La commission reste de 1,750 DT par colis livré.** Elle n'est comptée qu'au passage du colis à « livré ».
+- **2 mois 100 % gratuits** : la période court à partir de l'approbation de la boutique (60 jours). Pendant ce temps, chaque colis livré enregistre une commission de 0 DT. Les boutiques déjà actives avant cette mise à jour reçoivent leurs 60 jours à partir de leur première activité après la mise en ligne.
+- **Après les 2 mois** : chaque colis livré enregistre 1,750 DT à encaisser par Rasha. Si une commission reste impayée plus de **7 jours**, la boutique est **mise en pause automatiquement** (ses parfums disparaissent de la boutique, le vendeur voit un message). Ce délai se règle avec la constante `RASHA_PAUSE_DAYS` en haut de `ovh/api.php`.
+- **Côté admin** (onglet des paiements) : tableau « Commissions Rasha » avec la date de fin de gratuité, les colis facturés, le montant à encaisser et l'état. Le bouton « Commission reçue » marque tout comme payé et remet la boutique en ligne.
+- Un colis retourné après livraison voit sa commission annulée. Les factures de l'app ne comptent que les colis facturables (les colis gratuits n'ont pas de facture).
+- Test automatique : `sh tests/commission-flow.sh`.

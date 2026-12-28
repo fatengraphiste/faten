@@ -110,6 +110,7 @@ PRAGMA user_version=1;");
     $db->exec("CREATE TABLE IF NOT EXISTS order_items(id $AI, sub_id $S NOT NULL, product_id $S NOT NULL, name $T NOT NULL, qty $I NOT NULL, unit_price_snapshot $I NOT NULL, line_total $I NOT NULL" . ($MYSQL ? ', INDEX oi_sub (sub_id)' : '') . ")$ENG");
     $db->exec("CREATE TABLE IF NOT EXISTS commissions(sub_id $S PRIMARY KEY, shop_id $S NOT NULL, amount $I NOT NULL, at $I NOT NULL, reversed $I NOT NULL DEFAULT 0)$ENG");
     $db->exec("CREATE TABLE IF NOT EXISTS stock_movements(id $AI, product_id $S NOT NULL, sub_id $S NOT NULL, delta $I NOT NULL, reason $S NOT NULL, at $I NOT NULL)$ENG");
+    foreach (['paid' => "$I NOT NULL DEFAULT 0", 'paid_at' => "$I NULL"] as $col => $def) { try { $db->exec("ALTER TABLE commissions ADD COLUMN $col $def"); } catch (Throwable $e0) { /* déjà présente */ } }
     if (!$MYSQL) { $db->exec('CREATE INDEX IF NOT EXISTS so_order ON sub_orders(order_id)'); $db->exec('CREATE INDEX IF NOT EXISTS so_shop ON sub_orders(shop_id)'); $db->exec('CREATE INDEX IF NOT EXISTS oi_sub ON order_items(sub_id)'); }
   }
 } catch (Throwable $e) {
@@ -142,6 +143,14 @@ function nid($p) { global $G; $G['seq']++; return $p . $G['seq']; }
 
 /* ---------- registre des commandes (écrit dans la MÊME transaction que le stock : voir withG) ---------- */
 const RASHA_COMMISSION = 1750; /* millimes par colis livré */
+const RASHA_FREE_DAYS = 60;    /* 2 mois gratuits à partir de l'activation de la boutique */
+const RASHA_PAUSE_DAYS = 7;    /* après la période gratuite : boutique mise en pause si une commission reste impayée plus de 7 jours */
+function shopFree(&$sh) { if (empty($sh['freeUntil'])) $sh['freeUntil'] = nowms() + RASHA_FREE_DAYS * 864e5; return (int)$sh['freeUntil']; }
+function billingCheck(&$sh) {
+  if (nowms() < shopFree($sh) || empty($sh['active'])) return;
+  $r = row('SELECT COUNT(*) n FROM commissions WHERE shop_id=? AND paid=0 AND reversed=0 AND amount>0 AND at<?', [$sh['id'], nowms() - RASHA_PAUSE_DAYS * 864e5]);
+  if ($r && (int)$r['n'] > 0) { $sh['active'] = false; $sh['paused'] = 'billing'; noteTo('shop:' . $sh['id'], 'n_paused', $sh['id']); logj('system', 'pause_billing', $sh['id']); }
+}
 $SUB_T = ['new' => ['accepted', 'refused', 'cancelled'], 'accepted' => ['preparing', 'ready', 'delivered', 'failed', 'cancelled'], 'preparing' => ['ready', 'delivered', 'failed', 'cancelled'],
   'ready' => ['delivered', 'failed', 'cancelled'], 'delivered' => ['returned'], 'failed' => ['returned'], 'cancelled' => [], 'refused' => [], 'returned' => []];
 function ledgerOrder($x, $pay) {
@@ -168,7 +177,7 @@ function restockSub(&$c, $why) {
 }
 /* machine d'états d'un colis. Retourne null si OK, sinon 'closed'. La commission n'existe QU'AU passage à « delivered ». */
 function subTransition(&$c, $new, $restock = true) {
-  global $SUB_T;
+  global $SUB_T, $G;
   $was = $c['status'] ?? 'new'; if ($was === $new) return null;
   if (!in_array($new, $SUB_T[$was] ?? [], true)) return 'closed';
   if (inList(['cancelled', 'refused'], $new)) restockSub($c, 'cancel');
@@ -177,7 +186,8 @@ function subTransition(&$c, $new, $restock = true) {
   $now = nowms(); $dl = null;
   if ($new === 'delivered') {
     $c['mission'] = 'delivered'; $c['deliveredAt'] = $now; $dl = $now;
-    if (!row('SELECT 1 FROM commissions WHERE sub_id=?', [$c['id']])) q('INSERT INTO commissions(sub_id,shop_id,amount,at,reversed) VALUES(?,?,?,?,0)', [$c['id'], $c['shop'], RASHA_COMMISSION, $now]);
+    $si = idx($G['shops'], 'id', $c['shop']); $amt = ($si >= 0 && $now < shopFree($G['shops'][$si])) ? 0 : RASHA_COMMISSION; $c['comm'] = $amt;
+    if (!row('SELECT 1 FROM commissions WHERE sub_id=?', [$c['id']])) q('INSERT INTO commissions(sub_id,shop_id,amount,at,reversed,paid,paid_at) VALUES(?,?,?,?,0,?,?)', [$c['id'], $c['shop'], $amt, $now, $amt === 0 ? 1 : 0, $amt === 0 ? $now : null]);
   }
   if ($new === 'returned' && $was === 'delivered') q('UPDATE commissions SET reversed=1 WHERE sub_id=?', [$c['id']]);
   q('UPDATE sub_orders SET status=?, updated=?, delivered_at=COALESCE(?, delivered_at) WHERE id=?', [$new, $now, $dl, $c['id']]);
@@ -302,7 +312,7 @@ function mergeFrom($a, $D) {
   q('UPDATE accounts SET extra=? WHERE id=?', [J($x), $a['id']]);
 
   if ($a['role'] === 'vendeur' && $o['shop'] && $a['status'] === 'approved') {
-    $si = idx($G['shops'], 'id', $o['shop']);
+    $si = idx($G['shops'], 'id', $o['shop']); if ($si >= 0) billingCheck($G['shops'][$si]);
     $ds = null; foreach (cl(g($D, 'shops')) as $s) if ($s['id'] === $o['shop']) { $ds = $s; break; }
     if ($si >= 0 && $ds) {
       $sh = &$G['shops'][$si];
@@ -613,6 +623,7 @@ function createOrder($b, $groups, $cid, $code = '') {
   $gov = rnd0(num($b['gov'])); $oid = nid('CMD-'); $made = []; $plan = [];
   foreach ($groups as $grp) {
     $shid = g($grp, 'shop'); $si = idx($G['shops'], 'id', $shid);
+    if ($si >= 0) billingCheck($G['shops'][$si]);
     if ($si < 0 || empty($G['shops'][$si]['active'])) return ['err' => 'stock'];
     $sh = $G['shops'][$si]; $pl = $PLANS[$sh['plan'] ?? 'gratuit'] ?? $PLANS['gratuit'];
     if ($pl['regions'] && !inList($pl['regions'], $gov)) return ['err' => 'nodeliv'];
@@ -1123,7 +1134,8 @@ if (strpos($p, '/api/admin/') === 0) {
     $accs = rows('SELECT id,role,email,phone,name,status,ref,plan,created FROM accounts ORDER BY id DESC');
     foreach ($accs as &$ac) $ac['id'] = (int)$ac['id']; unset($ac);
     $prods = array_map(function ($x) { return ['id' => $x['id'], 'shop' => $x['shop'], 'name' => $x['name'], 'pub' => $x['pub'] ?? false, 'stock' => $x['stock'] ?? 0, 'price' => $x['price'] ?? 0, 'desc' => $x['desc'] ?? '', 'ml' => $x['ml'] ?? 50, 'cat' => $x['cat'] ?? 'mixte', 'img' => (isset($x['imgs'][0]) && strpos($x['imgs'][0], 'data:') !== 0) ? $x['imgs'][0] : '', 'imgs' => array_values(array_filter($x['imgs'] ?? [], function ($u) { return strpos($u, 'data:') !== 0; }))]; }, $G['products']);
-    send(200, ['accounts' => $accs, 'shops' => $G['shops'], 'drivers' => $G['drivers'], 'products' => $prods, 'subs' => $G['subs'], 'subpay' => $G['subpay'],
+    $comm = []; foreach ($G['shops'] as $sh0) { $r0 = row('SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM commissions WHERE shop_id=? AND paid=0 AND reversed=0 AND amount>0', [$sh0['id']]); $t0 = row('SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM commissions WHERE shop_id=? AND reversed=0', [$sh0['id']]); $comm[] = ['shop' => $sh0['id'], 'freeUntil' => $sh0['freeUntil'] ?? null, 'paused' => $sh0['paused'] ?? null, 'dueN' => (int)$r0['n'], 'due' => (int)$r0['s'], 'totalN' => (int)$t0['n'], 'total' => (int)$t0['s']]; }
+    send(200, ['commissions' => $comm, 'accounts' => $accs, 'shops' => $G['shops'], 'drivers' => $G['drivers'], 'products' => $prods, 'subs' => $G['subs'], 'subpay' => $G['subpay'],
       'promos' => array_map(function ($o) { unset($o['phones']); return $o; }, is_array($G['promos'] ?? null) ? $G['promos'] : []), 'reviews' => rows('SELECT k,pid,rating,txt,who,status,created FROM avis ORDER BY created DESC LIMIT 100'), 'wa' => ['on' => (bool)waCfg(), 'queue' => rows('SELECT id,phone,tpl,status,tries,err,created FROM wa_queue ORDER BY id DESC LIMIT 15')], 'payments' => rows('SELECT ref,provider,amount,status,note,oid,created FROM paiements ORDER BY created DESC LIMIT 200'), 'payOnline' => (bool)payCfg(), 'clients' => (int)q('SELECT COUNT(*) FROM clients')->fetchColumn(), 'journal' => rows('SELECT * FROM journal ORDER BY id DESC LIMIT 50')]);
   }
   if ($m === 'POST' && $p === '/api/admin/account') {
@@ -1132,10 +1144,22 @@ if (strpos($p, '/api/admin/') === 0) {
     withG(function () use ($a, $act) {
       global $G;
       $key = $a['role'] === 'vendeur' ? 'shops' : 'drivers'; $ei = idx($G[$key], 'id', $a['ref']);
-      if ($act === 'approve' || $act === 'reactivate') { q("UPDATE accounts SET status='approved' WHERE id=?", [$a['id']]); if ($ei >= 0) $G[$key][$ei]['active'] = true; if ($act === 'approve') noteTo(($a['role'] === 'vendeur' ? 'shop:' : 'driver:') . $a['ref'], 'n_acct', $a['name']); }
+      if ($act === 'approve' || $act === 'reactivate') { q("UPDATE accounts SET status='approved' WHERE id=?", [$a['id']]); if ($ei >= 0) $G[$key][$ei]['active'] = true; if ($act === 'approve') noteTo(($a['role'] === 'vendeur' ? 'shop:' : 'driver:') . $a['ref'], 'n_acct', $a['name']); if ($act === 'approve' && $a['role'] === 'vendeur' && $ei >= 0) shopFree($G['shops'][$ei]); if ($ei >= 0 && $act === 'reactivate') unset($G[$key][$ei]['paused']); }
       else { q('UPDATE accounts SET status=? WHERE id=?', [$act === 'refuse' ? 'refused' : 'suspended', $a['id']]); if ($ei >= 0) $G[$key][$ei]['active'] = false; }
       logj('admin', $act, $a['role'] . ' ' . $a['ref']);
     });
+    send(200, ['ok' => 1]);
+  }
+  if ($m === 'POST' && $p === '/api/admin/commission') {
+    $b = body(); $sid = str(g($b, 'shop'), 40);
+    $res = withG(function () use ($sid) {
+      global $G; $si = idx($G['shops'], 'id', $sid); if ($si < 0) return ['err' => 'nf'];
+      q('UPDATE commissions SET paid=1, paid_at=? WHERE shop_id=? AND paid=0', [nowms(), $sid]);
+      $sh = &$G['shops'][$si];
+      if (($sh['paused'] ?? '') === 'billing') { unset($sh['paused']); $ai = row("SELECT status FROM accounts WHERE ref=? AND role='vendeur'", [$sid]); if ($ai && $ai['status'] === 'approved') $sh['active'] = true; }
+      logj('admin', 'commission_paid', $sid); return ['ok' => 1];
+    });
+    if (isset($res['err'])) send(404, ['error' => 'notfound']);
     send(200, ['ok' => 1]);
   }
   if ($m === 'POST' && $p === '/api/admin/subpay') {
