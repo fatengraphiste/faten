@@ -187,3 +187,14 @@ Le fichier **`racha-data/racha.db`** contient tout (comptes, produits, commandes
 - **En-tête** : même en-tête (logo, menu, bouton Devenir livreur, langue, compte, panier, menu mobile) sur l'accueil, la boutique et les deux pages partenaires. Les pages sont en pleine largeur avec 5 % de marge à gauche et à droite.
 - **Localisation** : sur Parfums et Marques, une fenêtre au fond flouté propose « Utiliser ma position » (le navigateur demande l'autorisation ; la position est convertie en gouvernorat dans le navigateur et n'est jamais envoyée ni enregistrée) ou le choix manuel du gouvernorat. L'en-tête `Permissions-Policy` autorise maintenant la géolocalisation du site (`geolocation=(self)`).
 - Après la mise en ligne, videz le cache du navigateur ou rouvrez l'app une fois : l'ancienne version peut rester en mémoire (le service worker passe en v24).
+
+## 8 terdecies. Registre des commandes, retours et cache Cloudflare
+
+- **Tables créées automatiquement au premier appel de l'API** (aucune action sur phpMyAdmin) : `orders` (commande parente), `sub_orders` (un colis par boutique), `order_items` (avec `unit_price_snapshot`, le prix figé), `commissions` et `stock_movements`. Elles sont écrites dans la **même transaction** que la décrémentation du stock : si une ligne échoue, rien n'est enregistré.
+- Les commandes passées **avant** cette mise à jour restent dans l'ancien stockage et n'apparaissent pas dans ces tables (pas de reprise automatique).
+- **Statuts d'un colis** : new → accepted → preparing → ready → delivered ; failed ; cancelled ; refused ; **returned** (nouveau). Une transition invalide est refusée (par exemple new → delivered, ou rouvrir un colis annulé). Le livreur ne peut que livrer ou déclarer un échec.
+- **Commission Rasha (1,750 DT)** : enregistrée uniquement quand le colis passe à `delivered`. Si un colis livré est ensuite `returned`, la commission est marquée annulée.
+- **Stock** : réintégré automatiquement à l'annulation ou au refus. Après un échec de livraison, il ne l'est qu'au passage à `returned` (bouton « Colis retourné : remettre en stock », ou « sans remise en stock » si le flacon est abîmé). Chaque mouvement est tracé dans `stock_movements`, sans double réintégration.
+- **SEO** : chaque page produit et marque existe en français et en arabe (`?lang=ar`, balises `hreflang`, `og:locale`, `dir="rtl"`), et `/sitemap.xml` déclare les deux versions.
+- **Cloudflare** (règles dans `.htaccess`) : pas de cache sur `/api/`, `/connexion-admin/`, `/admin/`, `/checkout` et `/vendor/` (`Cache-Control: private, no-store` et `CDN-Cache-Control: no-store`) ; `/app/` n'est jamais mis en cache par Cloudflare ; images et polices en cache 30 jours. Dans Cloudflare, ne créez aucune règle « Cache Everything » sur ces chemins.
+- Test automatique : `sh tests/orders-flow.sh` (22 vérifications).

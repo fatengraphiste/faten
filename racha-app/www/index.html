@@ -393,7 +393,7 @@ floral:['Floral','زهري'],boise:['Boisé','خشبي'],frais:['Frais','منع�
 noresult:['Aucun parfum ne correspond. Retirez un filtre.','ما لقينا شي. نحّي فيلتر.'],back:['Retour','ارجع'],soldby:['Vendu par','يبيع فيه'],top:['Tête','الأولى'],heart:['Cœur','القلب'],base:['Fond','القاعدة'],stock:['En stock','موجود'],soldout:['Épuisé','وفى'],add:['Ajouter au panier','زيد للقفّة'],added:['Ajouté au panier','تزاد للقفّة'],nomore:['Stock maximum atteint','ما عادش فمّا أكثر'],similar:['Vous aimerez aussi','ينجّمو يعجبوك'],favadd:['Ajouter aux favoris','زيد للمفضّلة'],favempty:['Aucun favori. Touchez un cœur sur un parfum.','ما عندك حتّى مفضّل. انزل على القلب.'],
 cartempty:['Votre panier est vide.','القفّة فارغة.'],parcel:['Colis','كولي'],parcels:['Chaque marque envoie son propre colis, avec son livreur et son suivi.','كلّ ماركة تبعث الكولي متاعو، بالليفرور والتتبّع متاعو.'],qty:['Quantité','الكمّية'],remove:['Retirer','نحّي'],gov:['Gouvernorat de livraison','ولاية التوصيل'],name:['Nom complet','الإسم واللقب'],phone:['Téléphone (8 chiffres)','التليفون (8 أرقام)'],address:['Adresse','العنوان'],choosedriver:['Livreur','الليفرور'],nodriver:['Aucun livreur partenaire de cette marque ne dessert ce gouvernorat. Changez de gouvernorat ou retirez le colis.','حتّى ليفرور متاع الماركة ما يوصّل للولاية هاذي. بدّل الولاية ولا نحّي الكولي.'],quota:['Cette marque a atteint son quota de commandes du mois.','الماركة وصلت للحدّ متاع الطلبيات هذا الشهر.'],subtotal:['Parfums','البارفانات'],shipping:['Livraison','التوصيل'],total:['Total à payer à la livraison','المجموع تخلّصو وقت التوصيل'],cod:['Paiement à la livraison. Le paiement en ligne demande un prestataire, pas encore intégré.','الخلاص وقت التوصيل. الخلاص أونلاين مازال ما تركّبش.'],order:['Commander','أطلب'],fill:['Complétez le nom, le téléphone (8 chiffres) et l’adresse.','عمّر الإسم، التليفون (8 أرقام) والعنوان.'],stockchanged:['Le stock a changé. Vérifiez les quantités.','الستوك تبدّل. ثبّت في الكمّيات.'],ordered:['Commande enregistrée','الطلبية تسجّلت'],
 noorders:['Aucune commande pour le moment.','ما فمّا حتّى طلبية.'],cancel:['Annuler ce colis','ألغي الكولي'],
-st_new:['Envoyée à la marque','تبعثت للماركة'],st_preparing:['En préparation','قاعدة تتحضّر'],st_accepted:['Acceptée, en préparation','تقبلت، قاعدة تتحضّر'],st_refused:['Refusée par la marque','الماركة رفضتها'],st_ready:['Prête, en attente du livreur','حاضرة، تستنّى في الليفرور'],st_cancelled:['Annulée','تلغات'],st_delivered:['Livrée','وصلت'],st_failed:['Livraison échouée','التوصيل ما نجحش'],
+st_new:['Envoyée à la marque','تبعثت للماركة'],st_preparing:['En préparation','قاعدة تتحضّر'],st_accepted:['Acceptée, en préparation','تقبلت، قاعدة تتحضّر'],st_refused:['Refusée par la marque','الماركة رفضتها'],st_ready:['Prête, en attente du livreur','حاضرة، تستنّى في الليفرور'],st_cancelled:['Annulée','تلغات'],st_delivered:['Livrée','وصلت'],st_failed:['Livraison échouée','التوصيل ما نجحش'],st_returned:['Colis retourné','الكولي رجع'],retour_stock:['Colis retourné : remettre en stock','الكولي رجع : رجّعو للستوك'],retour_nostock:['Retourné, sans remise en stock','رجع بلا ما يرجع للستوك'],
 m_new:['Nouvelle mission','مهمّة جديدة'],m_accepted:['Acceptée','مقبولة'],m_pickup:['En collecte','ماشي يهزّ'],m_collected:['Colis récupéré','هزّ الكولي'],m_delivering:['En livraison','في الثنيّة'],m_delivered:['Livrée','وصلت'],m_failed:['Échec','ما نجحتش'],m_refused:['Refusée par le livreur','الليفرور رفض'],m_cancelled:['Annulée','تلغات'],
 accept:['Accepter','اقبل'],prepare:['Commencer la préparation','ابدا التحضير'],soon:['À venir','قريب'],soonx:['Commande en préparation : préparez-vous à passer chez la marque.','كوموند تتحضّر: حضّر روحك باش تعدّي على الماركة.'],refuse:['Refuser','ارفض'],ready:['Prêt à collecter','حاضر للتوصيل'],reassign:['Confier à ce livreur','أعطيها لليفرور هذا'],customer:['Client','الحريف'],
 s_pickup:['Partir en collecte','امشي هزّ الكولي'],s_collected:['Colis récupéré','هزّيت الكولي'],s_delivering:['Partir en livraison','امشي وصّل'],s_delivered:['Livré et encaissé','وصّلت وخلّصت'],s_failed:['Signaler un échec','ما نجحتش'],
@@ -525,14 +525,15 @@ function transition(s,n){
  const tsn=k=>{s.ts=s.ts||{};s.ts[k]=Date.now()};
  if(n==='accept'){s.status='accepted';tsn('accepted');note('client','n_accepted',s.id);note(drvTo,'n_heads',s.id)}
  if(n==='prepare'){s.status='preparing';tsn('preparing');note('client','n_preparing',s.id)}
- if(n==='refuse'){s.status='refused';s.mission=null;restock(s);note('client','n_refused',s.id)}
+ if(n==='refuse'){s.status='refused';s.mission=null;note('client','n_refused',s.id)}
  if(n==='ready'){s.status='ready';s.mission='new';tsn('ready');note(drvTo,'n_mission',s.id);note('client','n_ready',s.id)}
  if(n==='m_accept'){s.mission='accepted';note(shopTo,'n_maccepted',s.id)}
  if(n==='m_refuse'){s.mission='refused';note(shopTo,'n_mrefused',s.id)}
  if(['pickup','collected','delivering'].includes(n)){s.mission=n;tsn(n);if(n==='collected')note(shopTo,'n_collected',s.id);if(n==='delivering')note('client','n_delivering',s.id)}
  if(n==='delivered'){s.mission=s.status='delivered';tsn('delivered');s.settle='pending';note('client','n_delivered',s.id);note(shopTo,'n_delivered',s.id)}
  if(n==='selfdone'){s.mission=s.status='delivered';s.settle='confirmed';s.confirmedAt=Date.now();note('client','n_delivered',s.id)}
- if(n==='failed'){s.mission=s.status='failed';restock(s);note('client','n_failed',s.id);note(shopTo,'n_failed',s.id)}
+ if(n==='failed'){s.mission=s.status='failed';note('client','n_failed',s.id);note(shopTo,'n_failed',s.id)}
+ if(n==='returned'||n==='returned_ns'){s.status='returned';s.restock=n==='returned';tsn('returned')}
  if(n==='declare'){s.settle='declared';s.declaredAt=Date.now();note(shopTo,'n_declared',s.id)}
  if(n==='confirm'){s.settle='confirmed';s.confirmedAt=Date.now();note(drvTo,'n_confirmed',s.id)}
  if(n==='dispute'){s.settle='disputed';note(drvTo,'n_disputed',s.id)}
@@ -557,7 +558,7 @@ const MXN=['','menthe','lilas','creme','corail','citron'];const mx=(i,e,w=64)=>`
 const GB=(m,e,txt,w=64,side='r')=>`<div class="gb sm ${side}">${mx(m,e,w)}<p class="bub" style="--bc:${MTONE[MXN[m]]}">${txt}</p></div>`;
 const empty=(k,btn='',m=5)=>`<div class="empty">${GB(m,'ouverts',t('goon'),70)}<p>${t(k)}</p>${btn}</div>`;
 const tag=(txt,c)=>`<span class="tag ${c}">${txt}</span>`;
-const tone=s=>['delivered','confirmed','accepted'].includes(s)?'ok':['refused','cancelled','failed','disputed','suspended','ended'].includes(s)?'ko':'wait';
+const tone=s=>['delivered','confirmed','accepted'].includes(s)?'ok':['refused','cancelled','failed','returned','disputed','suspended','ended'].includes(s)?'ko':'wait';
 const opt=(v,l,cur)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${l}</option>`;
 const homeTab=()=>D.role==='client'?'home':'pub';
 const ro=f=>{RO=true;try{return f()}finally{RO=false}};
@@ -652,6 +653,7 @@ V.vendeur.orders=()=>{const a=D.subs.filter(s=>s.shop===U.shop).reverse();
   if(s.status==='accepted')b=act(s,'prepare','prepare')+act(s,'ready','ready',1);
   if(s.status==='preparing')b=act(s,'ready','ready');
   if(s.status==='ready'&&drv(s.driver)&&drv(s.driver).own)b=act(s,'selfdone','selfdone');
+  if(['failed','delivered'].includes(s.status))b=act(s,'returned','retour_stock')+act(s,'returned_ns','retour_nostock',1);
   if(s.status==='ready'&&s.mission==='refused'){const ops=options(s.shop,s.buyer.gov).filter(d=>d.id!==s.driver);b=ops.length?ops.map(d=>`<button class="btn small" data-a="reassign" data-id="${s.id}" data-n="${d.id}">${t('reassign')} : ${esc(d.name)}</button>`).join('')+`<p class="muted">${t('shipping')} : ${money(s.fee)}</p>`:`<p class="err">${t('nodriver')}</p>`+act(s,'refuse','refuse',1)}
   return`<div class="card"><div class="row between"><h3><bdi>${s.id}</bdi></h3>${tag(t('st_'+s.status),tone(s.status))}</div><p class="muted">${t('customer')} : <bdi class="free">${esc(s.buyer.name)}</bdi>, <bdi>${esc(s.buyer.phone)}</bdi> <a href="https://wa.me/216${esc(s.buyer.phone)}?text=${encodeURIComponent(t('wa_hi')+' '+s.order)}" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a><br><bdi class="free">${esc(s.buyer.address)}</bdi>${L()?'، ':', '}${gov(s.buyer.gov)}</p>${s.items.map(x=>`<div class="line"><bdi class="free">${x.qty} × ${esc(x.name)}</bdi>${money(x.price*x.qty)}</div>`).join('')}<p class="muted">${t('choosedriver')} : ${esc(drv(s.driver).name)}${s.mission?`, ${t('m_'+s.mission)}`:''}</p>${s.paid?`<p>${tag(t('paidon'),'ok')}</p>`:''}<div class="row">${b}</div></div>`}).join('')}</div>`:empty('noorders','',2)}`};
 V.vendeur.products=()=>{if(U.pf)return pform();const a=D.products.filter(p=>p.shop===U.shop),sh=shop(U.shop);

@@ -38,9 +38,26 @@ Header always set X-Frame-Options "DENY"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
 Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; frame-ancestors 'none'"
+# Images, polices, médias : cache long (Cloudflare + navigateur)
+<FilesMatch "\.(png|jpe?g|webp|svg|ico|woff2?|mp4|webm)$">
+  Header set Cache-Control "public, max-age=2592000"
+</FilesMatch>
+<FilesMatch "\.(css|js)$">
+  Header set Cache-Control "public, max-age=3600"
+</FilesMatch>
 <FilesMatch "\.(html)$|^sw\.js$">
   Header set Cache-Control "no-cache"
 </FilesMatch>
+# Cloudflare : contournement total du cache sur les zones dynamiques, privées ou d'administration
+<If "%{REQUEST_URI} =~ m#^/(api|connexion-admin|admin|checkout|vendor)(/|$)#">
+  Header always set Cache-Control "private, no-store, max-age=0"
+  Header always set CDN-Cache-Control "no-store"
+  Header always set Cloudflare-CDN-Cache-Control "no-store"
+</If>
+<If "%{REQUEST_URI} =~ m#^/app(/|$)#">
+  Header always set CDN-Cache-Control "no-store"
+  Header always set Cloudflare-CDN-Cache-Control "no-store"
+</If>
 </IfModule>
 
 <IfModule mod_mime.c>

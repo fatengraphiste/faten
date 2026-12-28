@@ -103,6 +103,15 @@ PRAGMA user_version=1;");
   $db->exec("CREATE TABLE IF NOT EXISTS wa_queue(id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT NOT NULL, tpl TEXT NOT NULL, params TEXT NOT NULL, ref TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', tries INTEGER NOT NULL DEFAULT 0, err TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL)");
   $db->exec("CREATE TABLE IF NOT EXISTS pages(slug TEXT PRIMARY KEY, title TEXT NOT NULL, blocks TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)");
   }
+  /* registre relationnel : orders (parent) > sub_orders (1 par boutique) > order_items (prix figé), commissions, mouvements de stock */
+  { $S = $MYSQL ? 'VARCHAR(60)' : 'TEXT'; $I = $MYSQL ? 'BIGINT' : 'INTEGER'; $AI = $MYSQL ? 'BIGINT AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT'; $T = $MYSQL ? 'VARCHAR(255)' : 'TEXT'; $ENG = $MYSQL ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '';
+    $db->exec("CREATE TABLE IF NOT EXISTS orders(id $S PRIMARY KEY, buyer_name $T NOT NULL, buyer_phone $S NOT NULL, gov $I NOT NULL, address $T NOT NULL, cid $I NULL, total $I NOT NULL, disc $I NOT NULL DEFAULT 0, pay $S NOT NULL, created $I NOT NULL)$ENG");
+    $db->exec("CREATE TABLE IF NOT EXISTS sub_orders(id $S PRIMARY KEY, order_id $S NOT NULL, shop_id $S NOT NULL, driver_id $S NULL, status $S NOT NULL, fee $I NOT NULL, subtotal $I NOT NULL, created $I NOT NULL, updated $I NOT NULL, delivered_at $I NULL" . ($MYSQL ? ', INDEX so_order (order_id), INDEX so_shop (shop_id)' : '') . ")$ENG");
+    $db->exec("CREATE TABLE IF NOT EXISTS order_items(id $AI, sub_id $S NOT NULL, product_id $S NOT NULL, name $T NOT NULL, qty $I NOT NULL, unit_price_snapshot $I NOT NULL, line_total $I NOT NULL" . ($MYSQL ? ', INDEX oi_sub (sub_id)' : '') . ")$ENG");
+    $db->exec("CREATE TABLE IF NOT EXISTS commissions(sub_id $S PRIMARY KEY, shop_id $S NOT NULL, amount $I NOT NULL, at $I NOT NULL, reversed $I NOT NULL DEFAULT 0)$ENG");
+    $db->exec("CREATE TABLE IF NOT EXISTS stock_movements(id $AI, product_id $S NOT NULL, sub_id $S NOT NULL, delta $I NOT NULL, reason $S NOT NULL, at $I NOT NULL)$ENG");
+    if (!$MYSQL) { $db->exec('CREATE INDEX IF NOT EXISTS so_order ON sub_orders(order_id)'); $db->exec('CREATE INDEX IF NOT EXISTS so_shop ON sub_orders(shop_id)'); $db->exec('CREATE INDEX IF NOT EXISTS oi_sub ON order_items(sub_id)'); }
+  }
 } catch (Throwable $e) {
   errLog('db: ' . $e->getMessage());
   send(500, ['error' => 'db']);
@@ -130,6 +139,50 @@ function withG($fn) {
 }
 function logj($who, $action, $detail = '') { q('INSERT INTO journal(at,who,action,detail) VALUES(?,?,?,?)', [nowms(), $who, $action, mb_substr((string)$detail, 0, 300)]); }
 function nid($p) { global $G; $G['seq']++; return $p . $G['seq']; }
+
+/* ---------- registre des commandes (écrit dans la MÊME transaction que le stock : voir withG) ---------- */
+const RASHA_COMMISSION = 1750; /* millimes par colis livré */
+$SUB_T = ['new' => ['accepted', 'refused', 'cancelled'], 'accepted' => ['preparing', 'ready', 'delivered', 'failed', 'cancelled'], 'preparing' => ['ready', 'delivered', 'failed', 'cancelled'],
+  'ready' => ['delivered', 'failed', 'cancelled'], 'delivered' => ['returned'], 'failed' => ['returned'], 'cancelled' => [], 'refused' => [], 'returned' => []];
+function ledgerOrder($x, $pay) {
+  $tot = 0; foreach ($x['made'] as $mm) { $tot += $mm['fee']; foreach ($mm['items'] as $it) $tot += $it['price'] * $it['qty']; }
+  $b = $x['made'][0]['buyer']; $now = nowms();
+  q('INSERT INTO orders(id,buyer_name,buyer_phone,gov,address,cid,total,disc,pay,created) VALUES(?,?,?,?,?,?,?,?,?,?)', [$x['oid'], $b['name'], $b['phone'], (int)$b['gov'], $b['address'], $b['cid'] ?: null, $tot, (int)($x['disc'] ?? 0), $pay, $now]);
+  foreach ($x['made'] as $mm) {
+    $sub = 0; foreach ($mm['items'] as $it) $sub += $it['price'] * $it['qty'];
+    q('INSERT INTO sub_orders(id,order_id,shop_id,driver_id,status,fee,subtotal,created,updated) VALUES(?,?,?,?,?,?,?,?,?)', [$mm['id'], $x['oid'], $mm['shop'], $mm['driver'] ?? null, 'new', (int)$mm['fee'], $sub, $now, $now]);
+    foreach ($mm['items'] as $it) {
+      q('INSERT INTO order_items(sub_id,product_id,name,qty,unit_price_snapshot,line_total) VALUES(?,?,?,?,?,?)', [$mm['id'], $it['pid'], $it['name'], (int)$it['qty'], (int)$it['price'], (int)$it['price'] * (int)$it['qty']]);
+      if ($it['pid'] !== '_promo') q('INSERT INTO stock_movements(product_id,sub_id,delta,reason,at) VALUES(?,?,?,?,?)', [$it['pid'], $mm['id'], -(int)$it['qty'], 'order', $now]);
+    }
+  }
+}
+function restockSub(&$c, $why) {
+  global $G; if (!empty($c['restocked'])) return;
+  foreach ($c['items'] as $it) {
+    if (($it['pid'] ?? '') === '_promo') continue;
+    $pi = idx($G['products'], 'id', $it['pid']);
+    if ($pi >= 0) { $G['products'][$pi]['stock'] += (int)$it['qty']; q('INSERT INTO stock_movements(product_id,sub_id,delta,reason,at) VALUES(?,?,?,?,?)', [$it['pid'], $c['id'], (int)$it['qty'], $why, nowms()]); }
+  }
+  $c['restocked'] = nowms();
+}
+/* machine d'états d'un colis. Retourne null si OK, sinon 'closed'. La commission n'existe QU'AU passage à « delivered ». */
+function subTransition(&$c, $new, $restock = true) {
+  global $SUB_T;
+  $was = $c['status'] ?? 'new'; if ($was === $new) return null;
+  if (!in_array($new, $SUB_T[$was] ?? [], true)) return 'closed';
+  if (inList(['cancelled', 'refused'], $new)) restockSub($c, 'cancel');
+  if ($new === 'returned' && $restock) restockSub($c, 'return');
+  $c['status'] = $new; $c['ts'] = is_array($c['ts'] ?? null) ? $c['ts'] : []; $c['ts'][$new] = nowms();
+  $now = nowms(); $dl = null;
+  if ($new === 'delivered') {
+    $c['mission'] = 'delivered'; $c['deliveredAt'] = $now; $dl = $now;
+    if (!row('SELECT 1 FROM commissions WHERE sub_id=?', [$c['id']])) q('INSERT INTO commissions(sub_id,shop_id,amount,at,reversed) VALUES(?,?,?,?,0)', [$c['id'], $c['shop'], RASHA_COMMISSION, $now]);
+  }
+  if ($new === 'returned' && $was === 'delivered') q('UPDATE commissions SET reversed=1 WHERE sub_id=?', [$c['id']]);
+  q('UPDATE sub_orders SET status=?, updated=?, delivered_at=COALESCE(?, delivered_at) WHERE id=?', [$new, $now, $dl, $c['id']]);
+  return null;
+}
 
 /* ---------- utilitaires ---------- */
 function str($v, $n = 120) { if ($v === null) return ''; if (is_bool($v)) $v = $v ? 'true' : 'false'; elseif (is_array($v)) $v = ''; else $v = (string)$v; return mb_substr($v, 0, $n); }
@@ -329,7 +382,8 @@ function mergeFrom($a, $D) {
     if (!(($o['shop'] && ($cur['shop'] ?? null) === $o['shop']) || inList($od, $cur['driver'] ?? null))) { unset($cur); continue; }
     $pst = $cur['status'] ?? ''; $pms = $cur['mission'] ?? null;
     foreach ($s as $k => $v) if (inList($ALLOWED, (string)$k)) $cur[$k] = $v;
-    if (is_string(g($s, 'status')) && inList(['new', 'accepted', 'preparing', 'refused', 'ready', 'delivered', 'failed', 'cancelled'], $s['status'])) $cur['status'] = $s['status'];
+    /* statut : transition valide uniquement ; le livreur ne peut que livrer / déclarer un échec ; la boutique propriétaire peut le reste */
+    if (is_string(g($s, 'status')) && $s['status'] !== $pst) { $isShop = $o['shop'] && ($cur['shop'] ?? null) === $o['shop']; if ($isShop || inList(['delivered', 'failed'], $s['status'])) subTransition($cur, $s['status'], g($s, 'restock') !== false); }
     $nst = $cur['status'] ?? ''; $nms = $cur['mission'] ?? null;
     if ($nst !== $pst) { if ($nst === 'accepted') waEvent($cur, 'order_confirmed'); elseif ($nst === 'delivered') waEvent($cur, 'order_delivered'); elseif (inList(['refused', 'cancelled', 'failed'], $nst)) waEvent($cur, 'order_cancelled'); }
     if ($nms !== $pms && inList(['collected', 'delivering'], (string)$nms) && !inList(['delivered', 'refused', 'cancelled', 'failed'], $nst)) waEvent($cur, 'order_shipping');
@@ -543,6 +597,7 @@ function payFinalize($ref) {
   $res = withG(function () use ($pl, $r) {
     global $G; $x = createOrder($pl['buyer'] ?? [], $pl['groups'] ?? [], $pl['cid'] ?? null, $pl['code'] ?? '');
     if (isset($x['err'])) return $x;
+    ledgerOrder($x, 'online');
     foreach ($x['made'] as $mm) { $i = idx($G['subs'], 'id', $mm['id']); if ($i >= 0) $G['subs'][$i]['paid'] = ['method' => 'online', 'provider' => $r['provider'], 'ref' => $r['ref'], 'at' => nowms()]; }
     return ['oid' => $x['oid'], 'made' => $x['made']];
   });
@@ -706,50 +761,52 @@ if ($m !== 'GET') {
 function seoH($v) { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function seoBase() { global $DATA; $c = is_file($DATA . '/site.php') ? include $DATA . '/site.php' : []; return siteUrl(is_array($c) ? $c : []); }
 function seoImg($p, $base) { foreach (($p['imgs'] ?? []) as $u) if (is_string($u) && strpos($u, 'data:') !== 0 && $u !== '') return strpos($u, 'http') === 0 ? $u : $base . '/' . ltrim($u, '/'); return $base . '/icon-512.png'; }
+function sl($fr, $ar) { return (($_GET['lang'] ?? '') === 'ar') ? $ar : $fr; }
 function seoPage($code, $title, $desc, $canon, $img, $ld, $body) {
+  $ar = sl(0, 1) === 1; $frU = rtrim(preg_replace('/([?&])lang=ar(&|$)/', '$1', $canon), '?&'); $arU = $frU . (strpos($frU, '?') === false ? '?' : '&') . 'lang=ar'; $canon = $ar ? $arU : $frU;
   $site = loadSite(); $name = $site['name'] ?: 'Rasha'; $base = seoBase();
-  http_response_code($code); header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: public, max-age=300'); secHeaders();
+  http_response_code($code); header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: ' . ($code === 200 ? 'public, max-age=300' : 'no-store')); secHeaders();
   $t = seoH($title); $d = seoH(mb_substr(trim(preg_replace('/\s+/', ' ', $desc)), 0, 200));
-  echo '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $t . '</title><meta name="description" content="' . $d . '">'
-    . '<link rel="canonical" href="' . seoH($canon) . '"><meta name="theme-color" content="#fff6ec"><link rel="icon" href="/icon-192.png">'
-    . '<meta property="og:type" content="' . ($ld && ($ld['@type'] ?? '') === 'Product' ? 'product' : 'website') . '"><meta property="og:site_name" content="' . seoH($name) . '"><meta property="og:locale" content="fr_TN"><meta property="og:title" content="' . $t . '"><meta property="og:description" content="' . $d . '"><meta property="og:url" content="' . seoH($canon) . '"><meta property="og:image" content="' . seoH($img) . '">'
+  echo '<!DOCTYPE html><html lang="' . ($ar ? 'ar" dir="rtl' : 'fr') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $t . '</title><meta name="description" content="' . $d . '">'
+    . '<link rel="canonical" href="' . seoH($canon) . '"><link rel="alternate" hreflang="fr-TN" href="' . seoH($frU) . '"><link rel="alternate" hreflang="ar-TN" href="' . seoH($arU) . '"><link rel="alternate" hreflang="x-default" href="' . seoH($frU) . '"><meta name="theme-color" content="#fff6ec"><link rel="icon" href="/icon-192.png">'
+    . '<meta property="og:type" content="' . ($ld && ($ld['@type'] ?? '') === 'Product' ? 'product' : 'website') . '"><meta property="og:site_name" content="' . seoH($name) . '"><meta property="og:locale" content="' . ($ar ? 'ar_TN' : 'fr_TN') . '"><meta property="og:locale:alternate" content="' . ($ar ? 'fr_TN' : 'ar_TN') . '"><meta property="og:title" content="' . $t . '"><meta property="og:description" content="' . $d . '"><meta property="og:url" content="' . seoH($canon) . '"><meta property="og:image" content="' . seoH($img) . '">'
     . '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' . $t . '"><meta name="twitter:description" content="' . $d . '"><meta name="twitter:image" content="' . seoH($img) . '">'
     . ($ld ? '<script type="application/ld+json">' . str_replace('</', '<\/', J($ld)) . '</script>' : '')
     . '<style>body{margin:0;font:16px/1.55 "Source Sans 3",system-ui,sans-serif;background:#f5f4f0;color:#151515}a{color:inherit}header{display:flex;justify-content:space-between;align-items:center;padding:14px 5vw;background:#fff6ec}header a.lg{font-weight:900;font-size:1.3rem;text-decoration:none}main{max-width:1000px;margin:0 auto;padding:22px 5vw 60px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}@media(max-width:720px){.grid{grid-template-columns:1fr}}img.pi{width:100%;border-radius:22px;background:#fff;aspect-ratio:1;object-fit:cover}h1{margin:.2em 0}.pr{font-size:1.6rem;font-weight:900}.btn{display:inline-block;background:#d9e021;border-radius:999px;padding:14px 26px;font-weight:900;text-decoration:none;margin:8px 8px 8px 0}.btn.g{background:#fff;border:2px solid #151515}.sm{color:#5a5a5a;font-size:.9rem}.st{color:#E0A100}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}.c{background:#fff;border-radius:18px;padding:12px;text-decoration:none}.c img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}footer{padding:24px 5vw;background:#151515;color:#ddd;text-align:center}</style></head><body>'
-    . '<header><a class="lg" href="/">' . seoH($name) . ' رشّة</a><nav><a href="/boutique/#/parfums">Parfums</a> · <a href="/boutique/#/marques">Les marques</a></nav></header><main>' . $body . '</main><footer>© ' . seoH($name) . ' · Parfums de marques tunisiennes, livrés partout en Tunisie</footer></body></html>';
+    . '<header><a class="lg" href="/">' . seoH($name) . ' رشّة</a><nav><a href="/boutique/#/parfums">' . sl('Parfums', 'العطور') . '</a> · <a href="/boutique/#/marques">' . sl('Les marques', 'الماركات') . '</a></nav></header><main>' . $body . '</main><footer>© ' . seoH($name) . ' · ' . sl('Parfums de marques tunisiennes, livrés partout en Tunisie', 'عطور من ماركات تونسية، توصيل لكامل تونس') . '</footer></body></html>';
   exit;
 }
 if ($m === 'GET' && isset($_GET['_seo'])) {
   $kind = (string)$_GET['_seo']; $id = (string)($_GET['id'] ?? ''); $base = seoBase(); $G = loadG(); $cat = catalog(); $name = loadSite()['name'] ?: 'Rasha';
   if ($kind === 'produit') {
     $pr = null; foreach ($cat['products'] as $x) if ($x['id'] === $id) $pr = $x;
-    if (!$pr) seoPage(404, 'Parfum introuvable | ' . $name, 'Ce parfum n’est plus disponible.', $base . '/boutique/#/parfums', $base . '/icon-512.png', null, '<h1>Ce parfum n’est plus disponible</h1><p><a class="btn" href="/boutique/#/parfums">Voir tous les parfums</a></p>');
+    if (!$pr) seoPage(404, sl('Parfum introuvable', 'العطر غير موجود') . ' | ' . $name, sl('Ce parfum n’est plus disponible.', 'هذا العطر لم يعد متوفرا.'), $base . '/boutique/#/parfums', $base . '/icon-512.png', null, '<h1>' . sl('Ce parfum n’est plus disponible', 'هذا العطر لم يعد متوفرا') . '</h1><p><a class="btn" href="/boutique/#/parfums">' . sl('Voir tous les parfums', 'شاهد كل العطور') . '</a></p>');
     $sh = null; foreach ($cat['shops'] as $x) if ($x['id'] === $pr['shop']) $sh = $x;
     $img = seoImg($pr, $base); $url = $base . '/produit/' . rawurlencode($pr['id']); $brand = $sh ? $sh['name'] : $pr['brand'];
     $price = number_format($pr['price'] / 1000, 3, '.', ''); $in = $pr['stock'] > 0;
-    $desc = ($pr['desc'] ?: ($pr['name'] . ' de ' . $brand . ', parfum tunisien')) . ' — ' . $price . ' DT, paiement à la livraison.';
+    $desc = ($pr['desc'] ?: ($pr['name'] . sl(' de ', ' من ') . $brand . sl(', parfum tunisien', '، عطر تونسي'))) . ' — ' . $price . sl(' DT, paiement à la livraison.', ' د.ت، الدفع عند الاستلام.');
     $ld = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $pr['name'], 'image' => [$img], 'description' => $pr['desc'] ?: $pr['name'], 'brand' => ['@type' => 'Brand', 'name' => $brand], 'sku' => $pr['id'], 'url' => $url,
       'offers' => ['@type' => 'Offer', 'priceCurrency' => 'TND', 'price' => $price, 'availability' => $in ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', 'url' => $url]];
     if (!empty($pr['rn'])) $ld['aggregateRating'] = ['@type' => 'AggregateRating', 'ratingValue' => $pr['ra'], 'reviewCount' => $pr['rn']];
-    $notes = ''; foreach (['top' => 'Notes de tête', 'heart' => 'Notes de cœur', 'base' => 'Notes de fond'] as $k => $lb) if (!empty($pr[$k])) $notes .= '<li><b>' . $lb . ' :</b> ' . seoH($pr[$k]) . '</li>';
+    $notes = ''; foreach (['top' => sl('Notes de tête', 'نوتات القمة'), 'heart' => sl('Notes de cœur', 'نوتات القلب'), 'base' => sl('Notes de fond', 'نوتات القاعدة')] as $k => $lb) if (!empty($pr[$k])) $notes .= '<li><b>' . $lb . ' :</b> ' . seoH($pr[$k]) . '</li>';
     $rv = rows("SELECT rating,txt,who FROM avis WHERE pid=? AND status='ok' ORDER BY created DESC LIMIT 5", [$pr['id']]);
     $body = '<div class="grid"><img class="pi" src="' . seoH($img) . '" alt="' . seoH($pr['name']) . '"><div><p class="sm">' . seoH($brand) . ' · ' . (int)($pr['ml'] ?: 50) . ' ml</p><h1>' . seoH($pr['name']) . '</h1>'
-      . (!empty($pr['rn']) ? '<p><span class="st">' . str_repeat('★', (int)round($pr['ra'])) . '</span> ' . seoH($pr['ra']) . '/5 (' . (int)$pr['rn'] . ' avis)</p>' : '')
-      . '<p class="pr">' . number_format($pr['price'] / 1000, 3, ',', ' ') . ' DT</p><p>' . seoH($pr['desc']) . '</p>' . ($notes ? '<ul>' . $notes . '</ul>' : '')
-      . '<p class="sm">' . ($in ? 'En stock' : 'Épuisé') . ' · Paiement à la livraison · Livraison partout en Tunisie</p>'
-      . '<a class="btn" href="/boutique/#/produit/' . seoH(rawurlencode($pr['id'])) . '">Commander ce parfum</a><a class="btn g" href="https://wa.me/?text=' . seoH(rawurlencode($pr['name'] . ' – ' . $url)) . '" rel="noopener">Partager sur WhatsApp</a>'
-      . ($sh ? '<p><a href="/marque/' . seoH(rawurlencode($sh['id'])) . '">Tous les parfums de ' . seoH($brand) . '</a></p>' : '') . '</div></div>'
-      . ($rv ? '<h2>Avis des clients</h2>' . implode('', array_map(function ($r) { return '<p><span class="st">' . str_repeat('★', (int)$r['rating']) . '</span> <b>' . seoH($r['who']) . '</b><br>' . seoH($r['txt']) . '</p>'; }, $rv)) : '');
+      . (!empty($pr['rn']) ? '<p><span class="st">' . str_repeat('★', (int)round($pr['ra'])) . '</span> ' . seoH($pr['ra']) . '/5 (' . (int)$pr['rn'] . sl(' avis)', ' رأي)') . '</p>' : '')
+      . '<p class="pr">' . number_format($pr['price'] / 1000, 3, ',', ' ') . sl(' DT', ' د.ت') . '</p><p>' . seoH($pr['desc']) . '</p>' . ($notes ? '<ul>' . $notes . '</ul>' : '')
+      . '<p class="sm">' . ($in ? sl('En stock', 'متوفر') : sl('Épuisé', 'نفد')) . sl(' · Paiement à la livraison · Livraison partout en Tunisie', ' · الدفع عند الاستلام · التوصيل لكامل تونس') . '</p>'
+      . '<a class="btn" href="/boutique/#/produit/' . seoH(rawurlencode($pr['id'])) . '">' . sl('Commander ce parfum', 'اطلب هذا العطر') . '</a><a class="btn g" href="https://wa.me/?text=' . seoH(rawurlencode($pr['name'] . ' – ' . $url)) . '" rel="noopener">' . sl('Partager sur WhatsApp', 'شارك عبر واتساب') . '</a>'
+      . ($sh ? '<p><a href="/marque/' . seoH(rawurlencode($sh['id'])) . '">' . sl('Tous les parfums de ', 'كل عطور ') . seoH($brand) . '</a></p>' : '') . '</div></div>'
+      . ($rv ? '<h2>' . sl('Avis des clients', 'آراء الحرفاء') . '</h2>' . implode('', array_map(function ($r) { return '<p><span class="st">' . str_repeat('★', (int)$r['rating']) . '</span> <b>' . seoH($r['who']) . '</b><br>' . seoH($r['txt']) . '</p>'; }, $rv)) : '');
     seoPage(200, $pr['name'] . ' – ' . $brand . ' | ' . $name, $desc, $url, $img, $ld, $body);
   }
   if ($kind === 'marque') {
     $sh = null; foreach ($cat['shops'] as $x) if ($x['id'] === $id) $sh = $x;
-    if (!$sh) seoPage(404, 'Marque introuvable | ' . $name, 'Cette marque n’est plus disponible.', $base . '/boutique/#/marques', $base . '/icon-512.png', null, '<h1>Marque introuvable</h1><p><a class="btn" href="/boutique/#/marques">Voir les marques</a></p>');
+    if (!$sh) seoPage(404, sl('Marque introuvable', 'الماركة غير موجودة') . ' | ' . $name, sl('Cette marque n’est plus disponible.', 'هذه الماركة لم تعد متوفرة.'), $base . '/boutique/#/marques', $base . '/icon-512.png', null, '<h1>' . sl('Marque introuvable', 'الماركة غير موجودة') . '</h1><p><a class="btn" href="/boutique/#/marques">' . sl('Voir les marques', 'شاهد الماركات') . '</a></p>');
     $ps = array_values(array_filter($cat['products'], function ($x) use ($id) { return $x['shop'] === $id; }));
     $url = $base . '/marque/' . rawurlencode($id); $img = (!empty($sh['logo']) && strpos($sh['logo'], 'data:') !== 0) ? (strpos($sh['logo'], 'http') === 0 ? $sh['logo'] : $base . '/' . ltrim($sh['logo'], '/')) : ($ps ? seoImg($ps[0], $base) : $base . '/icon-512.png');
     $cards = implode('', array_map(function ($x) use ($base) { return '<a class="c" href="/produit/' . seoH(rawurlencode($x['id'])) . '"><img src="' . seoH(seoImg($x, $base)) . '" alt="' . seoH($x['name']) . '" loading="lazy"><b>' . seoH($x['name']) . '</b><br><span class="sm">' . number_format($x['price'] / 1000, 3, ',', ' ') . ' DT</span></a>'; }, $ps));
     $ld = ['@context' => 'https://schema.org', '@type' => 'Brand', 'name' => $sh['name'], 'url' => $url, 'logo' => $img];
-    seoPage(200, $sh['name'] . ' : parfums tunisiens | ' . $name, ($sh['about'] ?: 'Découvrez les parfums de ' . $sh['name']) . ' — livraison partout en Tunisie, paiement à la livraison.', $url, $img, $ld, '<h1>' . seoH($sh['name']) . '</h1><p>' . seoH($sh['about']) . '</p><div class="cards">' . $cards . '</div>');
+    seoPage(200, $sh['name'] . sl(' : parfums tunisiens', ' : عطور تونسية') . ' | ' . $name, ($sh['about'] ?: sl('Découvrez les parfums de ', 'اكتشف عطور ') . $sh['name']) . sl(' — livraison partout en Tunisie, paiement à la livraison.', ' — التوصيل لكامل تونس والدفع عند الاستلام.'), $url, $img, $ld, '<h1>' . seoH($sh['name']) . '</h1><p>' . seoH($sh['about']) . '</p><div class="cards">' . $cards . '</div>');
   }
   if ($kind === 'sitemap') {
     header('Content-Type: application/xml; charset=utf-8'); header('Cache-Control: public, max-age=3600');
@@ -757,8 +814,8 @@ if ($m === 'GET' && isset($_GET['_seo'])) {
     foreach ($cat['shops'] as $x) $u[] = [$base . '/marque/' . rawurlencode($x['id']), 0.7];
     foreach ($cat['products'] as $x) $u[] = [$base . '/produit/' . rawurlencode($x['id']), 0.8];
     foreach (rows('SELECT slug FROM pages WHERE published=1') as $x) $u[] = [$base . '/p/?s=' . rawurlencode($x['slug']), 0.5];
-    echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-    foreach ($u as [$l, $pri]) echo '<url><loc>' . seoH($l) . '</loc><priority>' . $pri . '</priority></url>';
+    echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
+    foreach ($u as [$l, $pri]) { $alt = (strpos($l, '/produit/') !== false || strpos($l, '/marque/') !== false) ? '<xhtml:link rel="alternate" hreflang="fr-TN" href="' . seoH($l) . '"/><xhtml:link rel="alternate" hreflang="ar-TN" href="' . seoH($l . '?lang=ar') . '"/>' : ''; echo '<url><loc>' . seoH($l) . '</loc>' . $alt . '<priority>' . $pri . '</priority></url>'; }
     echo '</urlset>'; exit;
   }
   http_response_code(404); exit;
@@ -838,7 +895,7 @@ if ($m === 'POST' && $p === '/api/orders') {
     q('UPDATE paiements SET pid=? WHERE ref=?', [$ini['pid'], $ref]);
     send(200, ['pay' => ['ref' => $ref, 'url' => $ini['url']]]);
   }
-  $r = withG(function () use ($b, $cli) { return createOrder(g($b, 'buyer', []), g($b, 'groups'), $cli ? (int)$cli['s']['uid'] : null, str(g($b, 'code'), 24)); });
+  $r = withG(function () use ($b, $cli) { $x = createOrder(g($b, 'buyer', []), g($b, 'groups'), $cli ? (int)$cli['s']['uid'] : null, str(g($b, 'code'), 24)); if (!isset($x['err'])) ledgerOrder($x, 'cod'); return $x; });
   if (isset($r['err'])) send(400, ['error' => $r['err']]);
   foreach ($r['made'] as $mm) waEvent($mm, 'order_new');
   send(200, ['oid' => $r['oid'], 'shops' => array_map(function ($s) { return ['id' => $s['id'], 'shop' => $s['shop'], 'status' => $s['status']]; }, $r['made'])]);
@@ -1192,18 +1249,14 @@ if (strpos($p, '/api/admin/') === 0) {
   }
   if ($m === 'PUT' && $p === '/api/admin/order') {
     $B = body(); $oid = (string)g($B, 'id'); $st = (string)g($B, 'status');
-    if (!inList(['new', 'accepted', 'preparing', 'ready', 'delivered', 'failed', 'cancelled'], $st)) send(400, ['error' => 'bad']);
+    if (!inList(['new', 'accepted', 'preparing', 'ready', 'delivered', 'failed', 'cancelled', 'returned'], $st)) send(400, ['error' => 'bad']);
     $res = withG(function () use ($oid, $st) {
       global $G;
       $i = idx($G['subs'], 'id', $oid); if ($i < 0) return ['err' => 'nf'];
       $c = &$G['subs'][$i]; $was = $c['status'] ?? 'new';
       if ($was === $st) return ['ok' => 1];
-      $dead = ['cancelled', 'refused', 'failed']; $wasDead = inList($dead, $was); $nowDead = inList($dead, $st);
-      if ($wasDead && !$nowDead) return ['err' => 'closed'];
-      if ($nowDead && !$wasDead && $was !== 'delivered') foreach ($c['items'] as $it) { $pi = idx($G['products'], 'id', $it['pid']); if ($pi >= 0) $G['products'][$pi]['stock'] += (int)$it['qty']; }
-      if ($was === 'delivered') return ['err' => 'closed'];
-      $c['status'] = $st; $c['ts'] = $c['ts'] ?? []; $c['ts'][$st] = nowms();
-      if ($st === 'delivered') { $c['mission'] = 'delivered'; $c['deliveredAt'] = nowms(); }
+      $nowDead = inList(['cancelled', 'refused', 'failed', 'returned'], $st);
+      $e = subTransition($c, $st, true); if ($e) return ['err' => $e];
       if ($nowDead) { $c['mission'] = null; $c['reason'] = 'admin'; }
       noteTo('shop:' . $c['shop'], 'n_admin', $c['id']); if (!empty($c['driver'])) noteTo('driver:' . $c['driver'], 'n_admin', $c['id']);
       if ($st === 'accepted') waEvent($c, 'order_confirmed'); elseif ($st === 'delivered') waEvent($c, 'order_delivered'); elseif ($nowDead) waEvent($c, 'order_cancelled');
