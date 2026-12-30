@@ -3,8 +3,9 @@ import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, staticFile, delay
 import { FontLoader } from "../fonts";
 import { Outro } from "../Outro";
 import { FONT } from "../lib";
+import { StickScene } from "./BetoStick";
 import { Beto, BetoState, useRig } from "./Beto";
-import { DUR_PART1, VIS_PART1, DUR_VID1, VIS_VID1, DUR_VID2, VIS_VID2, DUR_VID3, VIS_VID3 } from "./serie_data";
+import { DUR_PART1, VIS_PART1, DUR_VID1, VIS_VID1, DUR_VID2, VIS_VID2, DUR_VID3, VIS_VID3, DUR_VID4, VIS_VID4 } from "./serie_data";
 import { FPS, NAVY, RED, BLUE, SKY, T2, T3, cl, eo, eio, ei, elastic, prog, VIS_MAP, POSES, Logo, Spark, Burst, Ring, KT, MorphPill, Check, StatCard, Stripes, Particles } from "./BetoV5";
 
 // Série « Béto » : 3 vidéos. Hook + part1 (voix fixe) identiques, puis la voix propre à chaque vidéo, carton final, outro.
@@ -15,6 +16,7 @@ type Ep = { dur: number; vis: string; chunks: [number, number][] };
 const EPS: Record<number, Ep> = {
   1: { dur: DUR_VID1, vis: VIS_VID1, chunks: [[0.14, 2.51], [2.84, 4.33], [4.62, 6.12], [6.4, 6.97], [7.54, 8.03], [8.48, 9.18], [9.45, 10.24]] },
   2: { dur: DUR_VID2, vis: VIS_VID2, chunks: [[0.15, 3.45], [3.69, 4.64], [5.04, 6.86], [7.25, 8.16], [8.41, 9.26], [9.62, 10.23], [10.56, 12.07], [12.34, 13.48]] },
+  4: { dur: DUR_VID4, vis: VIS_VID4, chunks: [[0.1, 2.75], [3.1, 4.13], [4.48, 8.63], [8.82, 9.36], [9.65, 10.71], [10.88, 11.89]] },
   3: { dur: DUR_VID3, vis: VIS_VID3, chunks: [[0.14, 3.27], [3.61, 4.51], [4.73, 6.52], [6.85, 8.36], [8.81, 10.55], [10.91, 12.88]] },
 };
 export const closeStart = (ep: number) => T0 + EPS[ep].dur + 0.1;
@@ -306,10 +308,11 @@ const EarlyScene: React.FC<{ t: number; t0: number; t1: number }> = ({ t, t0, t1
 const BODY_FY = 1585;
 const BODY_S = 0.778;
 const BETO_IN = 5.25 / SP;                                                         // Béto n'apparaît qu'après le logo animé
-const betoPose = (t: number) => {
+const betoPose = (t: number, ep = 1) => {
   const p = prog(t, BETO_IN, 0.6); const hop = (1 - eo(p)) * 750;
   const sq = 1 + 0.12 * Math.sin(Math.PI * Math.min(1, prog(t, BETO_IN + 0.5, 0.3)));
-  return { x: 540, fy: BODY_FY + hop, s: BODY_S, sy: sq > 1 ? 1 / sq : 1, sx: sq };
+  const k = ep === 4 ? eio(prog(t, T0 + 0.05, 0.55)) : 0;      // épisode 4 : Béto glisse dans le coin bas droit
+  return { x: 540 + 265 * k, fy: BODY_FY + 40 * k + hop, s: BODY_S - 0.2 * k, sy: sq > 1 ? 1 / sq : 1, sx: sq };
 };
 
 // ───────── hook : logo « Mascot-Based Title Logo » (image fournie) animé par morceaux, visible dès la 1re image ─────────
@@ -377,13 +380,17 @@ const betoState = (t: number, f: number, ep: number): BetoState => {
     v = VIS_MAP[VIS_PART1[Math.min(f, VIS_PART1.length - 1)] ?? "c"] || "closed"; talking = true;
   } else if (t < cs) {
     const lt = t - T0; const fi = f - Math.round(T0 * FPS); v = VIS_MAP[E.vis[Math.max(0, Math.min(fi, E.vis.length - 1))] ?? "c"] || "closed"; talking = true;
+    if (ep === 4) {
+      [l, r] = lt < 4.4 ? ["open", "down"] : lt < 5.9 ? ["up", "down"] : lt < 7.3 ? ["open", "down"] : lt < 8.8 ? ["up", "down"] : lt < 10.85 ? ["open", "down"] : ["fist", "fist"];
+    } else {
     const si = E.chunks.findIndex(([a, b]) => lt >= a - 0.05 && lt <= b); if (si >= 0) { const k = Math.max(0, Math.floor((lt - E.chunks[si][0]) / 0.9)) + si * 2; [l, r] = POSES[k % POSES.length]; }
+    }
   } else { l = "up"; r = "wave"; wiggle = true; }
   return { t, l, r, v, raise: 0, walking: false, wiggle, talking };
 };
 
-export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 }> = ({ ep }) => {
-  const f = useCurrentFrame(); const t = f / FPS; const svg = useRig(); const pose = betoPose(t); const s = betoState(t, f, ep);
+export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 }> = ({ ep }) => {
+  const f = useCurrentFrame(); const t = f / FPS; const svg = useRig(); const pose = betoPose(t, ep); const s = betoState(t, f, ep);
   const W = 900 * pose.s; const H = (W * 740) / 1310; const feetOff = ((654 + 40) / 740) * H;
   const cs = closeStart(ep), ce = closeEnd(ep); const G = (x: number) => T0 + x;
   const bob = t > 0.8 && t < ce ? 5 * Math.exp(-((t / BEAT) % 1) * 6) : 0;
@@ -393,7 +400,7 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 }> = ({ ep }) => {
       <AbsoluteFill style={{ background: "linear-gradient(180deg,#ffffff 0%,#f1f3f9 100%)", overflow: "hidden" }}>
         <Particles t={t} />
         {t < T0 && <Stripes t={t} t0={-0.5} k={1} />}
-        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={540} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={0.12 * prog(t, BETO_IN + 0.5, 0.3)} /></svg>
+        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={pose.x} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={0.12 * prog(t, BETO_IN + 0.5, 0.3)} /></svg>
         {svg && t >= BETO_IN - 0.02 && (
           <div style={{ position: "absolute", inset: 0 }}>
             <div style={{ position: "absolute", left: pose.x - W / 2, top: pose.fy - feetOff - bob - (t >= cs ? 10 * Math.sin(t * 5) : 0), transformOrigin: `${W / 2}px ${feetOff}px`, transform: `scale(${pose.sx}, ${pose.sy})` }}>
@@ -454,6 +461,11 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 }> = ({ ep }) => {
           {t > G(6.35) && t < G(7.0) && <Burst t={t} t0={G(6.35)} cx={540} cy={1010} n={14} d={240} life={0.7} seed={3} />}
         </>)}
 
+        {ep === 4 && (<>
+          <StickScene t={t} T0={T0} />
+          {t > G(10.9) && t < cs + 0.2 && (() => { const p = elastic(prog(t, G(10.95), 0.5), 1.6, 0.5); return <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><g transform={`translate(840 1290) scale(${p}) rotate(-8)`}><circle r={70} fill="#fff" stroke={NAVY} strokeWidth={7} /><path d="M-22 6 H-4 L12 -30 Q26 -34 26 -18 L20 0 H34 Q46 2 42 14 L38 40 Q36 48 28 48 H-22 Z M-40 6 H-24 V48 H-40 Z" fill={RED} stroke={NAVY} strokeWidth={5} strokeLinejoin="round" /></g></svg>; })()}
+        </>)}
+
         {/* ── carton final : Like et partage ── */}
         <LikeShare t={t} t0={cs} t1={ce - 0.1} />
         <Logo a={logoA} />
@@ -466,3 +478,4 @@ const OutroW: React.FC = () => { const f = useCurrentFrame(); return <div style=
 export const BetoS1: React.FC = () => <BetoSerie ep={1} />;
 export const BetoS2: React.FC = () => <BetoSerie ep={2} />;
 export const BetoS3: React.FC = () => <BetoSerie ep={3} />;
+export const BetoS4: React.FC = () => <BetoSerie ep={4} />;

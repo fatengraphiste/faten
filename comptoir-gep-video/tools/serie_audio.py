@@ -2,9 +2,9 @@
 """Audio série Béto : voix part1 (fixe) + voix de la vidéo, musique avec ducking, pops/whoosh/déclics aux scènes"""
 import subprocess, numpy as np, wave, sys, math
 ep = int(sys.argv[1]); R = "/home/user/faten/comptoir-gep-video"; O = "/tmp/serie"; SR = 44100; T0 = 4.85
-DUR = {1: 10.606, 2: 13.793, 3: 13.322}[ep]
-POPS = {1: [0.1, 2.8, 4.55, 6.4, 7.45, 8.45], 2: [0.1, 3.65, 5.0, 7.2, 8.4, 9.55, 12.3], 3: [0.1, 3.55, 4.7, 6.8, 8.75, 10.85]}[ep]
-THUD = {1: [1.75], 2: [4.55], 3: [4.7 + 1.65]}[ep]
+DUR = {1: 10.606, 2: 13.793, 3: 13.322, 4: 12.121}[ep]
+POPS = {1: [0.1, 2.8, 4.55, 6.4, 7.45, 8.45], 2: [0.1, 3.65, 5.0, 7.2, 8.4, 9.55, 12.3], 3: [0.1, 3.55, 4.7, 6.8, 8.75, 10.85], 4: [0.1, 3.2, 4.5, 5.9, 7.3, 8.85, 9.7, 10.9]}[ep]
+THUD = {1: [1.75], 2: [4.55], 3: [4.7 + 1.65], 4: []}[ep]
 CS = T0 + DUR + 0.1; CE = CS + 2.4; TOTAL = round(CE + 5, 2)
 def pop(f0=500, f1=1400, d=0.13, amp=0.5):
     n = int(SR * d); t = np.arange(n) / SR; f = f0 + (f1 - f0) * (t / d); return amp * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 22)
