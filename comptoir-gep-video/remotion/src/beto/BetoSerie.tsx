@@ -407,13 +407,13 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 }> = ({ ep }) => {
           const e = elastic(prog(t, T0 + 0.05, 0.6), 1.5, 0.5); const cut = [G(4.4), G(8.8)].map((c) => pulse(t, c, 0.4)).reduce((a, b) => a + b, 0);
           const sc = e * (1 + 0.06 * cut) * (1 - prog(t, cs - 0.25, 0.25)); const R = 185, BW = 640, BH = (BW * 740) / 1310;
           return (
-            <div style={{ position: "absolute", left: 830 - R, top: 1500 - R, width: 2 * R, height: 2 * R, transform: `scale(${sc})`, borderRadius: "50%", overflow: "hidden", background: "#eef0fa", border: `10px solid ${NAVY}`, boxShadow: "0 14px 30px rgba(25,34,109,0.25)" }}>
+            <div style={{ position: "absolute", zIndex: 5, left: 830 - R, top: 1500 - R, width: 2 * R, height: 2 * R, transform: `scale(${sc})`, borderRadius: "50%", overflow: "hidden", background: "#eef0fa", border: `10px solid ${NAVY}`, boxShadow: "0 14px 30px rgba(25,34,109,0.25)" }}>
               <div style={{ position: "absolute", left: R - BW / 2 - 10, top: R - BH * 0.46 - 10 + 18 }}><Beto svg={svg} s={s} width={BW} /></div>
             </div>
           );
         })()}
         {ep === 6 && t >= T0 + 0.3 && t < cs - 0.25 && (
-          <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
+          <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, zIndex: 6 }}>
             <g transform="translate(690 1365)"><rect x={-4} y={-22} width={104} height={44} rx={22} fill={RED} /><circle cx={24} cy={0} r={9} fill="#fff" opacity={Math.sin(t * 6) > 0 ? 1 : 0.25} /><text x={68} y={8} fontSize={24} fontWeight={800} textAnchor="middle" fill="#fff" fontFamily="Arial">REC</text></g>
           </svg>
         )}
@@ -486,11 +486,11 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 }> = ({ ep }) => {
           const clips = [["p1.mp4", 0, 4.4, 4 / 4.4], ["p2.mp4", 4.4, 8.8, 4 / 4.4], ["p3.mp4", 8.8, 12.121, 3 / 3.321]] as const;
           const cardIn = elastic(prog(t, T0 + 0.1, 0.6), 1.2, 0.5), cardOut = 1 - prog(t, cs - 0.25, 0.25);
           return (
-            <div style={{ position: "absolute", left: 180, top: 340, width: 720, height: 1000, opacity: cardIn * cardOut, overflow: "hidden", mixBlendMode: "multiply", WebkitMaskImage: "linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%)", WebkitMaskComposite: "source-in", maskImage: "linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%)", maskComposite: "intersect" }}>
+            <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, opacity: cardIn * cardOut, overflow: "hidden", background: "#fff" }}>
               {clips.map(([f_, a, b, rate]) => (
                 <Sequence key={f_} from={Math.round(G(a) * FPS)} durationInFrames={Math.round((b - a) * FPS) + 2}>
                   <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-                    <OffthreadVideo src={staticFile("beto/" + f_)} muted playbackRate={rate} style={{ position: "absolute", left: 0, top: -200, width: 720, height: 1280 }} />
+                    <OffthreadVideo src={staticFile("beto/" + f_)} muted playbackRate={rate} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920 }} />
                   </div>
                 </Sequence>
               ))}
