@@ -487,10 +487,12 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 }> = ({ ep }) => {
           const cardIn = elastic(prog(t, T0 + 0.1, 0.6), 1.2, 0.5), cardOut = 1 - prog(t, cs - 0.25, 0.25);
           return (
             <div style={{ position: "absolute", left: 180, top: 340, width: 720, height: 1000, opacity: cardIn * cardOut, overflow: "hidden", mixBlendMode: "multiply", WebkitMaskImage: "linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%)", WebkitMaskComposite: "source-in", maskImage: "linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%)", maskComposite: "intersect" }}>
-              {clips.map(([f_, a, b, rate]) => t >= G(a) - 0.04 && t < G(b) + 0.04 && (
-                <div key={f_} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-                  <OffthreadVideo src={staticFile("beto/" + f_)} muted playbackRate={rate} startFrom={0} style={{ position: "absolute", left: 0, top: -200, width: 720, height: 1280 }} />
-                </div>
+              {clips.map(([f_, a, b, rate]) => (
+                <Sequence key={f_} from={Math.round(G(a) * FPS)} durationInFrames={Math.round((b - a) * FPS) + 2}>
+                  <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+                    <OffthreadVideo src={staticFile("beto/" + f_)} muted playbackRate={rate} style={{ position: "absolute", left: 0, top: -200, width: 720, height: 1280 }} />
+                  </div>
+                </Sequence>
               ))}
             </div>
           );
