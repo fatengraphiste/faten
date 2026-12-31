@@ -11,7 +11,7 @@ const WR = "#E52D35", GRN = "#22a65a";
 const WALL_Z = 1.5, PY = [1.0, 2.6, 4.2], PD = 0.45;
 const back = (p: number, s = 1.7) => { const q = cl(p) - 1; return 1 + (s + 1) * q * q * q + s * q * q; };   // back.out
 
-const Man: React.FC<{ fx: number; fy: number; L: [number, number]; R: [number, number]; face: "calm" | "think" | "happy"; lean?: number }> = ({ fx, fy, L, R, face, lean = 0 }) => {
+export const Man: React.FC<{ fx: number; fy: number; L: [number, number]; R: [number, number]; face: "calm" | "think" | "happy"; lean?: number }> = ({ fx, fy, L, R, face, lean = 0 }) => {
   const sm = 0.75, loc = (h: [number, number]): [number, number] => [(h[0] - fx) / sm, (h[1] - fy) / sm];
   const l = loc(L), r = loc(R); const sh: [number, number] = [0, -250];
   const arm = (h: [number, number], bend: number) => { const mx = (sh[0] + h[0]) / 2, my = (sh[1] + h[1]) / 2, dx = h[0], dy = h[1] - sh[1], d = Math.hypot(dx, dy) || 1; return `M0 -242 Q${mx + (-dy / d) * bend} ${my + (dx / d) * bend} ${h[0]} ${h[1]}`; };
@@ -28,7 +28,7 @@ const Man: React.FC<{ fx: number; fy: number; L: [number, number]; R: [number, n
   );
 };
 
-const Bracket: React.FC<{ x: number; y: number; w: number; p: number; label: string; color: string; fs?: number }> = ({ x, y, w, p, label, color, fs = 40 }) => {
+export const Bracket: React.FC<{ x: number; y: number; w: number; p: number; label: string; color: string; fs?: number }> = ({ x, y, w, p, label, color, fs = 40 }) => {
   const s = back(p, 1.6); if (p <= 0) return null;
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>

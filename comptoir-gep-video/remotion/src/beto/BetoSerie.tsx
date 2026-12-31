@@ -3,7 +3,7 @@ import { AbsoluteFill, Sequence, OffthreadVideo, useCurrentFrame, interpolate, s
 import { FontLoader } from "../fonts";
 import { Outro } from "../Outro";
 import { FONT } from "../lib";
-import { MeasureScene, PoseRiskScene, FactoryScene, SizesScene, NeatScene } from "./BetoIso";
+import { StockScene, PlanRiskScene2, FactoryScene2, SizesScene2, PoseScene } from "./BetoIso2";
 import { StickScene } from "./BetoStick";
 import { Beto, BetoState, useRig } from "./Beto";
 import { DUR_PART1, VIS_PART1, DUR_VID1, VIS_VID1, DUR_VID2, VIS_VID2, DUR_VID3, VIS_VID3, DUR_VID4, VIS_VID4, DUR_VID5, VIS_VID5 } from "./serie_data";
@@ -465,7 +465,7 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 }> = ({ ep }) =
         </>)}
         {ep === 3 && (<>
           <KT t={t} t0={G(0.1)} t1={G(3.4)} y={360} text="برشة مشاريع ؟" size={104} mode="pop" color={NAVY} />
-          <KT t={t} t0={G(3.55)} t1={G(4.65)} y={360} text="dalle حاضرة" size={100} mode="drop" color={RED} />
+          <KT t={t} t0={G(3.55)} t1={G(4.65)} y={360} text="مقاس ما يركبش" size={100} mode="drop" color={RED} />
           <KT t={t} t0={G(4.7)} t1={G(6.7)} y={360} text="dalle alvéolée" size={100} mode="pop" color={NAVY} />
           <KT t={t} t0={G(6.8)} t1={G(8.7)} y={360} text="أيام خدمة أقل" size={96} mode="stretch" color={BLUE} />
           <KT t={t} t0={G(8.75)} t1={G(10.8)} y={360} text="خدمة منظمة" size={100} mode="slide" color={NAVY} />
@@ -502,16 +502,16 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 }> = ({ ep }) =
 
         {ep === 7 && (<>
           <KT t={t} t0={G(1.3)} t1={G(2.4)} y={360} text="عينك ميزانك ؟" size={100} mode="pop" color={NAVY} />
-          <KT t={t} t0={G(2.4)} t1={G(3.6)} y={360} text="dalle حاضرة" size={100} mode="drop" color={RED} />
-          <KT t={t} t0={G(3.7)} t1={G(6.3)} y={360} text="pose de plan" size={100} mode="stretch" color={NAVY} />
+          <KT t={t} t0={G(2.4)} t1={G(3.6)} y={360} text="مقاس ما يركبش" size={100} mode="drop" color={RED} />
+          <KT t={t} t0={G(3.7)} t1={G(6.3)} y={360} text="خطر السقوط" size={100} mode="stretch" color={NAVY} />
           <KT t={t} t0={G(6.43)} t1={G(10.3)} y={360} text="من المعمل" size={100} mode="pop" color={RED} />
           <KT t={t} t0={G(10.43)} t1={G(13.3)} y={360} text="قياسات كل معمل" size={92} mode="slide" color={NAVY} />
-          <KT t={t} t0={G(13.39)} t1={cs - 0.05} y={360} text="تركيب منظّم" size={100} mode="pop" color={RED} />
-          <MeasureScene t={t} t0={G(1.3)} t1={G(3.6)} />
-          <PoseRiskScene t={t} t0={G(3.7)} t1={G(6.3)} />
-          <FactoryScene t={t} t0={G(6.43)} t1={G(10.3)} />
-          <SizesScene t={t} t0={G(10.43)} t1={G(13.3)} />
-          <NeatScene t={t} t0={G(13.39)} t1={cs - 0.05} />
+          <KT t={t} t0={G(13.39)} t1={cs - 0.05} y={360} text="تركيب صحيح" size={100} mode="pop" color={RED} />
+          <StockScene t={t} t0={G(1.3)} t1={G(3.6)} />
+          <PlanRiskScene2 t={t} t0={G(3.7)} t1={G(6.3)} />
+          <FactoryScene2 t={t} t0={G(6.43)} t1={G(10.3)} />
+          <SizesScene2 t={t} t0={G(10.43)} t1={G(13.3)} />
+          <PoseScene t={t} t0={G(13.39)} t1={cs - 0.05} />
         </>)}
 
         {/* ── carton final : Like et partage ── */}

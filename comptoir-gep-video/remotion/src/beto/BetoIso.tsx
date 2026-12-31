@@ -23,19 +23,19 @@ export const Tile: React.FC<{ P: P3; x: number; y: number; w: number; d: number 
     <polygon points={pts([P(x + w, y, 0), P(x + w, y + d, 0), P(x + w, y + d, -0.25), P(x + w, y, -0.25)])} fill={RF} />
   </g>
 );
-const Sc: React.FC<{ t: number; t0: number; t1: number; children: (lt: number) => React.ReactNode }> = ({ t, t0, t1, children }) => {
+export const Sc: React.FC<{ t: number; t0: number; t1: number; children: (lt: number) => React.ReactNode }> = ({ t, t0, t1, children }) => {
   if (t < t0 || t > t1 + 0.25) return null;
   const a = eo(prog(t, t0, 0.3)), o = 1 - prog(t, t1, 0.25);
   return <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }} opacity={a * o}><g transform={`translate(540 860) scale(${0.94 + 0.06 * a}) translate(-540 -860)`}>{children(t - t0)}</g></svg>;
 };
 export const Check: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => <g transform={`translate(${x} ${y}) scale(${s})`}><circle r={34} fill="#fff" stroke={NAVY} strokeWidth={5} /><path d="M-15 2 L-4 14 L17 -12" stroke={RED} strokeWidth={9} fill="none" {...ST} /></g>;
-const Cross: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => <g transform={`translate(${x} ${y}) scale(${s})`}><circle r={40} fill="#fff" stroke={NAVY} strokeWidth={5} /><path d="M-18 -18 L18 18 M18 -18 L-18 18" stroke={RED} strokeWidth={11} {...ST} /></g>;
+export const Cross: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => <g transform={`translate(${x} ${y}) scale(${s})`}><circle r={40} fill="#fff" stroke={NAVY} strokeWidth={5} /><path d="M-18 -18 L18 18 M18 -18 L-18 18" stroke={RED} strokeWidth={11} {...ST} /></g>;
 export const Warn: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => <g transform={`translate(${x} ${y}) scale(${s})`}><path d="M0 -54 L58 42 H-58 Z" fill="#fff" stroke={NAVY} strokeWidth={6} {...ST} /><path d="M0 -20 V10" stroke={RED} strokeWidth={10} {...ST} /><circle cy={28} r={6} fill={RED} /></g>;
 export const Dim: React.FC<{ a: [number, number]; b: [number, number]; p: number; c?: string }> = ({ a, b, p, c = RED }) => { const x2 = a[0] + (b[0] - a[0]) * p, y2 = a[1] + (b[1] - a[1]) * p; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); const hd = (px: number, py: number, s: number) => `M${px + s * 18 * Math.cos(ang + 0.45)} ${py + s * 18 * Math.sin(ang + 0.45)} L${px} ${py} L${px + s * 18 * Math.cos(ang - 0.45)} ${py + s * 18 * Math.sin(ang - 0.45)}`; return <g stroke={c} strokeWidth={6} fill="none" {...ST}><path d={`M${a[0]} ${a[1]} L${x2} ${y2}`} /><path d={hd(a[0], a[1], 1)} />{p > 0.95 && <path d={hd(x2, y2, -1)} />}</g>; };
 export const Plan: React.FC<{ x: number; y: number; s: number; rot?: number }> = ({ x, y, s, rot = 0 }) => (
   <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}><rect x={-90} y={-70} width={180} height={140} rx={12} fill={NAVY} />{[-40, -10, 20, 50].map((yy) => <path key={yy} d={`M-70 ${yy} H70`} stroke="#fff" strokeWidth={2} opacity={0.35} />)}{[-45, 0, 45].map((xx) => <rect key={xx} x={xx - 17} y={-45} width={34} height={90} fill="none" stroke="#fff" strokeWidth={3.5} />)}</g>
 );
-const Truck: React.FC<{ P: P3; K: number; x: number; load?: boolean; lt?: number }> = ({ P, K, x, load, lt = 0 }) => (
+export const Truck: React.FC<{ P: P3; K: number; x: number; load?: boolean; lt?: number }> = ({ P, K, x, load, lt = 0 }) => (
   <g>
     <Box P={P} K={K} x={x} y={0} z={0.4} dx={3.2} dy={1.6} dz={0.25} />
     <Box P={P} K={K} x={x + 3.3} y={0} z={0.4} dx={1.0} dy={1.6} dz={1.0} r={RF} top="#fff" />
@@ -43,7 +43,7 @@ const Truck: React.FC<{ P: P3; K: number; x: number; load?: boolean; lt?: number
     {[x + 0.7, x + 3.6].map((wx) => { const c = P(wx, 1.6, 0.4); return <g key={wx} transform={`matrix(${U * K} ${0.5 * K} 0 ${-K} ${c[0]} ${c[1]})`}><circle r={0.38} fill="#fff" stroke={NAVY} strokeWidth={4} vectorEffect="non-scaling-stroke" /><circle r={0.14} fill={NAVY} /></g>; })}
   </g>
 );
-const Factory: React.FC<{ P: P3; K: number; x: number; y: number; lt: number }> = ({ P, K, x, y }) => (
+export const Factory: React.FC<{ P: P3; K: number; x: number; y: number; lt: number }> = ({ P, K, x, y }) => (
   <g>
     <Box P={P} K={K} x={x} y={y} z={0} dx={4} dy={3} dz={1.7} />
     {[0, 1, 2].map((i) => <Box key={i} P={P} K={K} x={x + 0.2 + i * 1.25} y={y + 0.2} z={1.7} dx={1.0} dy={2.6} dz={0.45} top="#fff" />)}
