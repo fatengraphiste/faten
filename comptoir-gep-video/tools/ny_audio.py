@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audio vœux 2027 : musique + sons natifs des clips + tick d'année, chime message, whooshes, riser/éclat final"""
 import subprocess, numpy as np, wave
-R = "/home/user/faten/comptoir-gep-video"; U = "/root/.claude/uploads/52174de5-6caf-55ef-ac28-58080d10148d"; SR = 44100; TOTAL = 20.5
+R = "/home/user/faten/comptoir-gep-video"; U = "/root/.claude/uploads/52174de5-6caf-55ef-ac28-58080d10148d"; SR = 44100; TOTAL = 25.0
 rng = np.random.default_rng(7)
 sfx = np.zeros(int(SR * (TOTAL + 1)))
 def put(sig, t0):
@@ -27,9 +27,17 @@ def sparkle():
     for k, f in enumerate([1568, 1976, 2349, 2637, 3136, 3951]):
         s = tone(f, 0.5, 0.22, 7); i = int(k * 0.07 * SR); out[i:i + len(s)] += s
     return out
-put(tick(), 0.30); put(tick(), 6.0); put(tick(True), 13.3); put(chime(), 13.32)
+def mix(*a):
+    o = np.zeros(max(len(x) for x in a))
+    for x in a: o[:len(x)] += x
+    return o
+def beep(f, amp=0.5): return mix(tone(f, 0.25, amp, 9), tone(f / 2, 0.3, amp * 0.6, 7))
+put(tick(), 0.30); put(tick(), 6.0); put(tick(True), 13.3); put(chime(), 13.4)
 for t in [2.8, 5.8, 8.8, 11.8]: put(whoosh(), t)
-put(riser(), 14.0); put(whoosh(0.5, 0.45), 14.9); put(sparkle(), 15.5); put(sparkle(), 17.0)
+for t in [3.55, 6.55, 9.55, 12.55]: put(tone(1400, 0.12, 0.35, 25), t)
+put(whoosh(0.8, 0.3), 14.4)
+for t, f in [(15.8, 440), (16.75, 440), (17.7, 440), (18.65, 660)]: put(beep(f), t)
+put(riser(1.0), 19.0); put(mix(tone(60, 1.5, 0.9, 3), tone(120, 1.0, 0.6, 5)), 20.0); put(whoosh(0.7, 0.6), 20.0); put(sparkle(), 20.1); put(sparkle(), 21.4); put(sparkle(), 22.8)
 with wave.open("/tmp/ny/sfx.wav", "wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(sfx, -1, 1) * 32767).astype("<i2").tobytes())
 # sons natifs des clips (concaténés 5 x 3 s)
@@ -37,7 +45,7 @@ names = ["03b5dcc4-Contractor_working_on_laptop_2b5cbff8", "52b797d3-Man_knocks_
 ins = []
 for n in names: ins += ["-i", f"{U}/{n}.mp4"]
 fc = "".join(f"[{i}:a]atrim=0:3,asetpts=PTS-STARTPTS,aresample={SR},aformat=channel_layouts=stereo[c{i}];" for i in range(5)) + "[c0][c1][c2][c3][c4]concat=n=5:v=0:a=1,volume=0.55,apad,atrim=0:%s[cl];" % TOTAL
-fc += f"[5:a]aresample={SR},aformat=channel_layouts=stereo,volume=0.9,apad,atrim=0:{TOTAL}[m];[6:a]aresample={SR},aformat=channel_layouts=stereo,atrim=0:{TOTAL}[s];"
+fc += f"[5:a]aresample={SR},aformat=channel_layouts=stereo,volume=1.0,apad,atrim=0:{TOTAL}[m];[6:a]aresample={SR},aformat=channel_layouts=stereo,atrim=0:{TOTAL}[s];"
 fc += f"[cl][m][s]amix=inputs=3:normalize=0:weights=1 1 1.1,afade=t=out:st={TOTAL-1.2}:d=1.2[a]"
-subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y"] + ins + ["-i", f"{R}/assets/music_newyear.mp3", "-i", "/tmp/ny/sfx.wav", "-filter_complex", fc, "-map", "[a]", "-c:a", "aac", "-b:a", "192k", "/tmp/ny/audio.m4a"], check=True)
+subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y"] + ins + ["-i", f"{R}/assets/music_newyear2.mp3", "-i", "/tmp/ny/sfx.wav", "-filter_complex", fc, "-map", "[a]", "-c:a", "aac", "-b:a", "192k", "/tmp/ny/audio.m4a"], check=True)
 print("ok")
