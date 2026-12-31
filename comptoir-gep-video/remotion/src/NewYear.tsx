@@ -27,7 +27,7 @@ const YearCounter: React.FC<{ t: number }> = ({ t }) => {
   const sc = big ? 1 + 0.55 * be : 1;
   const last = big ? 7 : 5;
   return (
-    <div style={{ position: "absolute", left: 0, top: 360, width: 1080, display: "flex", justifyContent: "center", opacity: cl(show * 3), transform: `translateX(${shake}px) scale(${show * sc})`, fontFamily: FONT, fontWeight: 900, fontSize: 150, color: big ? RED : NAVY, textShadow: big ? "0 0 40px rgba(219,64,65,0.55), 0 8px 0 rgba(255,255,255,0.9)" : "0 6px 0 rgba(255,255,255,0.9)", letterSpacing: 4 }}>
+    <div style={{ position: "absolute", left: 0, top: 395, width: 1080, display: "flex", justifyContent: "center", opacity: cl(show * 3), transform: `translateX(${shake}px) scale(${show * sc})`, fontFamily: FONT, fontWeight: 900, fontSize: 150, color: big ? RED : NAVY, textShadow: big ? "0 0 40px rgba(219,64,65,0.55), 0 8px 0 rgba(255,255,255,0.9)" : "0 6px 0 rgba(255,255,255,0.9)", letterSpacing: 4 }}>
       {digit(2, 2, 0, false)}{digit(0, 0, 0, false)}{digit(2, 2, 0, false)}
       {big ? digit(7, 7, 0, true) : digit(5, 6, re, false)}
     </div>
@@ -141,7 +141,7 @@ export const NewYear: React.FC = () => {
   const blurG = ei(prog(t, 13.9, 1.4)) * 26;
   // logo : en haut tout le long (clair sur fond sombre), puis il descend au centre pour l'outro
   const lg = eo(prog(t, T_TXT, 0.9)); const ls = 0.217 + (0.78 - 0.217) * lg;
-  const lx = 540 - (1013.44 * ls) / 2, ly = 268 + (600 - 268) * lg;
+  const lx = 540 - (1013.44 * ls) / 2, ly = 290 + (600 - 290) * lg;
   const dark = prog(t, T_DARK, 1.0) * (1 - prog(t, T_BOOM, 0.7));
   const mixc = (c: string) => (dark > 0.5 && c === NAVY ? "#ffffff" : c);
   const tx = prog(t, T_TXT + 0.9, 0.6), ty = prog(t, T_TXT + 1.5, 0.6);
@@ -175,10 +175,10 @@ export const NewYear: React.FC = () => {
           <g transform={`translate(${lx} ${ly}) scale(${ls})`}>{LOGO_PATHS.map((p, i) => (p.rect ? <rect key={i} x={p.rect[0]} y={p.rect[1]} width={p.rect[2]} height={p.rect[3]} fill={mixc(NAVY)} /> : <path key={i} d={p.d} fill={p.c === "r" ? RED : mixc(NAVY)} />))}</g>
           {t > T_TXT + 0.4 && [[160, 560, 34], [930, 520, 26], [120, 1380, 28], [960, 1330, 36]].map(([x, y, r], i) => <Spark key={i} x={x} y={y + 10 * Math.sin(t * 4 + i)} r={r * elastic(prog(t, T_TXT + 0.5 + i * 0.12, 0.5), 1.3, 0.5) * (0.85 + 0.2 * Math.sin(t * 6 + i))} c={i % 2 ? RED : "#ffd21f"} />)}
         </svg>
-        <div style={{ position: "absolute", left: 0, top: 860, width: 1080, textAlign: "center", whiteSpace: "nowrap", opacity: cl(tx * 3), transform: `translateY(${(1 - eo(tx)) * 50}px) scale(${0.9 + 0.1 * elastic(tx, 1.4, 0.5)})`, fontWeight: 900, fontSize: 98, lineHeight: 1.15, color: NAVY }}>
+        <div style={{ position: "absolute", left: 0, top: 860, width: 1080, textAlign: "center", whiteSpace: "nowrap", opacity: cl(tx * 3), transform: `translateY(${(1 - eo(tx)) * 50}px) scale(${0.9 + 0.1 * elastic(tx, 1.4, 0.5)})`, fontWeight: 900, fontSize: 82, lineHeight: 1.15, color: NAVY }}>
           Bonne Année <span style={{ color: RED }}>2027</span>
         </div>
-        <div dir="rtl" style={{ position: "absolute", left: 50, top: 1040, width: 980, textAlign: "center", opacity: cl(ty * 3), transform: `translateY(${(1 - eo(ty)) * 40}px)`, fontWeight: 800, fontSize: 46, lineHeight: 1.55, color: NAVY }}>
+        <div dir="rtl" style={{ position: "absolute", left: 110, top: 1020, width: 860, textAlign: "center", opacity: cl(ty * 3), transform: `translateY(${(1 - eo(ty)) * 40}px)`, fontWeight: 800, fontSize: 42, lineHeight: 1.6, color: NAVY }}>
           مع Comptoir GEP، التغيير ما عادش <span style={{ color: RED }}>خيار...</span> ولا <span style={{ color: RED }}>ضروري.</span>
         </div>
       </AbsoluteFill>
