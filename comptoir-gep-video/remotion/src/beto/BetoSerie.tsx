@@ -6,7 +6,7 @@ import { FONT } from "../lib";
 import { StockScene, PlanRiskScene2, FactoryScene2, SizesScene2, PoseScene } from "./BetoIso2";
 import { StickScene } from "./BetoStick";
 import { Beto, BetoState, useRig } from "./Beto";
-import { DUR_PART1, VIS_PART1, DUR_VID1, VIS_VID1, DUR_VID2, VIS_VID2, DUR_VID3, VIS_VID3, DUR_VID4, VIS_VID4, DUR_VID5, VIS_VID5 } from "./serie_data";
+import { DUR_PART1, VIS_PART1, DUR_VID1, VIS_VID1, DUR_VID2, VIS_VID2, DUR_VID3, VIS_VID3, DUR_VID4, VIS_VID4, DUR_VID5, VIS_VID5, DUR_VID6, VIS_VID6 } from "./serie_data";
 import { FPS, NAVY, RED, BLUE, SKY, T2, T3, cl, eo, eio, ei, elastic, prog, VIS_MAP, POSES, Logo, Spark, Burst, Ring, KT, MorphPill, Check, StatCard, Stripes, Particles } from "./BetoV5";
 
 // Série « Béto » : 3 vidéos. Hook + part1 (voix fixe) identiques, puis la voix propre à chaque vidéo, carton final, outro.
@@ -20,6 +20,7 @@ const EPS: Record<number, Ep> = {
   4: { dur: DUR_VID4, vis: VIS_VID4, chunks: [[0.1, 2.75], [3.1, 4.13], [4.48, 8.63], [8.82, 9.36], [9.65, 10.71], [10.88, 11.89]] },
   5: { dur: DUR_VID4, vis: VIS_VID4, chunks: [[0.1, 2.75], [3.1, 4.13], [4.48, 8.63], [8.82, 9.36], [9.65, 10.71], [10.88, 11.89]] },
   6: { dur: DUR_VID4, vis: VIS_VID4, chunks: [[0.1, 2.75], [3.1, 4.13], [4.48, 8.63], [8.82, 9.36], [9.65, 10.71], [10.88, 11.89]] },
+  8: { dur: DUR_VID6, vis: VIS_VID6, chunks: [[0.1, 3.39], [3.87, 5.68], [6.05, 7.39], [7.96, 11.62], [12.02, 13.67], [13.92, 15.09]] },
   7: { dur: DUR_VID5, vis: VIS_VID5, chunks: [[1.3, 3.34], [3.7, 6.12], [6.43, 10.19], [10.43, 13.16], [13.39, 16.56]] },
   3: { dur: DUR_VID3, vis: VIS_VID3, chunks: [[0.14, 3.27], [3.61, 4.51], [4.73, 6.52], [6.85, 8.36], [8.81, 10.55], [10.91, 12.88]] },
 };
@@ -393,7 +394,7 @@ const betoState = (t: number, f: number, ep: number): BetoState => {
   return { t, l, r, v, raise: 0, walking: false, wiggle, talking };
 };
 
-export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 }> = ({ ep }) => {
+export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 }> = ({ ep }) => {
   const f = useCurrentFrame(); const t = f / FPS; const svg = useRig(); const pose = betoPose(t, ep); const s = betoState(t, f, ep);
   const W = 900 * pose.s; const H = (W * 740) / 1310; const feetOff = ((654 + 40) / 740) * H;
   const cs = closeStart(ep), ce = closeEnd(ep); const G = (x: number) => T0 + x;
@@ -404,9 +405,9 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 }> = ({ ep }) =
       <AbsoluteFill style={{ background: ep >= 5 ? "#ffffff" : "linear-gradient(180deg,#ffffff 0%,#f1f3f9 100%)", overflow: "hidden" }}>
         {ep < 5 && <Particles t={t} />}
         {t < T0 && <Stripes t={t} t0={-0.5} k={1} />}
-        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={pose.x} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={((ep === 6 || ep === 7) ? 0 : 0.12) * prog(t, BETO_IN + 0.5, 0.3)} /></svg>
-        {svg && (ep === 6 || ep === 7) && t >= BETO_IN && t < ce && (() => {
-          const e = elastic(prog(t, BETO_IN, 0.6), 1.5, 0.5); const cut = (ep === 7 ? [G(3.7), G(6.43), G(10.43), G(13.39)] : [G(4.4), G(8.8)]).map((c) => pulse(t, c, 0.4)).reduce((a, b) => a + b, 0);
+        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={pose.x} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={((ep >= 6) ? 0 : 0.12) * prog(t, BETO_IN + 0.5, 0.3)} /></svg>
+        {svg && (ep >= 6) && t >= BETO_IN && t < ce && (() => {
+          const e = elastic(prog(t, BETO_IN, 0.6), 1.5, 0.5); const cut = (ep === 8 ? [G(3.87), G(7.7), G(12.0)] : ep === 7 ? [G(3.7), G(6.43), G(10.43), G(13.39)] : [G(4.4), G(8.8)]).map((c) => pulse(t, c, 0.4)).reduce((a, b) => a + b, 0);
           const sc = e * (1 + 0.06 * cut) * (1 - prog(t, cs - 0.25, 0.25)); const R = 185, BW = 640, BH = (BW * 740) / 1310;
           return (
             <div style={{ position: "absolute", zIndex: 5, left: 830 - R, top: 1500 - R, width: 2 * R, height: 2 * R, transform: `scale(${sc})`, borderRadius: "50%", overflow: "hidden", background: "#eef0fa", border: `10px solid ${NAVY}`, boxShadow: "0 14px 30px rgba(25,34,109,0.25)" }}>
@@ -414,12 +415,12 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 }> = ({ ep }) =
             </div>
           );
         })()}
-        {(ep === 6 || ep === 7) && t >= BETO_IN + 0.3 && t < cs - 0.25 && (
+        {(ep >= 6) && t >= BETO_IN + 0.3 && t < cs - 0.25 && (
           <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, zIndex: 6 }}>
             <g transform="translate(690 1365)"><rect x={-4} y={-22} width={104} height={44} rx={22} fill={RED} /><circle cx={24} cy={0} r={9} fill="#fff" opacity={Math.sin(t * 6) > 0 ? 1 : 0.25} /><text x={68} y={8} fontSize={24} fontWeight={800} textAnchor="middle" fill="#fff" fontFamily="Arial">REC</text></g>
           </svg>
         )}
-        {svg && !(ep === 6 || ep === 7) && t >= BETO_IN - 0.02 && (
+        {svg && !(ep >= 6) && t >= BETO_IN - 0.02 && (
           <div style={{ position: "absolute", inset: 0 }}>
             <div style={{ position: "absolute", left: pose.x - W / 2, top: pose.fy - feetOff - bob - (t >= cs ? 10 * Math.sin(t * 5) : 0), transformOrigin: `${W / 2}px ${feetOff}px`, transform: `scale(${pose.sx}, ${pose.sy})` }}>
               <Beto svg={svg} s={s} width={W} />
@@ -500,6 +501,14 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 }> = ({ ep }) =
           );
         })()}
 
+        {ep === 8 && (() => {
+          const c8 = [["e6_a.mp4", 0, 3.87, 3 / 3.87, 0], ["e6_a.mp4", 3.87, 7.7, 3 / 3.83, 0], ["e6_b.mp4", 7.7, 12.0, 6 / 4.3, 0], ["e6_c.mp4", 12.0, 15.6, 3 / 3.6, 0]] as const;
+          return (
+            <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, opacity: prog(t, G(0), 0.3) * (1 - prog(t, cs - 0.3, 0.25)), overflow: "hidden", background: "#fff" }}>
+              {c8.map(([f_, a, b, rate], i) => { const zoom = i === 1 ? 1 + 0.12 * prog(t, G(a), b - a) : 1; return <Sequence key={i} from={Math.round(G(a) * FPS)} durationInFrames={Math.round((b - a) * FPS) + 2}><div style={{ position: "absolute", inset: 0, overflow: "hidden" }}><OffthreadVideo src={staticFile("beto/" + f_)} muted playbackRate={rate} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transform: `scale(${zoom})`, transformOrigin: "50% 50%" }} /></div></Sequence>; })}
+            </div>
+          );
+        })()}
         {ep === 7 && (() => {
           const cl7 = [["e5_probleme.mp4", 0, 6.3, 6 / 6.3], ["e5_usine.mp4", 6.3, 8.3, 3 / 2], ["e5_camion.mp4", 8.3, 10.4, 3 / 2.1], ["e5_mesure.mp4", 10.4, 13.35, 3 / 2.95], ["e5_poser.mp4", 13.35, 17.0, 4 / 3.65]] as const;
           const A = (lt0: number) => t - G(lt0);
@@ -532,6 +541,7 @@ const OutroW: React.FC = () => { const f = useCurrentFrame(); return <div style=
 export const BetoS1: React.FC = () => <BetoSerie ep={1} />;
 export const BetoS2: React.FC = () => <BetoSerie ep={2} />;
 export const BetoS3: React.FC = () => <BetoSerie ep={3} />;
+export const BetoS8: React.FC = () => <BetoSerie ep={8} />;
 export const BetoS7: React.FC = () => <BetoSerie ep={7} />;
 export const BetoS6: React.FC = () => <BetoSerie ep={6} />;
 export const BetoS5: React.FC = () => <BetoSerie ep={5} />;
