@@ -13,7 +13,7 @@ import { BetoV4 } from "./beto/BetoV4";
 import { BetoV5 } from "./beto/BetoV5";
 import { BetoCover } from "./beto/BetoCover";
 import { BetoSheet } from "./beto/BetoSheet";
-import { BetoS1, BetoS2, BetoS3, BetoS4, BetoS5, BetoS6, totalFrames } from "./beto/BetoSerie";
+import { BetoS1, BetoS2, BetoS3, BetoS4, BetoS5, BetoS6, BetoS7, totalFrames } from "./beto/BetoSerie";
 import { CoverBeto } from "./beto/CoverBeto";
 import { TruckImage } from "./TruckImage";
 import { TruckPlanet } from "./TruckPlanet";
@@ -45,6 +45,7 @@ export const Root: React.FC = () => (
     <Composition id="BetoSheet" component={BetoSheet} durationInFrames={1} fps={FPS} width={2400} height={1560} />
     <Composition id="BetoS1" component={BetoS1} durationInFrames={totalFrames(1)} fps={FPS} width={1080} height={1920} />
     <Composition id="BetoS2" component={BetoS2} durationInFrames={totalFrames(2)} fps={FPS} width={1080} height={1920} />
+    <Composition id="BetoS7" component={BetoS7} durationInFrames={totalFrames(7)} fps={FPS} width={1080} height={1920} />
     <Composition id="BetoS6" component={BetoS6} durationInFrames={totalFrames(6)} fps={FPS} width={1080} height={1920} />
     <Composition id="BetoS5" component={BetoS5} durationInFrames={totalFrames(5)} fps={FPS} width={1080} height={1920} />
     <Composition id="BetoS4" component={BetoS4} durationInFrames={totalFrames(4)} fps={FPS} width={1080} height={1920} />
