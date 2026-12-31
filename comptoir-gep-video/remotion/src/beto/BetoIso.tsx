@@ -3,12 +3,12 @@ import { NAVY, RED, cl, eo, ei, elastic, prog, Burst } from "./BetoV5";
 
 // Épisode 5 : illustrations techniques isométriques en line art (navy + rouge), même univers que les clips p1-p3.
 const U = 0.866, ST = { strokeLinecap: "round", strokeLinejoin: "round" } as const;
-type P3 = (x: number, y: number, z: number) => [number, number];
-const mk = (ox: number, oy: number, K: number): P3 => (x, y, z) => [ox + (x - y) * U * K, oy + (x + y) * 0.5 * K - z * K];
+export type P3 = (x: number, y: number, z: number) => [number, number];
+export const mk = (ox: number, oy: number, K: number): P3 => (x, y, z) => [ox + (x - y) * U * K, oy + (x + y) * 0.5 * K - z * K];
 const pts = (a: [number, number][]) => a.map((p) => p.join(",")).join(" ");
 const LF = "#e9ecf5", RF = "#cfd5e6", TF = "#ffffff";
 
-const Box: React.FC<{ P: P3; K: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; top?: string; l?: string; r?: string; holes?: number; sw?: number; stroke?: string }> = ({ P, K, x, y, z, dx, dy, dz, top = TF, l = LF, r = RF, holes = 0, sw = 4, stroke = NAVY }) => (
+export const Box: React.FC<{ P: P3; K: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; top?: string; l?: string; r?: string; holes?: number; sw?: number; stroke?: string }> = ({ P, K, x, y, z, dx, dy, dz, top = TF, l = LF, r = RF, holes = 0, sw = 4, stroke = NAVY }) => (
   <g stroke={stroke} strokeWidth={sw} {...ST}>
     <polygon points={pts([P(x, y, z + dz), P(x + dx, y, z + dz), P(x + dx, y + dy, z + dz), P(x, y + dy, z + dz)])} fill={top} />
     <polygon points={pts([P(x, y + dy, z), P(x + dx, y + dy, z), P(x + dx, y + dy, z + dz), P(x, y + dy, z + dz)])} fill={l} />
@@ -16,7 +16,7 @@ const Box: React.FC<{ P: P3; K: number; x: number; y: number; z: number; dx: num
     {Array.from({ length: holes }, (_, i) => { const c = P(x + dx, y + ((i + 0.5) / holes) * dy, z + dz * 0.5); const rho = Math.min(dy / holes, dz) * 0.3; return <g key={i} transform={`matrix(${-U * K} ${0.5 * K} 0 ${-K} ${c[0]} ${c[1]})`}><circle r={rho} fill="#fff" stroke={NAVY} strokeWidth={sw * 0.8} vectorEffect="non-scaling-stroke" /></g>; })}
   </g>
 );
-const Tile: React.FC<{ P: P3; x: number; y: number; w: number; d: number }> = ({ P, x, y, w, d }) => (
+export const Tile: React.FC<{ P: P3; x: number; y: number; w: number; d: number }> = ({ P, x, y, w, d }) => (
   <g stroke={NAVY} strokeWidth={4} {...ST}>
     <polygon points={pts([P(x, y, 0), P(x + w, y, 0), P(x + w, y + d, 0), P(x, y + d, 0)])} fill="#f7f8fc" />
     <polygon points={pts([P(x, y + d, 0), P(x + w, y + d, 0), P(x + w, y + d, -0.25), P(x, y + d, -0.25)])} fill={LF} />
@@ -28,11 +28,11 @@ const Sc: React.FC<{ t: number; t0: number; t1: number; children: (lt: number) =
   const a = eo(prog(t, t0, 0.3)), o = 1 - prog(t, t1, 0.25);
   return <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }} opacity={a * o}><g transform={`translate(540 860) scale(${0.94 + 0.06 * a}) translate(-540 -860)`}>{children(t - t0)}</g></svg>;
 };
-const Check: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => <g transform={`translate(${x} ${y}) scale(${s})`}><circle r={34} fill="#fff" stroke={NAVY} strokeWidth={5} /><path d="M-15 2 L-4 14 L17 -12" stroke={RED} strokeWidth={9} fill="none" {...ST} /></g>;
+export const Check: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => <g transform={`translate(${x} ${y}) scale(${s})`}><circle r={34} fill="#fff" stroke={NAVY} strokeWidth={5} /><path d="M-15 2 L-4 14 L17 -12" stroke={RED} strokeWidth={9} fill="none" {...ST} /></g>;
 const Cross: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => <g transform={`translate(${x} ${y}) scale(${s})`}><circle r={40} fill="#fff" stroke={NAVY} strokeWidth={5} /><path d="M-18 -18 L18 18 M18 -18 L-18 18" stroke={RED} strokeWidth={11} {...ST} /></g>;
-const Warn: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => <g transform={`translate(${x} ${y}) scale(${s})`}><path d="M0 -54 L58 42 H-58 Z" fill="#fff" stroke={NAVY} strokeWidth={6} {...ST} /><path d="M0 -20 V10" stroke={RED} strokeWidth={10} {...ST} /><circle cy={28} r={6} fill={RED} /></g>;
-const Dim: React.FC<{ a: [number, number]; b: [number, number]; p: number; c?: string }> = ({ a, b, p, c = RED }) => { const x2 = a[0] + (b[0] - a[0]) * p, y2 = a[1] + (b[1] - a[1]) * p; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); const hd = (px: number, py: number, s: number) => `M${px + s * 18 * Math.cos(ang + 0.45)} ${py + s * 18 * Math.sin(ang + 0.45)} L${px} ${py} L${px + s * 18 * Math.cos(ang - 0.45)} ${py + s * 18 * Math.sin(ang - 0.45)}`; return <g stroke={c} strokeWidth={6} fill="none" {...ST}><path d={`M${a[0]} ${a[1]} L${x2} ${y2}`} /><path d={hd(a[0], a[1], 1)} />{p > 0.95 && <path d={hd(x2, y2, -1)} />}</g>; };
-const Plan: React.FC<{ x: number; y: number; s: number; rot?: number }> = ({ x, y, s, rot = 0 }) => (
+export const Warn: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => <g transform={`translate(${x} ${y}) scale(${s})`}><path d="M0 -54 L58 42 H-58 Z" fill="#fff" stroke={NAVY} strokeWidth={6} {...ST} /><path d="M0 -20 V10" stroke={RED} strokeWidth={10} {...ST} /><circle cy={28} r={6} fill={RED} /></g>;
+export const Dim: React.FC<{ a: [number, number]; b: [number, number]; p: number; c?: string }> = ({ a, b, p, c = RED }) => { const x2 = a[0] + (b[0] - a[0]) * p, y2 = a[1] + (b[1] - a[1]) * p; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); const hd = (px: number, py: number, s: number) => `M${px + s * 18 * Math.cos(ang + 0.45)} ${py + s * 18 * Math.sin(ang + 0.45)} L${px} ${py} L${px + s * 18 * Math.cos(ang - 0.45)} ${py + s * 18 * Math.sin(ang - 0.45)}`; return <g stroke={c} strokeWidth={6} fill="none" {...ST}><path d={`M${a[0]} ${a[1]} L${x2} ${y2}`} /><path d={hd(a[0], a[1], 1)} />{p > 0.95 && <path d={hd(x2, y2, -1)} />}</g>; };
+export const Plan: React.FC<{ x: number; y: number; s: number; rot?: number }> = ({ x, y, s, rot = 0 }) => (
   <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}><rect x={-90} y={-70} width={180} height={140} rx={12} fill={NAVY} />{[-40, -10, 20, 50].map((yy) => <path key={yy} d={`M-70 ${yy} H70`} stroke="#fff" strokeWidth={2} opacity={0.35} />)}{[-45, 0, 45].map((xx) => <rect key={xx} x={xx - 17} y={-45} width={34} height={90} fill="none" stroke="#fff" strokeWidth={3.5} />)}</g>
 );
 const Truck: React.FC<{ P: P3; K: number; x: number; load?: boolean; lt?: number }> = ({ P, K, x, load, lt = 0 }) => (
