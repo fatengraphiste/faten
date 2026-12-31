@@ -13,6 +13,7 @@ import { BetoV4 } from "./beto/BetoV4";
 import { BetoV5 } from "./beto/BetoV5";
 import { BetoMason } from "./beto/BetoMason";
 import { BetoCoverSerie } from "./beto/BetoCoverSerie";
+import { NewYear, NY_FRAMES } from "./NewYear";
 import { BetoCover } from "./beto/BetoCover";
 import { BetoSheet } from "./beto/BetoSheet";
 import { BetoS1, BetoS2, BetoS3, BetoS4, BetoS5, BetoS6, BetoS7, BetoS8, totalFrames } from "./beto/BetoSerie";
@@ -45,6 +46,7 @@ export const Root: React.FC = () => (
     <Composition id="BetoV5" component={BetoV5} durationInFrames={1160} fps={FPS} width={1080} height={1920} />
     <Composition id="BetoMason" component={BetoMason} durationInFrames={330} fps={FPS} width={1080} height={1920} />
     <Composition id="BetoCoverSerie" component={BetoCoverSerie} durationInFrames={1} fps={FPS} width={1080} height={1920} defaultProps={{ num: 1, l1: "dalle", l2: "alvéolée" }} />
+    <Composition id="NewYear" component={NewYear} durationInFrames={NY_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="BetoCover" component={BetoCover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
     <Composition id="BetoSheet" component={BetoSheet} durationInFrames={1} fps={FPS} width={2400} height={1560} />
     <Composition id="BetoS1" component={BetoS1} durationInFrames={totalFrames(1)} fps={FPS} width={1080} height={1920} />
