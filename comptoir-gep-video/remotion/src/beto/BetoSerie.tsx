@@ -500,19 +500,25 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 }> = ({ ep }) =
           );
         })()}
 
-        {ep === 7 && (<>
-          <KT t={t} t0={G(1.3)} t1={G(2.4)} y={360} text="عينك ميزانك ؟" size={100} mode="pop" color={NAVY} />
-          <KT t={t} t0={G(2.4)} t1={G(3.6)} y={360} text="مقاس ما يركبش" size={100} mode="drop" color={RED} />
-          <KT t={t} t0={G(3.7)} t1={G(6.3)} y={360} text="خطر السقوط" size={100} mode="stretch" color={NAVY} />
-          <KT t={t} t0={G(6.43)} t1={G(10.3)} y={360} text="من المعمل" size={100} mode="pop" color={RED} />
-          <KT t={t} t0={G(10.43)} t1={G(13.3)} y={360} text="قياسات كل معمل" size={92} mode="slide" color={NAVY} />
-          <KT t={t} t0={G(13.39)} t1={cs - 0.05} y={360} text="تركيب صحيح" size={100} mode="pop" color={RED} />
-          <StockScene t={t} t0={G(1.3)} t1={G(3.6)} />
-          <PlanRiskScene2 t={t} t0={G(3.7)} t1={G(6.3)} />
-          <FactoryScene2 t={t} t0={G(6.43)} t1={G(10.3)} />
-          <SizesScene2 t={t} t0={G(10.43)} t1={G(13.3)} />
-          <PoseScene t={t} t0={G(13.39)} t1={cs - 0.05} />
-        </>)}
+        {ep === 7 && (() => {
+          const cl7 = [["e5_probleme.mp4", 0, 6.3, 6 / 6.3], ["e5_usine.mp4", 6.3, 8.3, 3 / 2], ["e5_camion.mp4", 8.3, 10.4, 3 / 2.1], ["e5_mesure.mp4", 10.4, 13.35, 3 / 2.95], ["e5_poser.mp4", 13.35, 17.0, 4 / 3.65]] as const;
+          const A = (lt0: number) => t - G(lt0);
+          const al = A(0.7), on = al > 0 && al < 2.4; const pop = elastic(prog(al, 0, 0.45), 1.7, 0.5) * (1 - prog(al, 2.1, 0.3)); const fl = 0.75 + 0.25 * Math.sin(al * 14);
+          return (
+            <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, opacity: prog(t, G(0), 0.3) * (1 - prog(t, cs - 0.3, 0.25)), overflow: "hidden", background: "#fff" }}>
+              {cl7.map(([f_, a, b, rate]) => <Sequence key={f_} from={Math.round(G(a) * FPS)} durationInFrames={Math.round((b - a) * FPS) + 2}><div style={{ position: "absolute", inset: 0, overflow: "hidden" }}><OffthreadVideo src={staticFile("beto/" + f_)} muted playbackRate={rate} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920 }} /></div></Sequence>)}
+              {on && (
+                <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
+                  <g transform={`translate(540 880) scale(${pop * 1.35})`} opacity={fl}>
+                    <circle r={190} fill="#E52D35" opacity={0.12} />
+                    <path d="M0 -130 L132 100 H-132 Z" fill="#fff" stroke="#E52D35" strokeWidth={16} strokeLinejoin="round" />
+                    <path d="M0 -50 V28" stroke="#E52D35" strokeWidth={22} strokeLinecap="round" /><circle cy={66} r={13} fill="#E52D35" />
+                  </g>
+                </svg>
+              )}
+            </div>
+          );
+        })()}
 
         {/* ── carton final : Like et partage ── */}
         <LikeShare t={t} t0={cs} t1={ce - 0.1} />
