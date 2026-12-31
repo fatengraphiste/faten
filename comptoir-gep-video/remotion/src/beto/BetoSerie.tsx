@@ -502,10 +502,17 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 }> = ({ ep 
         })()}
 
         {ep === 8 && (() => {
-          const c8 = [["e6_a.mp4", 0, 3.87, 3 / 3.87, 0], ["e6_a.mp4", 3.87, 7.7, 3 / 3.83, 0], ["e6_b.mp4", 7.7, 12.0, 6 / 4.3, 0], ["e6_c.mp4", 12.0, 15.6, 3 / 3.6, 0]] as const;
+          const c8 = [["e6_a.mp4", 0, 3.87, 3 / 3.87, 0], ["e6_a.mp4", 3.87, 7.7, 3 / 3.83, 0], ["e6_b.mp4", 7.7, 12.0, 6 / 4.3, 0], ["e6_c_rev.mp4", 12.0, 15.6, 3 / 3.6, 0]] as const;
           return (
             <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, opacity: prog(t, G(0), 0.3) * (1 - prog(t, cs - 0.3, 0.25)), overflow: "hidden", background: "#fff" }}>
               {c8.map(([f_, a, b, rate], i) => { const zoom = i === 1 ? 1 + 0.12 * prog(t, G(a), b - a) : 1; return <Sequence key={i} from={Math.round(G(a) * FPS)} durationInFrames={Math.round((b - a) * FPS) + 2}><div style={{ position: "absolute", inset: 0, overflow: "hidden" }}><OffthreadVideo src={staticFile("beto/" + f_)} muted playbackRate={rate} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transform: `scale(${zoom})`, transformOrigin: "50% 50%" }} /></div></Sequence>; })}
+              {t > G(14.1) && (() => { const q = prog(t, G(14.1), 0.5); const sc = elastic(q, 1.8, 0.5); return (
+                <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
+                  <g transform={`translate(540 900) scale(${sc * 1.3})`}>
+                    <circle r={150} fill="#22a65a" opacity={0.15} /><circle r={112} fill="#22a65a" stroke="#fff" strokeWidth={10} />
+                    <path d="M-50 4 L-14 42 L52 -38" stroke="#fff" strokeWidth={24} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  </g>
+                </svg>); })()}
             </div>
           );
         })()}
