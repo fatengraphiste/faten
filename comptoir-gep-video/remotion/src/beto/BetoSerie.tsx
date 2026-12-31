@@ -404,9 +404,9 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 }> = ({ ep }) =
       <AbsoluteFill style={{ background: ep >= 5 ? "#ffffff" : "linear-gradient(180deg,#ffffff 0%,#f1f3f9 100%)", overflow: "hidden" }}>
         {ep < 5 && <Particles t={t} />}
         {t < T0 && <Stripes t={t} t0={-0.5} k={1} />}
-        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={pose.x} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={((ep === 6 || ep === 7) && t >= T0 ? 0 : 0.12) * prog(t, BETO_IN + 0.5, 0.3)} /></svg>
-        {svg && (ep === 6 || ep === 7) && t >= T0 && t < ce && (() => {
-          const e = elastic(prog(t, T0 + 0.05, 0.6), 1.5, 0.5); const cut = (ep === 7 ? [G(3.7), G(6.43), G(10.43), G(13.39)] : [G(4.4), G(8.8)]).map((c) => pulse(t, c, 0.4)).reduce((a, b) => a + b, 0);
+        <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}><ellipse cx={pose.x} cy={pose.fy + 12} rx={230 * pose.s} ry={24 * pose.s} fill={NAVY} opacity={((ep === 6 || ep === 7) ? 0 : 0.12) * prog(t, BETO_IN + 0.5, 0.3)} /></svg>
+        {svg && (ep === 6 || ep === 7) && t >= BETO_IN && t < ce && (() => {
+          const e = elastic(prog(t, BETO_IN, 0.6), 1.5, 0.5); const cut = (ep === 7 ? [G(3.7), G(6.43), G(10.43), G(13.39)] : [G(4.4), G(8.8)]).map((c) => pulse(t, c, 0.4)).reduce((a, b) => a + b, 0);
           const sc = e * (1 + 0.06 * cut) * (1 - prog(t, cs - 0.25, 0.25)); const R = 185, BW = 640, BH = (BW * 740) / 1310;
           return (
             <div style={{ position: "absolute", zIndex: 5, left: 830 - R, top: 1500 - R, width: 2 * R, height: 2 * R, transform: `scale(${sc})`, borderRadius: "50%", overflow: "hidden", background: "#eef0fa", border: `10px solid ${NAVY}`, boxShadow: "0 14px 30px rgba(25,34,109,0.25)" }}>
@@ -414,12 +414,12 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 }> = ({ ep }) =
             </div>
           );
         })()}
-        {(ep === 6 || ep === 7) && t >= T0 + 0.3 && t < cs - 0.25 && (
+        {(ep === 6 || ep === 7) && t >= BETO_IN + 0.3 && t < cs - 0.25 && (
           <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, zIndex: 6 }}>
             <g transform="translate(690 1365)"><rect x={-4} y={-22} width={104} height={44} rx={22} fill={RED} /><circle cx={24} cy={0} r={9} fill="#fff" opacity={Math.sin(t * 6) > 0 ? 1 : 0.25} /><text x={68} y={8} fontSize={24} fontWeight={800} textAnchor="middle" fill="#fff" fontFamily="Arial">REC</text></g>
           </svg>
         )}
-        {svg && !((ep === 6 || ep === 7) && t >= T0) && t >= BETO_IN - 0.02 && (
+        {svg && !(ep === 6 || ep === 7) && t >= BETO_IN - 0.02 && (
           <div style={{ position: "absolute", inset: 0 }}>
             <div style={{ position: "absolute", left: pose.x - W / 2, top: pose.fy - feetOff - bob - (t >= cs ? 10 * Math.sin(t * 5) : 0), transformOrigin: `${W / 2}px ${feetOff}px`, transform: `scale(${pose.sx}, ${pose.sy})` }}>
               <Beto svg={svg} s={s} width={W} />
