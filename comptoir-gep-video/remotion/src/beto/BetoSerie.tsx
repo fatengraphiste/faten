@@ -323,7 +323,10 @@ const betoPose = (t: number, ep = 1) => {
 // ───────── hook : logo « Mascot-Based Title Logo » (image fournie) animé par morceaux, visible dès la 1re image ─────────
 const LOGO_W = 890, LOGO_H = 979;
 const pulse = (t: number, t0: number, d = 0.35) => { const p = prog(t, t0, d); return p <= 0 || p >= 1 ? 0 : Math.sin(Math.PI * p) * (1 - 0.35 * p); };
-const LogoHook: React.FC<{ t: number }> = ({ t: tr }) => {
+export const EpBadge: React.FC<{ num: number; sc?: number; rot?: number }> = ({ num, sc = 1, rot = 0 }) => (
+  <div style={{ position: "absolute", left: 540 - 150, top: 1520 - 65, width: 300, height: 130, borderRadius: 65, background: RED, border: `9px solid ${NAVY}`, boxShadow: "0 10px 0 #b02f30, 0 18px 28px rgba(25,34,109,0.25)", color: "#fff", fontFamily: "inherit", fontWeight: 900, fontSize: 92, lineHeight: "112px", textAlign: "center", transform: `scale(${sc}) rotate(${rot}deg)`, letterSpacing: 2 }}>#{num}</div>
+);
+const LogoHook: React.FC<{ t: number; num: number }> = ({ t: tr, num }) => {
   const t = tr * SP;
   const [h] = useState(() => delayRender("logo hook"));
   useEffect(() => { const im = new Image(); im.onload = im.onerror = () => continueRender(h); im.src = staticFile("beto/logo_hook.png"); }, [h]);
@@ -351,6 +354,7 @@ const LogoHook: React.FC<{ t: number }> = ({ t: tr }) => {
         {layers.map((L, i) => <div key={i} style={T(L.y[0], L.y[1], L.tf, L.org)}><img src={staticFile("beto/logo_hook.png")} style={{ width: "100%", height: "100%", display: "block" }} /></div>)}
         {sh !== undefined && <div style={{ position: "absolute", inset: 0, WebkitMaskImage: `url(${staticFile("beto/logo_hook.png")})`, WebkitMaskSize: "100% 100%", maskImage: `url(${staticFile("beto/logo_hook.png")})`, maskSize: "100% 100%", backgroundImage: "linear-gradient(105deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.75) 50%, rgba(255,255,255,0) 60%)", backgroundSize: "300% 100%", backgroundPosition: `${100 - sh * 100}% 0` }} />}
       </div>
+      <div style={{ position: "absolute", inset: 0, opacity: 1 - exit }}><EpBadge num={num} sc={elastic(prog(t, 1.6, 0.6), 1.7, 0.5) * (1 - exit * 0.2)} rot={(1 - eo(prog(t, 1.6, 0.6))) * 8} /></div>
       <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }} opacity={1 - exit}>
         {[[110, 520, 30, "#ffd21f"], [985, 600, 24, RED], [100, 1330, 24, NAVY], [975, 1290, 32, "#ffd21f"], [820, 430, 20, RED]].map(([x, y, r, c], i) => <Spark key={i} x={x as number} y={(y as number) + 10 * Math.sin(t * 4 + i)} r={(r as number) * elastic(prog(t, 0.5 + i * 0.12, 0.5), 1.2, 0.5) * (0.8 + 0.25 * Math.sin(t * 5 + i))} c={c as string} o={0.95} />)}
       </svg>
@@ -429,7 +433,7 @@ export const BetoSerie: React.FC<{ ep: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 }> = ({ ep 
         )}
 
         {/* ── hook + part1 : identiques dans les 3 vidéos ── */}
-        <LogoHook t={t} />
+        <LogoHook t={t} num={({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 4, 6: 4, 7: 5, 8: 6 } as Record<number, number>)[ep]} />
 
         {/* ── corps de la vidéo ── */}
         {ep === 1 && (<>
